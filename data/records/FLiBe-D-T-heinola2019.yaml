@@ -1,0 +1,22 @@
+id: htm:FLiBe-D-T-heinola2019
+property: diffusivity
+material: flibe
+isotope: T
+method: unknown
+source:
+  doi: 10.1016/j.nme.2019.03.013
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 1.0e-08
+    unit: m^2/s
+  act_energy:
+    value: 0.5
+    unit: eV/particle
+curation:
+  status: draft
+  contributed_by:
+  - github:kalleheinola
+  flags:
+  - 'submitted through issue #330: check the values, units and location against the paper'
+  - the location in the paper (table, equation or figure) is not given
