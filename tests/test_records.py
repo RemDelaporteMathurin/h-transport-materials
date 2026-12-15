@@ -493,6 +493,7 @@ def _derived(record_id, prop, factors, law=None, **extra):
             "origin": "htm",
             "rationale": "test",
         },
+        "curation": {"status": "draft"},
         **extra,
     }
     if law:
@@ -519,6 +520,16 @@ def test_derived_product(data_copy):
     )
     assert P["range"]["value"] == pytest.approx([673, 1073])
     assert records["htm:W-P-H-esteban2001"]["htm_assumptions"][0]["op"] == "derived"
+
+
+def test_record_without_curation_rejected(data_copy):
+    """Every record states its status: a record file with no curation block does not build"""
+    path = data_copy / "records" / "W-D-H-esteban2001.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    del content["curation"]
+    path.write_text(yaml.safe_dump(content), encoding="utf-8")
+    with pytest.raises(build.BuildError, match="curation"):
+        build.build(data_copy)
 
 
 @pytest.mark.parametrize(

@@ -101,6 +101,8 @@ pydantic or pyyaml.
   fit of the points; above 10% disagreement a curator must set
   `reported.selected` with a `selection_note`.
 - Properties computed from other records use `form: derived`.
+- Every record needs a `curation` block, at least `status: draft`: the build
+  rejects a record without one.
 - After editing records, run the equivalence test. A record that intentionally
   differs from the legacy database must be listed in `EXPECTED_DIFFERENCES` in
   `tests/test_records.py` with the reason and the expected size.
