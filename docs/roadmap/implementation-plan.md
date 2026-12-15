@@ -140,6 +140,35 @@ Do not settle these in code. Each blocks the tasks listed.
 
 ## Phase 2: build (proposed February to March 2027)
 
+### How the dashboard gets its data (reasoning of 15 December 2026, applies to 2.1 and 2.2)
+
+Today the whole database is inlined in `index.html` (about 800 KB). The data should leave the HTML, but the pages should not fetch it from the GitHub release at run time.
+
+Why separate the data from the HTML:
+
+- several pages are coming (explorer, statistics, how to cite) and each would otherwise carry its own copy;
+- the pmiDB merge adds a few hundred records;
+- with one JSON file, the browser caches the data once for all pages, and the dashboard can offer a choice of database version.
+
+Why not fetch from the release:
+
+- release downloads on GitHub are, as far as known, not served with the headers that let a page at another address read them from the browser, so the fetch would be blocked. Not tested: check it before relying on it either way;
+- even if it worked, every page load would depend on GitHub's download service.
+
+What to build instead: the site build copies the JSON next to the pages, and the pages fetch it from their own address.
+
+- `htm-data.json`: the version the dashboard shows by default;
+- one file per released version, for example `data/2027.1/htm-data.json`, compiled from the `data-*` tags at build time (as `python-publish.yml` does for the package).
+
+The site matches a release because the build takes the data from the release tag, not because the browser asks the release for it. These files are also the fixed download addresses of 2.1, and a version switcher then costs little.
+
+Still open:
+
+- which version is shown by default (see "Open decisions"). With per-version files, the dashboard can show the latest release and offer the state of `main` as a development choice;
+- data points: 134 records carry digitised points, and that part will grow. If the file gets heavy, keep the points in the per-record JSON files and load them when a record is plotted.
+
+Cost: a saved copy of `index.html` no longer works offline on its own. Which is fine.
+
 - [ ] **2.1 Data access.**
   - One JSON file per record next to its page, at a permanent address built from the record identifier.
   - The whole database at one fixed address for the latest version, and one address per released version.
@@ -148,7 +177,7 @@ Do not settle these in code. Each blocks the tasks listed.
 
 - [ ] **2.2 Dashboard on a proper site architecture.** **DECISION** on the framework.
   Requirements, whatever the framework:
-  - builds to static files; the Python build writes the data files and the site only reads them;
+  - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
