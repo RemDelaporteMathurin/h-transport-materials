@@ -1,0 +1,19 @@
+# THROWAWAY: copy of htm:W-D-H-frauenfelder1969, only there so the record
+# report has a plot to attach. This branch must never be merged.
+id: htm:W-D-H-frauenfelder1969-b
+property: diffusivity
+material: tungsten
+isotope: H
+method: unknown
+source:
+  doi: 10.1116/1.1492699
+  location: null
+reported:
+  form: arrhenius
+  pre_exp: {value: 4.1e-3, unit: "cm^2/s"}
+  act_energy: {value: 9000, unit: "cal/mol"}
+  range: {value: [1100, 2400], unit: K}
+curation:
+  status: draft
+  flags:
+    - THROWAWAY test record, do not merge
