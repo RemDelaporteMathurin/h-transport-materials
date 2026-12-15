@@ -4,9 +4,11 @@
 # (updated on each push). h_transport_materials/records/report.py does the work.
 #
 # Plots are pushed to the orphan branch bot-assets so the comment can show
-# them. Pull requests from forks get a read-only token: this job only uploads
-# the report and plots as an artifact, and record-report-publish.yml (which
-# must be on main) pushes the plots and posts the comment.
+# them (`gh pr comment --attach` refuses the workflow token and a GitHub App
+# token: tested in December 2026, pull request #333). Pull requests from
+# forks get a read-only token: this job only uploads the report and plots as
+# an artifact, and record-report-publish.yml (which must be on main) pushes
+# the plots and posts the comment.
 
 name: Record report
 

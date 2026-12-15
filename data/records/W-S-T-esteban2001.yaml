@@ -15,3 +15,5 @@ reported:
 note: >-
   Extrapolated by the authors from the protium and deuterium results using the
   oscillation temperatures of a harmonic oscillator model (abstract), not measured.
+curation:
+  status: draft

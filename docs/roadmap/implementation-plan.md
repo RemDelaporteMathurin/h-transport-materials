@@ -101,11 +101,13 @@ Do not settle these in code. Each blocks the tasks listed.
   **HUMAN**, still to do in the repository settings: set the variable `HTM_RECORDS_BRANCH` to `main` or delete it (when set, it overrides the default); allow `main` as a deployment branch of the `github-pages` environment.
   Done when: CI is green on `main`; the site deploys from `main`; a test contribution issue gives a pull request into `main` (the target branch is chosen by `contribute.yml`, not by `htm contribute from-issue`).
 
-- [ ] **1.2 Delete the old branches.** **HUMAN** approval before deleting anything on the remote.
+- [x] **1.2 Delete the old branches.** Done on 15 December 2026: only `main` and `bot-assets` remain. **HUMAN** approval before deleting anything on the remote.
   After 1.1: `feat/records-database`, `feat/verify-records`, `fix/record-report-forks`, `feat/overhaul-records-prototype`. Decided: `joss`, `releases_metrics`, `better_latex`. Already merged: `ci/record-report-publish`, `xu_f82h`, `original-units-for-frauenfelder`. Keep `bot-assets` until 1.3.
   Also on the remote on 15 December 2026 and not listed above. Contained in `main`: `feat/contribution-bot`, `fix/codata-constants`, `fix/lipb-li-molar-mass`, `fix/patch-release-pint-packaging`, `pdcu`, `contrib/issue-320`. Not contained in `main`, with no open pull request and their records absent from `data/records`: `contrib/issue-322` (`htm:CuCrZr-D-H-dark2026`) and `contrib/issue-330` (`htm:FLiBe-D-T-heinola2019`); ask Rémi whether they were tests before deleting them.
 
-- [ ] **1.3 Find out whether `bot-assets` can go.**
+- [x] **1.3 Find out whether `bot-assets` can go.** Result: it stays.
+  Tested on 15 December 2026 in the throwaway pull request #333 (never merged): `gh pr comment --attach` on the runner refused the workflow's `GITHUB_TOKEN` ("attaching files requires write access to the repository", with `contents`, `pull-requests` and `issues` set to write), and the attempt with the bot's GitHub App token failed too. Only a personal token could upload, and the report must not depend on one person's token. The fork case was not tested, since the same-repository case already fails. Carry this reason into the maintainer guide (4.1), and test again if GitHub opens the upload to App or workflow tokens.
+  The task as written before the test:
   The record report pushes its plots to the orphan branch `bot-assets` because a bot could not attach images to a comment. Since `gh` 2.99.0 (September 2026), `gh pr comment --attach <file>` uploads images. The announcement names OAuth tokens and classic personal access tokens; it does not say whether a GitHub App token or `GITHUB_TOKEN` works. Test it on a throwaway pull request with the bot's App token, including a pull request from a fork (through `record-report-publish.yml`).
   If it works: attach the plots, stop pushing to `bot-assets`, delete the branch. If not: keep the branch and write down why in the maintainer guide.
   Done when: the report comment on a test pull request shows its plots without any push to `bot-assets`, or the reason it cannot is documented.

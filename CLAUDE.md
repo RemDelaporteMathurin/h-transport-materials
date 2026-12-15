@@ -101,6 +101,8 @@ pydantic or pyyaml.
   fit of the points; above 10% disagreement a curator must set
   `reported.selected` with a `selection_note`.
 - Properties computed from other records use `form: derived`.
+- Every record needs a `curation` block, at least `status: draft`: the build
+  rejects a record without one.
 - After editing records, run the equivalence test. A record that intentionally
   differs from the legacy database must be listed in `EXPECTED_DIFFERENCES` in
   `tests/test_records.py` with the reason and the expected size.
@@ -160,7 +162,7 @@ pydantic or pyyaml.
   legacy Python database.
 - The site deploys from `main` and the contribution bot opens its PRs into
   `main`.
-- `feat/records-database`, `feat/overhaul-records-prototype`,
-  `feat/verify-records` and `fix/record-report-forks` are merged and wait for
-  deletion (task 1.2 of `docs/roadmap/implementation-plan.md`).
-- `bot-assets`: orphan branch holding the record report's plots.
+- The feature branches of the overhaul are merged and deleted.
+- `bot-assets`: orphan branch holding the record report's plots. It stays:
+  `gh pr comment --attach` refuses the workflow token and the bot's App token
+  (tested in PR #333, 15 December 2026).

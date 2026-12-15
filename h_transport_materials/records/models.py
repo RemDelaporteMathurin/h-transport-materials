@@ -326,7 +326,7 @@ class Record(_Strict):
     reported: Reported
     transformations: list[Transformation] = []
     note: str | None = None
-    curation: Curation = Curation()
+    curation: Curation = Field(description="required, even if only `status: draft`")
 
     @field_validator("id")
     @classmethod

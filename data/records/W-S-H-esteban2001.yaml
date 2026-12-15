@@ -13,3 +13,5 @@ reported:
   act_energy: {value: 26.9, unit: "kJ/mol"}
   range: {value: [673, 1073], unit: K}
 
+curation:
+  status: draft
