@@ -43,7 +43,7 @@ flake8 h_transport_materials/records --max-line-length=127
 ## State of the project on 15 December 2026
 
 - Repository: `RemDelaporteMathurin/h-transport-materials`. A fork `IAEA-NDS/h-transport-materials` exists with only `main`, identical to the original `main`.
-- `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. The last release, 0.18.4, still ships the legacy Python database.
+- `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` (tag `data-2026.1`) and package `1.0.0` (tag `v1.0.0`), on PyPI.
 - `feat/records-database`, `feat/verify-records`, `fix/record-report-forks` and `feat/overhaul-records-prototype` are all contained in `main` and wait for deletion (task 1.2).
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
 - Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
@@ -130,7 +130,8 @@ Do not settle these in code. Each blocks the tasks listed.
   - Write the rule for bumping `SCHEMA_VERSION` (semantic versioning of the record format).
   Done when: a dry-run database tag and a dry-run software tag give the expected version strings in the JSON and in the wheel.
 
-- [ ] **1.8 First release from `main`** under the new scheme. **HUMAN** publishes the GitHub release.
+- [x] **1.8 First release from `main`** under the new scheme. **HUMAN** publishes the GitHub release.
+  Done on 15 December 2026: `data-2026.1`, then `v1.0.0`. Checked from a fresh install from PyPI: package 1.0.0, `htm.database_version` 2026.1, 482 properties. Checklist and release notes: [first-release.md](first-release.md).
   Include release notes that list the interface changes since 0.18.
 
 - [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner).
