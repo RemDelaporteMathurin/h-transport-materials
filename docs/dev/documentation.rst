@@ -38,3 +38,7 @@ merge into ``main``, the workflow ``.github/workflows/pages.yml`` builds them an
 puts them in the ``docs`` folder of the site. There is one copy of the
 documentation, the one of ``main``.
 
+To see a change before it is merged, open the *Documentation Build* run of the
+pull request: its summary links to a zip of the built pages, kept for 14 days.
+Unzip it and open ``index.html``.
+
