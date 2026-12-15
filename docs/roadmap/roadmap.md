@@ -260,7 +260,7 @@ Consequences to settle:
 
 - [ ] Which database version each package release ships. The package carries the compiled database, so each package release bundles one database version; another version can already be loaded from its JSON file
 - [ ] Tag names in the one repository, for example `data-2027.1` and `v1.2.0`
-- [ ] Whether the dashboard shows the latest released version or the current state of `main`, and where it displays the version
+- [x] Whether the dashboard shows the latest released version or the current state of `main`, and where it displays the version: the latest released version (decided on 15 December 2026), displayed in the page header and footer
 - [ ] The DOI attaches to the database version (WP5)
 - [ ] The package takes its version from git tags: with database tags in the same repository, it must be set to read software tags only
 

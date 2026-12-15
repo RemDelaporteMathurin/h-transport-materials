@@ -171,8 +171,7 @@ footer a { color: var(--accent); }
       <div class="build" id="build"></div>
     </div>
   </header>
-  <div class="proto"><b>Prototype.</b> Built from the <code>__BRANCH__</code> branch, where HTM records are YAML files
-    instead of Python. Every record is a draft until someone checks it against the paper; values may still change.</div>
+  <div class="proto"><b>Prototype.</b> Database <code>__VERSION__</code>. Every record is a draft until someone checks it against the paper; values may still change.</div>
 
   <div class="layout">
     <aside class="rail" aria-label="Filters">
@@ -236,8 +235,9 @@ footer a { color: var(--accent); }
 
   <footer>
     <span>Static page: the whole database ships inside this file. No server, no API calls.
-      Download it as <a href="htm-data.json">htm-data.json</a> (<a href="schema/record.schema.json">schema</a>).</span>
-    <span>Built from <code>__BRANCH__</code> at <code>__COMMIT__</code>. Values in the table are SI-normalised; each record sheet shows what the paper printed.</span>
+      Download it as <a href="htm-data.json">htm-data.json</a> (<a href="schema/database.schema.json">schema</a>);
+      <a href="data/versions.json">other versions</a>, <a href="data/dev/htm-data.json">development build</a>.</span>
+    <span>Database <code>__VERSION__</code>; site built from <code>__SITE__</code>. Values in the table are SI-normalised; each record sheet shows what the paper printed.</span>
     <span>Anyone can add or correct a record: the buttons open a GitHub issue form, a bot turns it into a pull request
       with a plot against the existing records, and a maintainer reviews it. No git or Python needed.</span>
   </footer>
@@ -251,7 +251,7 @@ footer a { color: var(--accent); }
   const FORM = JSON.parse(document.getElementById("form").textContent);
   const KB = 8.617333262e-5; // eV/K, CODATA, same constant as htm
   const REPO = "https://github.com/RemDelaporteMathurin/h-transport-materials";
-  const BRANCH = "__BRANCH__";
+  const BRANCH = "__REF__";  // git ref of the YAML files shown: a release tag, or the branch
 
   const TYPES = [
     { id: "Diffusivity", label: "Diffusivity", sym: "D", py: "diffusivities" },

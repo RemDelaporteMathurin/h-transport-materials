@@ -276,7 +276,10 @@ def _law(fit, target):
 def _select_fit(record, state, target):
     """Fits the points, compares with the author fit and selects one of them"""
     rep = record.reported
-    n = {"points": {"T": _q(state.points_T, ureg.K), "y": _q(state.points_y, target)}}
+    # some point files pad their columns with nan,nan rows: they are not data,
+    # and NaN is not valid JSON, so they stay out of the compiled database
+    ok = np.isfinite(state.points_T.magnitude) & np.isfinite(state.points_y.to(target).magnitude)
+    n = {"points": {"T": _q(state.points_T[ok], ureg.K), "y": _q(state.points_y[ok], target)}}
     refit = transforms.fit_arrhenius(state.points_T, state.points_y, target)
     n["htm_refit"] = {**_law(refit, target), "rvalue": float(refit["rvalue"])}
     selected = rep.selected
@@ -425,7 +428,7 @@ def main(argv=None):
     db = build(args.data, args.data_version)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(db, f, indent=1, ensure_ascii=False)
+        json.dump(db, f, indent=1, ensure_ascii=False, allow_nan=False)
     print(f"{len(db['records'])} records written to {args.out}")
 
 

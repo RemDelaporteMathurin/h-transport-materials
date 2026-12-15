@@ -10,3 +10,4 @@ User Guide
     groups
     plotting
     examples
+    data_access

@@ -62,6 +62,7 @@ All three live in one repository, with the documentation pages and the automated
 ## Decisions already taken
 
 - GitHub hosts the repository and the contribution workflow; GitHub Pages hosts the website.
+- The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026).
 - The IAEA-NDS organisation forked the repository first; Rémi then transfers ownership. GitHub refuses a transfer while the target holds a fork, so the fork is removed just before.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
 - Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
@@ -78,7 +79,6 @@ Do not settle these in code. Each blocks the tasks listed.
 | Decision | Owner | Blocks |
 | --- | --- | --- |
 | Dashboard framework (Svelte proposed; React or Astro possible) and who maintains it afterwards | IAEA and Rémi | 2.2 |
-| Does the dashboard show the latest released database or the state of `main` | IAEA and Rémi | 2.1, 2.2 |
 | Criteria and decision process for recommended by the IAEA; who may set it | IAEA | 2.3 |
 | Can the IAEA DOI service issue a DOI for a dataset and for each version | IAEA | 2.6, 3.3 |
 | Name of the database; the proposal is to keep the `htm:` identifiers and the package name whatever the public name | IAEA and Rémi | 2.2, 4.1 |
@@ -159,18 +159,18 @@ Why not fetch from the release:
 What to build instead: the site build copies the JSON next to the pages, and the pages fetch it from their own address.
 
 - `htm-data.json`: the version the dashboard shows by default;
-- one file per released version, for example `data/2027.1/htm-data.json`, compiled from the `data-*` tags at build time (as `python-publish.yml` does for the package).
+- one file per released version, for example `data/2026.1/htm-data.json`. As built in 2.1, the Pages workflow downloads the JSON attached to each `data-*` release and the site serves it unchanged, so the file on the site is the released file itself.
 
-The site matches a release because the build takes the data from the release tag, not because the browser asks the release for it. These files are also the fixed download addresses of 2.1, and a version switcher then costs little.
+The site matches a release because the build takes the released file, not because the browser asks the release for it. These files are also the fixed download addresses of 2.1, and a version switcher then costs little.
 
 Still open:
 
-- which version is shown by default (see "Open decisions"). With per-version files, the dashboard can show the latest release and offer the state of `main` as a development choice;
+- decided by Rémi on 15 December 2026: the dashboard shows the latest released database. The state of `main` is served at `data/dev/htm-data.json`; a record merged into `main` appears on the dashboard at the next database release;
 - data points: 134 records carry digitised points, and that part will grow. If the file gets heavy, keep the points in the per-record JSON files and load them when a record is plotted.
 
 Cost: a saved copy of `index.html` no longer works offline on its own. Which is fine.
 
-- [ ] **2.1 Data access.**
+- [x] **2.1 Data access.** Done: `pages/build.py` writes `records/<id>/record.json`, `data/<version>/htm-data.json`, `data/latest/`, `data/dev/` and `data/versions.json`; the addresses are documented in `docs/user/data_access.rst`; schemas of the compiled files are published (`database`, `record-file`). Check the addresses once Pages has deployed. Found on the way: the compiled JSON held NaN in the data points of 22 records, which is not valid JSON. The build now leaves those padding rows out, but the file of release 2026.1 keeps them: a release 2026.2 would correct it.
   - One JSON file per record next to its page, at a permanent address built from the record identifier.
   - The whole database at one fixed address for the latest version, and one address per released version.
   - Document the addresses in the user guide.
