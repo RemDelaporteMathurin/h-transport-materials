@@ -27,5 +27,28 @@ jobs:
       - name: Build documentation
         run: sphinx-build -n -j auto -b html -d build/doctrees docs build/html
 
+      # The built pages, to look at a change before it is merged: the published
+      # documentation only follows main. Download the zip from the link in the
+      # run summary (or the Artifacts section), unzip it and open index.html.
+      - name: Upload the built pages
+        id: pages
+        if: always() && hashFiles('build/html/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-html
+          path: build/html
+          retention-days: 14
+
+      - name: Link the built pages in the run summary
+        if: always() && steps.pages.outputs.artifact-url != ''
+        env:
+          URL: ${{ steps.pages.outputs.artifact-url }}
+        run: |
+          {
+            echo "### Documentation preview"
+            echo ""
+            echo "[Download the built pages]($URL) (zip, kept 14 days). Unzip it and open \`index.html\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Doc Tests
         run: sphinx-build -b doctest -d build/doctrees docs build/doctest

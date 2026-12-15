@@ -124,7 +124,8 @@ loading `data/dev/explorer.json`). The addresses are documented in
 The documentation pages are on the same website, under `docs/`: a job of
 `pages.yml` builds `docs/` with Sphinx (Python 3.11, the pinned
 `docs/requirements.txt`) at each merge into `main`. `doctest.yml` builds and
-tests them on pull requests. Read the Docs is no longer used (decided on
+tests them on pull requests, and attaches the built pages to the run as a
+zip, linked from the run summary. Read the Docs is no longer used (decided on
 15 December 2026).
 
 The compiled JSON must be strict JSON: no NaN (the build drops the nan,nan
