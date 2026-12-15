@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools >= 77", "setuptools_scm[toml] >= 8"]
+requires = ["setuptools >= 77", "setuptools_scm[toml] >= 10"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -33,7 +33,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-tests = ["pytest", "pytest-cov"]
+tests = ["pytest", "pytest-cov", "setuptools_scm >= 10"]
 plotly = ["plotly"]
 build = ["pydantic >= 2", "pyyaml", "jsonschema"]
 
@@ -57,3 +57,8 @@ include-package-data = false
 
 [tool.setuptools_scm]
 version_file = "h_transport_materials/_version.py"
+
+# The repository also carries database tags (data-2027.1): the package version
+# only follows software tags (v1.2.0). tests/test_versioning.py checks it.
+[tool.setuptools_scm.scm.git]
+describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*"]
