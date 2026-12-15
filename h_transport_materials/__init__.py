@@ -53,12 +53,19 @@ def legacy_database():
     return _legacy_database
 
 
+#: version of the record database behind ``htm.database``: a database release
+#: such as "2027.1" in a package from PyPI, "dev" when it is built from data/
+#: in a source checkout, None with the legacy Python database
+database_version = None
+
 if os.environ.get("HTM_LEGACY_DATABASE", "") not in ("", "0"):
     database = legacy_database()
 else:
+    from .records.loader import load as _load_records
     from .records.loader import properties as _record_properties
 
     database = PropertiesGroup(_record_properties())
+    database_version = _load_records().get("data_version")
 
 diffusivities = PropertiesGroup(
     prop for prop in database if isinstance(prop, Diffusivity)

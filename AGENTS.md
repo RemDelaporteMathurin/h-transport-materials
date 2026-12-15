@@ -91,6 +91,28 @@ CI tests Python 3.11 with pint 0.24.4 and Python 3.14 with the latest pint,
 and builds a wheel to check it ships the compiled JSON and reads it without
 pydantic or pyyaml.
 
+## Versions and releases
+
+Three things are versioned, in one repository:
+
+- The database, by date: `2027.1`, `2027.2`, `2028.1`. Tag `data-2027.1`.
+  Publishing a GitHub release with such a tag runs `release-database.yml`,
+  which compiles `data/` at the tag and attaches `htm-data-2027.1.json`.
+- The package, by semantic versioning. Tag `v1.2.0`. Publishing a GitHub
+  release with such a tag runs `python-publish.yml`, which uploads to PyPI.
+  The package bundles the latest database release (the newest `data-*` tag,
+  compiled from the `data/` of that tag) and gives it as
+  `htm.database_version`. So follow each database release with a package
+  release, or pip users keep the previous data.
+- The record format, by semantic versioning: `SCHEMA_VERSION` in
+  `records/models.py`, stamped in the JSON. The rule for bumping it is
+  written next to it. Adding or correcting records never changes it.
+
+`setuptools_scm` only reads `v*` tags (`[tool.setuptools_scm.scm.git]` in
+`pyproject.toml`); `tests/test_versioning.py` checks that a `data-*` tag does
+not change the package version. In a source checkout `htm.database_version`
+is `dev`.
+
 ## Adding or changing data
 
 - Cite the source by DOI in the record; `htm source sync` creates the source
