@@ -17,6 +17,7 @@ on:
 permissions:
   contents: write       # push plots to bot-assets
   pull-requests: write  # the report comment
+  issues: write         # THROWAWAY (task 1.3): does the upload need it?
 
 concurrency:
   group: record-report-${{ github.event.pull_request.number }}
@@ -117,6 +118,27 @@ jobs:
           url=$(gh pr comment "$PR" --body "Attachment test (task 1.3), token: GITHUB_TOKEN" --attach "${plots[0]}")
           echo "comment: $url"
           # how the image is referenced in the stored comment
+          gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${url##*-}" --jq .body
+
+      # second attempt, with the contribution bot's GitHub App token
+      - uses: actions/create-github-app-token@v2
+        id: app
+        if: env.SAME_REPO == 'true'
+        continue-on-error: true
+        with:
+          app-id: ${{ secrets.HTM_BOT_APP_ID }}
+          private-key: ${{ secrets.HTM_BOT_PRIVATE_KEY }}
+
+      - name: "Test: attach a plot with the App token"
+        if: env.SAME_REPO == 'true' && steps.app.outputs.token
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          shopt -s nullglob
+          plots=("$RUNNER_TEMP"/plots/*.png)
+          url=$(gh pr comment "$PR" --body "Attachment test (task 1.3), token: GitHub App" --attach "${plots[0]}")
+          echo "comment: $url"
           gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${url##*-}" --jq .body
 
       - name: Comment
