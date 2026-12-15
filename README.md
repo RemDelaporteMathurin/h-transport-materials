@@ -64,7 +64,7 @@ cd h-transport-materials
 pip install -e ".[build]"
 ```
 
-The [documentation](https://iaea-nds.github.io/h-transport-materials/docs/) covers installation, the user guide and the API. It was written for the former database and is being updated; [example_records.ipynb](https://github.com/IAEA-NDS/h-transport-materials/blob/main/example_records.ipynb) gives a tour of the records.
+The [documentation](https://iaea-nds.github.io/h-transport-materials/docs/) covers installation, the records and their statuses, the dashboard, the Python package and how to contribute; [example_records.ipynb](https://github.com/IAEA-NDS/h-transport-materials/blob/main/example_records.ipynb) gives a tour of the records.
 
 # Contribute
 

@@ -3,276 +3,196 @@
 Contributing to HTM
 ===================
 
-Thank you for willing to contribute to HTM!
-Any kind of contribution is most welcome, from bug reports, to fixes, enhancements, and also new features and new database entries.
-This page describes the contribution workflow as well as the rules and best practices for contributing.
+Contributions can be new records, corrections to existing records, bug
+reports, fixes and new features.
 
-Anyone wishing to make contributions to HTM should be familiar with git and GitHub.
-We assume you have git installed on your system, have a GitHub account, and are able to pull/push to repositories on GitHub.
+Records are added and corrected through web forms, which require a GitHub
+account. Changes to the code require git and Python.
 
-Additionally, we assume you have `Python <https://www.python.org/downloads/>`_ and `pip <https://pip.pypa.io/en/stable/installation/>`_ installed.
+Add a record
+------------
 
-Contribution workflow
----------------------
+A record is one property of one isotope in one material, from one published
+source (see :ref:`records`).
 
-#. Fork the repository
+#. Open the `new record form
+   <https://github.com/IAEA-NDS/h-transport-materials/issues/new?template=new-record.yml>`_.
+   The *Contribute a record* button of the :ref:`database explorer <dashboard>`
+   opens the same form, already filled in with the property and the material
+   on screen.
 
-First, create a fork of the repository.
-This is a personnal copy of the repository where you can commit changes without interfering with other developers.
+#. Fill in what the paper gives:
 
-.. image:: https://user-images.githubusercontent.com/40028739/215575310-9b3eb090-1bf4-406e-9f90-bda5bf4d3c7b.png
-    :alt: htm_repo_screenshot
+   * the DOI of the paper, and where the values are in it (table, figure,
+     equation);
+   * the property, the material and the isotope (see :ref:`new_material` if
+     the material is not in the list);
+   * either an Arrhenius law (pre-exponential factor, activation energy and
+     their units), or data points, or both;
+   * the temperature range, only if the paper states one;
+   * where the paper gives them: the measurement method, and the sample, its
+     purity and the state of its surface. They help to compare records;
+   * optionally, your ORCID (see :ref:`credit`).
 
-#. Clone your fork and create a development branch::
+#. Submit. A bot reads the issue, usually within a minute or two, writes the
+   record and opens a pull request. It replies on the issue with a link to
+   the pull request and the values it understood. If something is missing or
+   inconsistent, the reply says what: edit the issue, and the bot processes
+   it again.
+
+#. On the pull request, a report shows the new record plotted against the
+   records HTM already has for the same material and property. A maintainer
+   reviews it and merges it.
+
+#. The record is then a ``draft`` on the ``main`` branch. It appears on the
+   website at the next database release; until then the explorer shows it
+   under *Show main*.
+
+Rules for a record
+^^^^^^^^^^^^^^^^^^
+
+* **Enter the values as published**, in the units of the paper. HTM performs
+  the conversions and records them.
+* **Leave out what the paper does not give.** If the paper gives no temperature
+  range, leave it empty. If a unit is ambiguous, say so in the notes.
+* **One record per property, isotope and material.** A paper that gives a
+  diffusivity and a solubility is two records: use *Add a record from this
+  paper* on the first one's sheet in the explorer for the second.
+* **The source is published**, ideally with a DOI.
+* **Check that the record is not in HTM yet.**
+
+.. _new_material:
+
+A material that is not in the list
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Choose *other* in the material field and describe the material in the notes
+(name, composition, and density if the paper gives it). The bot does not open
+a pull request in this case: it replies that a maintainer has to add the
+material first, and labels the issue for the maintainers. Once the material
+is added, the maintainer edits the issue to select it and the bot opens the
+pull request.
+
+Data points
+^^^^^^^^^^^
+
+Points read from a figure are pasted in the form as two columns, x then y,
+one row per point. Keep them as they are on the figure: if the figure plots
+ln(value) against 1000/T, paste those numbers and say so with the *x column*
+and *y column* choices. HTM converts them.
+
+`WebPlotDigitizer <https://automeris.io/WebPlotDigitizer>`_ reads points from
+the image of a figure: calibrate the axes, click the points, and export them
+as CSV.
+
+When the paper gives both points and its own fit, give both. HTM fits the
+points as well and compares: the authors' fit is used unless the two differ by
+more than 10% over the measured range, in which case a curator chooses and
+writes why.
+
+Correct a record
+----------------
+
+On the record's sheet in the explorer, *Propose a change* opens the `change
+form
+<https://github.com/IAEA-NDS/h-transport-materials/issues/new?template=change-record.yml>`_
+with the record and its current values. Fill in only what is wrong (an empty
+field keeps the current value) and say where in the paper the right value is.
+To report a doubt without proposing a value, choose *Only flag it for a
+verifier*.
+
+The bot opens a pull request as for a new record, and the report shows by how
+much the normalised values change.
+
+.. _credit:
+
+Credit and licence
+------------------
+
+The record lists its contributors: your ORCID if you give one in the form,
+your GitHub user name otherwise. The same applies to corrections.
+
+The records are published under the `Creative Commons Attribution 4.0
+<https://creativecommons.org/licenses/by/4.0/>`_ licence, and the code under
+the MIT licence. Submitting a record or a correction means publishing it under
+these terms.
+
+Papers waiting for a record
+---------------------------
+
+Each month, an automated search lists recently published papers whose title
+suggests a hydrogen transport property. The lists are the issues labelled
+`literature-watch
+<https://github.com/IAEA-NDS/h-transport-materials/issues?q=label%3Aliterature-watch>`_.
+Each line has a link that opens the new record form for that paper. The papers
+have not been read by anyone: some hold no value for HTM.
+
+How records are checked
+-----------------------
+
+A record starts as a ``draft``. It becomes ``verified`` when a curator, who is
+not the contributor of the record, compares it with the paper and records
+what was checked. Curators are the people with write access to the
+repository. A verified record whose values change must be verified again.
+
+Anyone can check a record against its paper. If the record is wrong, propose
+the correction with the change form. If something is unclear, use the same
+form with *Only flag it for a verifier*: the question is added to the record
+as an open question for the curators.
+
+Report a bug or suggest a feature
+---------------------------------
+
+`Open an issue <https://github.com/IAEA-NDS/h-transport-materials/issues/new/choose>`_.
+For a bug, give a short script that reproduces it. For a feature, describe
+what you need before writing code, so that the approach can be discussed.
+
+Change the code
+---------------
+
+This part needs git, Python and pip.
+
+#. Fork the repository, then clone your fork and create a branch::
 
     git clone https://github.com/your_username/h-transport-materials
     cd h-transport-materials
     git checkout -b newbranch
 
-#. Make your changes. Make sure to :ref:`test your code<testing>`.
+#. Install your copy with the tools to build the database and run the tests::
 
-   Note: you can install your development version of HTM with::
+    pip install -e ".[tests,plotly,build]"
 
-       pip install -e .
+#. Make your changes, with a test that proves the fix or the feature works.
+   See :ref:`testing`. Changes to the documentation follow the same steps:
+   see :doc:`documentation`.
 
-#. Push and `open a pull request <https://github.com/IAEA-NDS/h-transport-materials/compare>`_. The test suite will be run automatically.
+#. Push and `open a pull request
+   <https://github.com/IAEA-NDS/h-transport-materials/compare>`_. The test
+   suite runs automatically.
 
-#. One of the maintainers will review the pull request. Any potential issues with the pull request can be discussed directly here. If need be, simply commit new changes to your development branch to update the pull request.
+#. A maintainer reviews the pull request. To update it, commit to your
+   branch.
 
-Add a property
---------------
-
-If you want to add a property of a material that doesn't already exist in the database, first :ref:`add the material <Adding a new material>`.
-
-Rules for adding a property
-^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-* The property doesn't already exist in the HTM database
-* The property comes from a published source
-* The property must have the following attributes:
-
-  * Arrhenius parameters or experimental datapoints
-  * a ``source``
-  * an ``isotope``
-  * a ``range`` (if it doesn't have experimental datapoints)
-  * a ``material``
-
-Best practices
-^^^^^^^^^^^^^^
-
-* Use only original references as literature reviews sometimes contain typos or conversion errors. Whenever the original reference is available, use it.
-
-* Use the units given by the author, minimise manual conversions. See :ref:`user_units` for more information on units in HTM.
-
-* Whenever possible use the experimental data provided by the authors. If for some reason it isn't possible, leave a ``note`` and/or a ``# TODO`` comment.
-
-* Add anything relevant to the property with the ``note`` argument.
-
-* If there is a discrepency in the original paper (for example: the equation and the plotted curve don't match):
-
-  #. Use the datapoints
-   
-  #. Indicate the discrepency in ``note``
-
-
-Experimental data
-^^^^^^^^^^^^^^^^^
-
-When providing experimental data, no need to add a ``range`` value: the temperature range will be worked out from the experimental points directly.
-
-In papers, experimental datapoints are either given in a table, given in a graph, and rarely given as supplementary data files.
-
-Given in a table in the paper
-"""""""""""""""""""""""""""""
-
-If the dataset is small, the data can be either copied to the python script.
-Otherwise, the data can be stored in a CSV file and then read by the python script.
-See below how to add a CSV file in HTM.
-
-It is recommended to add a reference to where the data is in the paper in ``note`` (eg. ``"table 7"``).
-This way, it is easy for users to find the origin of the data without having to read the whole paper::
-
-    my_diff = Diffusivity(
-        data_T=np.array([200, 300, 400, 500]) * htm.ureg.K,
-        data_y=[1, 2, 3, 4] * htm.ureg.cm**2 * htm.ureg.s**-1,
-        source="the_reference",
-        note="data can be found in Table 7"
-    )
-
-
-From a graph
-""""""""""""
-
-If the data is only plotted on a graph, numerise the plots with `WebPlotDigitizer <https://apps.automeris.io/wpd/>`_ and export it as a CSV file.
-As transparency and reproductibility are at the heart of the HTM philosophy, please attach the `WebPlotDigitizer <https://apps.automeris.io/wpd/>`_ project to HTM:
-
-#. Download the project as a .tar archive File/SaveProject.
-
-#. Move the .tar file to the appropriate folder inside ``property_database/``
-
-#. If several subfolders were added, add a ``__init__.py`` file to all the subfolders to make them importable
-
-The folder should look like::
-
-    h_transport_materials/h_transport_materials
-    | property_database
-    | |  ...
-    | | name_of_material
-    | | | __init__.py
-    | | | name_of_material.py
-    | | | author_year.tar
-    | | | property_data.csv
-
-In the case where several WebPlotDigitizer projects are present::
-
-    h_transport_materials/h_transport_materials
-    | property_database
-    | |  ...
-    | | name_of_material
-    | | | __init__.py
-    | | | name_of_material.py
-    | | | author_year
-    | | | | __init__.py
-    | | | | property1.tar
-    | | | | property2.tar
-    | | | | property1_data.csv
-    | | | | property2_data.csv
-
-If the .csv file is a simple 2-column dataset without column names, the python code should look like::
-
-    import numpy as np
-
-    data = np.genfromtxt(
-        htm.absolute_path("oishi_1989_diffusivity.csv"),
-        delimiter=",",
-    )
-
-    my_diff = Diffusivity(
-        data_T=(1 / data[:, 0]) * htm.ureg.K,
-        data_y=data[:, 1] * htm.ureg.cm**2 * htm.ureg.s**-1,
-        source="the_reference",
-    )
-
-If several datasets are exported at the same time using the "Export all data" option in WebPlotDigitizer, then the python code should look like::
-
-    data = htm.structure_data_from_wpd("oishi_1989_diffusivity.csv")
-
-    my_diff1 = Diffusivity(
-        data_T=(1 / data["field1"]["x"]) * htm.ureg.K,
-        data_y=data["field1"]["y"] * htm.ureg.cm**2 * htm.ureg.s**-1,
-        source="the_reference",
-    )
-
-    my_diff2 = Diffusivity(
-        data_T=(1 / data["field2"]["x"]) * htm.ureg.K,
-        data_y=data["field2"]["y"] * htm.ureg.cm**2 * htm.ureg.s**-1,
-        source="the_reference",
-    )
-
-Given as a supplementary file
-"""""""""""""""""""""""""""""
-
-If the authors provide data as a supplementary file (rather uncommon), either download the file and put a copy in the appropriate folder then read directly from this file.
-It is recommended to add a link to the data supplementary file for reproductibility sake. 
-
-Reference
-^^^^^^^^^
-
-When adding a property, the reference should be given as a bibtex reference.
-The reference should be citable and a DOI is preferred.
-See :ref:`Add a reference` to see how to add a reference.
-
-Material
-^^^^^^^^
-
-All the properties in the database must have a corresponding material.
-See :ref:`Attach a material` to learn how to add a material to a property.
-If the property material doesn't exist, refer to :ref:`Adding a new material`.
-
-Add property to database
-^^^^^^^^^^^^^^^^^^^^^^^^
-
-Creating the :class:`Property() <h_transport_materials.property.Property>` object is not enough.
-It has to be appended to ``htm.database``::
-
-    my_prop = htm.Diffusivity(....)
-
-    htm.database.append(my_prop)
-
-When several properties are present in the script, it is easier to write::
-
-    prop1 = htm.Diffusivity(....)
-    prop2 = htm.Solubility(....)
-    prop3 = htm.Permeability(....)
-    prop4 = htm.Diffusivity(....)
-
-    properties = [prop1, prop2, prop3, prop4]
-
-    htm.database += properties
-
-Adding a new material
----------------------
-
-To add a material, go to ``h_transport_materials/material.py`` and create a new :class:`Material() <h_transport_materials.material.Material>` object.
-Use the class appropriate to the material. For instance, when adding an alloy:
-
-.. testcode::
-
-    import h_transport_materials as htm
-
-    MY_ALLOY = htm.Alloy("name_of_my_alloy")
-
-
-When adding a pure metal:
-
-.. testcode::
-
-    MY_METAL = htm.PureMetal("name", "symbol")
-
-By convention, the name of the variable for the :class:`Material() <h_transport_materials.material.Material>` should be capitalized.
-
-Then, create a file in ``h_transport_materials/property_database`` with the name of the material (eg. ``tungsten.py``).
-If need be, put this script in a folder with the name of the material (see :ref:`From a graph`).
-
-The new material can then be added to the properties (see :ref:`Attach a material`).
-
-All the created properties need to be appended to ``htm.database``.
-
-Don't forget to import the newly created script in ``h_transport_materials/property_database/__init__.py``. For example::
-
-    from . import tungsten
-
-Adding a feature
-----------------
-
-Before starting working on a new feature, reach out to the users and developers of HTM by `raising an issue <https://github.com/IAEA-NDS/h-transport-materials/issues/new>`_.
-Here we'll be able to discuss the implementation of this feature and maybe even improve the idea.
-
-Then, follow the usual :ref:`Contribution workflow` and be sure to add a test that proves your feature works.
-More info on python testing `here <https://realpython.com/python-testing/>`_.
-
-Fixing a bug
-------------
-
-Before starting making changes to fix a bug, please `open an issue reporting the bug <https://github.com/IAEA-NDS/h-transport-materials/issues/new>`_ (if there isn't one already).
-To be as efficient as possible, the issue should contain a Minimal Working Example that reproduces the bug.
-
-When fixing a bug, follow the usual :ref:`Contribution workflow` but add a test that catches the bug to prove that your fix is effective.
-More info on python testing `here <https://realpython.com/python-testing/>`_.
+The records can also be edited as files, in ``data/records``, for changes the
+forms do not cover. ``AGENTS.md``, at the root of the repository, describes
+the layout, the commands and the rules.
 
 .. _testing:
 
 Testing your code
 -----------------
 
-Regardless the addition (contributing to the database, fixing a bug, adding a feature...), your code needs to be tested.
-When you open a pull request, your code will automatically be tested by running the test suite.
-The test suite can be found in the ``tests`` folder.
+The test suite is in the ``tests`` folder. To run it::
 
-To test the local source code, run::
+    pytest
 
-    pytest .
+It takes about two minutes. To run one file::
 
-You may have to install the tests dependencies (like ``pytest``)::
+    pytest tests/test_records.py
 
-    pip install -e .[tests]
+Check the style of the code with flake8 before opening the pull request::
+
+    flake8 h_transport_materials/records --max-line-length=127
+
+The examples of this documentation are tested too: see
+:doc:`documentation`.

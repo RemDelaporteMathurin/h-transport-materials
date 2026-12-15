@@ -65,8 +65,9 @@ All three live in one repository, with the documentation pages and the automated
 - The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026). It marks the records that differ on `main` and can switch to `main`.
 - The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. Done on 15 December 2026: all the pages moved as they were, under `docs/` of the website. Read the Docs is abandoned (decided by Rémi the same day): its configuration is removed from the repository and old links to it are not kept alive. **HUMAN**: delete the project on Read the Docs, which otherwise keeps serving its last build. Most of the user guide still describes the former library: rewriting it is 4.1.
 - The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
+- The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026, for the IAEA to confirm). Task 2.2 is no longer blocked.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
-- Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
+- Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA. Dropping `disputed` is proposed (task 2.3b).
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
 - URL access: fixed download addresses plus shareable filter links. No server-side API.
 - Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
@@ -79,7 +80,7 @@ Do not settle these in code. Each blocks the tasks listed.
 
 | Decision | Owner | Blocks |
 | --- | --- | --- |
-| Dashboard framework (Svelte proposed; React or Astro possible) and who maintains it afterwards | IAEA and Rémi | 2.2 |
+| Who maintains the dashboard after the handover (the framework is decided: Svelte, see "Decisions already taken") | IAEA and Rémi | 4.3 |
 | Criteria and decision process for recommended by the IAEA; who may set it | IAEA | 2.3 |
 | Can the IAEA DOI service issue a DOI for a dataset and for each version | IAEA | 2.6, 3.3 |
 | Name of the database; the proposal is to keep the `htm:` identifiers and the package name whatever the public name | IAEA and Rémi | 2.2, 4.1 |
@@ -186,7 +187,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - Document the addresses in the user guide.
   Done when: every address in the guide answers with JSON that validates against the published schema.
 
-- [ ] **2.2 Dashboard on a proper site architecture.** **DECISION** on the framework.
+- [ ] **2.2 Dashboard on a proper site architecture.** Framework: Svelte (decided on 15 December 2026). Port the current explorer like for like first, checked page by page, then add the new features.
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
@@ -204,6 +205,9 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 - [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
   Touch points: `Curation.status` in `records/models.py` (a `Literal` of three values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
 
+- [ ] **2.3b Drop the disputed status.** Proposed by Rémi on 15 December 2026; **DECISION** to confirm, with how a record with a known problem stays visible (see WP3 in the roadmap).
+  Touch points: `Curation.status` in `records/models.py` and `SCHEMA_VERSION` (removing a value is a breaking change of the format); `/dispute` in `records/curate.py`, `curate.yml` and `htm curate`; a kind on flags, if concerns are adopted; `tests/test_curate.py`; the status filter and the tags of the explorer; the record report; `docs/user/records.rst`, `docs/user/dashboard.rst`, the RFC and `AGENTS.md`; the record `htm:LiPb-D-H-fauvet1988`, which becomes a draft with its question kept (a change of published status, no change of value, to list in the pull request and the release notes). Do it before 2.3, so that the recommended status is added to the final list.
+
 - [ ] **2.4 Pipeline to add a material.**
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
   Done when: a material goes from the form to the dashboard dropdown without a hand-written file.
@@ -213,7 +217,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - Installing straight from the repository works: today the compiled JSON is only generated at release.
   - Deprecate the legacy database (asked by Rémi on 15 December 2026). Today nothing announces that it will go. In the next package release: `htm.legacy_database()` and `HTM_LEGACY_DATABASE=1` emit a `DeprecationWarning` that names the release in which they are removed; the release notes, the README and the user guide say the same; the library's own use of it (the migration tool and the equivalence test) does not trigger the warning.
   - **DECISION**: in which release the legacy `property_database` and `htm.legacy_database()` are removed; the equivalence test and `data/migration/legacy.yaml` go with them, and the removal is listed as an interface change in the release notes.
-  - Update the user guide and its examples for the record-based database.
+  - Update the user guide and its examples for the record-based database. Done on 15 December 2026: new pages on the record database (`docs/user/records.rst`) and on the explorer (`docs/user/dashboard.rst`), getting started and the contributing guide rewritten (forms first, code second), `htm.get` and `htm.load` in the API reference. The pages on properties, groups and plotting were still correct and are kept. Left for 4.1: the curator and maintainer guides.
 
 - [ ] **2.6 Citation and credits.**
   Add `CITATION.cff`. Generate, for each database version, the list of contributors and curators from `curation.contributed_by` and `curation.verifications`. Generate release notes listing new and changed records between two database versions (`htm report --base --head` already compares two builds). Provide the "How to cite" text to the dashboard. **HUMAN**: the DOI itself is requested from the IAEA. Contact at the NDS (given by Rémi on 15 December 2026): Alejandra I., administrator of the IAEA-NDS organisation on GitHub, who is in touch with the person responsible for DOIs at the NDS.

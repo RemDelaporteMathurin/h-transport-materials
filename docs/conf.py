@@ -57,6 +57,10 @@ html_theme_options = {
 
 html_title = "H-transport-materials"
 
+# figures made by the plot directive: no row of download links under each one
+plot_html_show_formats = False
+plot_html_show_source_link = False
+
 # The pages are published with the dashboard, by .github/workflows/pages.yml,
 # under docs/ of the website (the address is also in index.rst and
 # user/data_access.rst).

@@ -36,7 +36,8 @@ And iterated through:
 HTM database
 ------------
 
-HTM already contains several hundreds of properties stored in ``database``.
+HTM ships several hundreds of properties in ``database``. Each one is a record
+of the database, with its source and its status: see :ref:`records`.
 
 .. testcode::
 
@@ -79,7 +80,7 @@ For instance, to filter the tungsten diffusivities of HTM:
 
     tungsten_diffusivities = htm.diffusivities.filter(material=htm.TUNGSTEN)
 
-To filter all the steel alloys, two options. Explicitely filter each grade of steel:
+To filter all the steel alloys, two options. Explicitly filter each grade of steel:
 
 .. testcode::
 

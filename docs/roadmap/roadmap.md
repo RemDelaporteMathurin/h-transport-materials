@@ -136,8 +136,8 @@ Five kinds of user appear:
 | ID | Story | State |
 | --- | --- | --- |
 | DOC-1 | As the IAEA, I want the repository under IAEA-NDS with its history, issues and pull requests intact, so that the IAEA owns the project and nothing is lost. | In place |
-| DOC-2 | As a new user, I want a user guide that covers the database, the dashboard and the Python interface, so that I can start without asking anyone. The current guide covers the legacy Python library only. | Partly |
-| DOC-3 | As a contributor, I want a contributing guide that explains the web form, what a record contains and how review works, so that my first contribution is accepted. The current guide describes the former git workflow. | Partly |
+| DOC-2 | As a new user, I want a user guide that covers the database, the dashboard and the Python interface, so that I can start without asking anyone. The guide now has pages on the record database, the explorer, the download addresses and the Python package. | In place |
+| DOC-3 | As a contributor, I want a contributing guide that explains the web form, what a record contains and how review works, so that my first contribution is accepted. The guide now starts from the web forms and explains what a record contains and how it is checked. | In place |
 | DOC-4 | As a curator, I want a curator guide on how to check a record, then verify, dispute or recommend it, so that curators decide the same way. | To build |
 | DOC-5 | As the IAEA maintainer, I want a maintainer guide covering releases, DOIs, the website build, the bot and its secrets, so that the project does not depend on one person. | To build |
 | DOC-6 | As a developer working with an AI coding agent, I want an `AGENTS.md` that gives the layout, the commands and the rules of the project, so that the agent's changes follow them. A first version exists as `CLAUDE.md` on the overhaul branch. | Partly |
@@ -205,10 +205,10 @@ The dashboard moves from one HTML file to a proper site architecture that still 
 | React with Vite | The most widespread component framework | Largest pool of developers and libraries | More code and more concepts for a site of this size |
 | Astro | Static site generator; the interactive parts are Svelte or React components | Content pages stay simple; the documentation could live in the same site | One more tool to learn |
 
-Proposed: Svelte, unless the IAEA already maintains sites with another framework. What decides is who maintains the dashboard after the handover.
+Decided by Rémi on 15 December 2026, for the IAEA to confirm: Svelte. It was the proposal, unless the IAEA already maintains sites with another framework. What decides is who maintains the dashboard after the handover.
 
 - [ ] Ask the IAEA which front-end tools its web team already uses
-- [ ] Choose the framework at the start of phase 2
+- [x] Choose the framework at the start of phase 2: Svelte
 - [ ] Keep the Python build as the only source of the data shown, so the dashboard and the package never differ
 - [ ] Re-estimate the effort of WP2 once the framework is chosen: the rewrite is not counted in it
 
@@ -232,6 +232,14 @@ To define for the new status:
 - [ ] Whether only verified records can be recommended (proposed: yes)
 - [ ] What happens to the status when the record changes (proposed: it is withdrawn, as for verified)
 - [ ] How it shows on the website, in the JSON files and in the statistics cards
+
+Proposed by Rémi on 15 December 2026: drop the disputed status. A problem raised on a record would be expressed in one way only, as an open question on the record, and the statuses would be draft, verified and recommended.
+
+- [ ] Decide whether to drop the disputed status
+- [ ] How a record with a known problem stays visible without it: today 454 of the 482 records carry the same general question from the migration ("check the values, method and location"), so an open question alone does not single a record out. Proposed: mark the questions raised by a person about a specific problem as concerns, and have the website tag the records that have one
+- [ ] What replaces `/dispute` (proposed: a command that adds a concern and leaves the status unchanged)
+- [ ] The one disputed record, `htm:LiPb-D-H-fauvet1988`, becomes a draft with its question kept; its values do not change
+- [ ] Removing a status changes the record format: the format version goes up and the release notes say so
 
 ## WP4. Workflow: from a new record to a citable release
 
@@ -441,7 +449,7 @@ Fifteen points need an answer; most sit with the IAEA.
 | IAEA logo: file and rules of use | IAEA | Open |
 | Owner of the bot's GitHub App and of the PyPI project | IAEA and Rémi | Open |
 | Date of the second meeting in Vienna | IAEA and Rémi | Open |
-| Dashboard framework, and who maintains the dashboard after the handover | IAEA and Rémi | Open |
+| Dashboard framework: Svelte (15 December 2026). Who maintains the dashboard after the handover | IAEA and Rémi | Framework decided; maintainer open |
 | Can the bot attach plots to its comments directly, so that the bot-assets branch can go | Rémi | Answered on 15 December 2026: no, neither the workflow token nor the bot's App token may upload; the branch stays |
 | Which database version each package release ships, and the tag names | IAEA and Rémi | Proposed on 15 December 2026, for the IAEA to confirm: tags `data-2027.1` and `v1.2.0`; a package release ships the latest database release |
 | Journals and keywords for the literature watch (stretch goal) | IAEA and Rémi | Open |
