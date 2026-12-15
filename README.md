@@ -23,7 +23,7 @@ The records are YAML files in [`data/records`](https://github.com/RemDelaporteMa
 
 - The whole database as one JSON file, as it is on `main`: [htm-data.json](https://remdelaportemathurin.github.io/h-transport-materials/htm-data.json)
 - The JSON Schemas of records, materials and sources are published with it, under [`schema/`](https://remdelaportemathurin.github.io/h-transport-materials/schema/record.schema.json)
-- Each release also has a compiled database attached. The latest one is [here](https://github.com/RemDelaporteMathurin/h-transport-materials/releases/latest/download/database.json); for release 0.18.4 it is the former format.
+- The database is released in versions named by date, such as `2026.1`. Each one is a [release](https://github.com/RemDelaporteMathurin/h-transport-materials/releases) tagged `data-<version>`, with the compiled JSON attached: [htm-data-2026.1.json](https://github.com/RemDelaporteMathurin/h-transport-materials/releases/download/data-2026.1/htm-data-2026.1.json)
 
 The design of the record format is described in [docs/rfc/0001-data-records.md](https://github.com/RemDelaporteMathurin/h-transport-materials/blob/main/docs/rfc/0001-data-records.md).
 
@@ -50,7 +50,9 @@ print(D.value(900 * htm.ureg.K))
 htm.plotting.plot(diffusivities)
 ```
 
-The release on PyPI (0.18.4) still ships the former Python database, and has no `htm.get`. Until the next release, the record-based database is available from a clone of this repository:
+Each package release ships one release of the database: `htm.database_version` says which (`2026.1` for the package 1.0.0).
+
+To work on the records themselves, install from a clone of this repository; the database is then compiled from `data/`:
 
 ```
 git clone https://github.com/RemDelaporteMathurin/h-transport-materials
