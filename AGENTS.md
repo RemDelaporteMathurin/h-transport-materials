@@ -1,20 +1,21 @@
-# CLAUDE.md
+# AGENTS.md
 
-Guidance for working in h-transport-materials (HTM), a database of hydrogen
-transport properties (diffusivity, solubility, permeability, recombination and
-dissociation coefficients) with a Python library to query, convert and plot them.
+Guidance for AI coding agents, and for anyone new to the code, working in
+h-transport-materials (HTM), a database of hydrogen transport properties
+(diffusivity, solubility, permeability, recombination and dissociation
+coefficients) with a Python library to query, convert and plot them.
 
-## Working with the maintainer (Rémi)
+## Rules
 
-- No em dashes in prose for him (docs, READMEs, PR text, commit messages): use
-  colons, semicolons or rephrase.
-- Never put Claude session links in commit messages or PR descriptions.
-- Commit, push or open PRs only when asked. Never force-push a branch with an
-  open PR: merge `main` into it instead of rebasing.
-- FESTIM (also maintained by Rémi) is the downstream user that matters most.
-  Do not break `htm.diffusivities.filter(...)`-style scripts.
-- Any change to published values needs his go-ahead and must be listed (which
-  records, by how much, why) in the commit and the PR.
+- Any change to published values needs the maintainer's go-ahead and must be
+  listed (which records, by how much, why) in the commit and the pull request.
+- Never force-push a branch with an open pull request: merge `main` into it
+  instead of rebasing.
+- A workflow that holds a write token never runs code from a pull request.
+- Everything stays static: no server, no database engine. The compiled JSON is
+  the single source for the dashboard and the Python interface.
+- The plan of the move to the IAEA, task by task, is in
+  `docs/roadmap/implementation-plan.md`.
 
 ## Philosophy
 
@@ -54,7 +55,9 @@ data/
   elements.yaml                 atomic weights used for molar masses
   migration/legacy.yaml         record id -> index in htm.legacy_database()
   migration/todo.md             properties still to transcribe (empty when done)
+pages/build.py                  builds the static site (explorer, record pages, JSON, schemas)
 docs/rfc/0001-data-records.md   design, findings and open points
+docs/roadmap/                   roadmap and implementation plan of the move to the IAEA
 example_records.ipynb           tour of the records
 ```
 
@@ -116,7 +119,7 @@ pydantic or pyyaml.
   a material is added to `data/materials`.
 - `.github/workflows/contribute.yml` (must be on `main`: issue events run from
   the default branch) runs `htm contribute from-issue` and opens a PR from
-  `contrib/issue-<N>` into `HTM_RECORDS_BRANCH`. It uses a GitHub App token
+  `contrib/issue-<N>` into `main`. It uses a GitHub App token
   (`HTM_BOT_APP_ID`, `HTM_BOT_PRIVATE_KEY`) so CI runs on its PRs. Editing the
   issue adds a commit to the same PR.
 - `.github/workflows/record-report.yml` comments on every PR touching `data/`;
@@ -144,9 +147,9 @@ pydantic or pyyaml.
 - `references.bib` has errors: untitled entries, a wrong year (Begun, 2008 for
   a 1980 paper), free-text citations. Source files say `[title unknown]` with
   a note rather than inventing anything.
-- Windows: the scratchpad path is long; pip installs of packages with deep
-  paths (jedi, the HTM wheel itself) fail there. Use a short path such as
-  `C:\Users\rdela\htmtmp` for temporary environments and delete it after.
+- Windows: pip installs of packages with deep paths (jedi, the HTM wheel
+  itself) fail in a long temporary path. Use a short path for temporary
+  environments and delete it after.
 - `sed -i` with a line number is fragile after earlier edits shift lines;
   prefer the Edit tool or match on content.
 - `htm.k_B`, `htm.Rg` and `htm.avogadro_nb` are CODATA values from

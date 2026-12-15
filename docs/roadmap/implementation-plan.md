@@ -7,7 +7,7 @@ It is self-contained: everything needed to start is here or in the repository.
 
 ## How to use this file
 
-- Read it together with `CLAUDE.md` and `docs/rfc/0001-data-records.md`.
+- Read it together with `AGENTS.md` and `docs/rfc/0001-data-records.md`.
 - Do one task per session, on its own branch, with its own pull request. Tick the task's box in this file in the same pull request.
 - A task marked **HUMAN** needs Rémi or the IAEA (an account, a setting, a secret, an asset). Prepare everything you can, then stop and say exactly what is needed.
 - A task marked **DECISION** depends on a choice listed under "Open decisions". Do not choose yourself: present the options and wait.
@@ -15,7 +15,7 @@ It is self-contained: everything needed to start is here or in the repository.
 
 ## Ground rules
 
-From `CLAUDE.md`, still valid:
+From `AGENTS.md` and the maintainer's own instructions, still valid:
 
 - No em dashes in prose (docs, READMEs, pull request text, commit messages): use colons, semicolons or rephrase.
 - Never put Claude session links in commit messages or pull request descriptions.
@@ -29,7 +29,7 @@ Added by the roadmap:
 - The compiled JSON is the single source for the dashboard and the Python interface. Neither computes its own copy of the data.
 - Workflows that react to issues or comments (`contribute.yml`, `curate.yml`, `record-report-publish.yml`) must live on the default branch.
 - A workflow that holds a write token never runs code from a pull request.
-- Compatibility with scripts written for version 0.18 is no longer a requirement (decided 14 December 2026: HTM was experimental). `CLAUDE.md` still says not to break `htm.diffusivities.filter(...)`-style scripts: ask Rémi how to reword that line (task 1.6) before breaking anything on purpose.
+- Compatibility with scripts written for version 0.18 is no longer a requirement (decided 14 December 2026: HTM was experimental). Do not break the interface by accident all the same: tell Rémi before removing or renaming a public function, and list every interface change for the release notes.
 
 Checks before any pull request:
 
@@ -118,7 +118,7 @@ Do not settle these in code. Each blocks the tasks listed.
 - [x] **1.5 Fix the README.** Done: its links name the current owner and the current website address, so it is part of the pull request prepared in 1.9.
   It points to a former dashboard (a Cloud Run address) and a former issue form. Present the three components, link the dashboard and the guides, and keep the citation section until 2.6 replaces it.
 
-- [ ] **1.6 Create `AGENTS.md`.**
+- [x] **1.6 Create `AGENTS.md`.** Done: `AGENTS.md` is the former `CLAUDE.md`. The short `CLAUDE.md` with what is specific to working with Rémi is kept out of the repository for now, at his request.
   Move the project-wide parts of `CLAUDE.md` (philosophy, layout, commands, data rules, contribution and curation bots, gotchas) into `AGENTS.md`. Keep a short `CLAUDE.md` that refers to it and holds what is specific to working with Rémi. Ask Rémi how to word the rule on downstream scripts now that 0.18 compatibility is dropped.
 
 - [ ] **1.7 Put the versioning in place.** **DECISION** on tag names and on the package-to-database mapping.
@@ -210,4 +210,4 @@ Do not settle these in code. Each blocks the tasks listed.
 
 ## Starting a session
 
-> Read `docs/roadmap/implementation-plan.md` and `CLAUDE.md`. Do the first unticked task that is not blocked by an open decision, up to an open pull request. Do not merge, and do not delete any branch.
+> Read `docs/roadmap/implementation-plan.md` and `AGENTS.md`. Do the first unticked task that is not blocked by an open decision, up to an open pull request. Do not merge, and do not delete any branch.
