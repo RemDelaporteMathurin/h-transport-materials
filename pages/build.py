@@ -12,6 +12,7 @@ Writes:
     data/<version>/htm-data.json   each database release found in DIR, unchanged
     data/latest/htm-data.json      the newest of them
     data/dev/htm-data.json         data/ as it is on the branch built, not released
+    data/dev/explorer.json         the same, in the explorer's compact form (loaded on demand)
     data/versions.json             the list of releases
     schema/*.schema.json        JSON Schemas (data/ files and compiled files)
 
@@ -22,6 +23,8 @@ does not compile them again.
 The site shows the latest database release (decided on 15 December 2026):
 the explorer, the record pages and htm-data.json come from it. Without
 --releases, or before the first release, it shows the development build.
+The explorer marks the records that differ on the branch built and can
+switch to it: it then loads data/dev/explorer.json.
 
 Needs the build extra (pydantic, pyyaml), not the rest of the library.
 """
@@ -38,7 +41,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from h_transport_materials.records import build, contribute, schema  # noqa: E402
+from h_transport_materials.records import build, contribute, report, schema  # noqa: E402
 
 REPO = "https://github.com/RemDelaporteMathurin/h-transport-materials"
 
@@ -285,11 +288,29 @@ def main(argv=None):
     )
 
     # the site shows the latest release; its YAML links point to the release tag
+    meta_dev = None
     if latest is not None:
         db, shown, ref = json.loads(latest), latest, f"data-{versions[-1]}"
+        # what the branch holds that the release does not: marked in the
+        # explorer, which can switch to the development build
+        d = report.diff(db, dev)
+        meta_dev = {
+            "version": dev["data_version"],
+            "ref": branch,
+            "url": "data/dev/explorer.json",
+            "added": [r["id"] for r in d["added"]],
+            "changed": [after["id"] for _, after in d["changed"]],
+            "removed": [r["id"] for r in d["removed"]],
+        }
     else:
         db, shown, ref = dev, json.dumps(dev, ensure_ascii=False, allow_nan=False), branch
     records = compact(db)
+    meta = {"version": str(db["data_version"]), "ref": ref, "dev": meta_dev}
+    (args.out / "data" / "dev" / "explorer.json").write_text(
+        json.dumps({"version": dev["data_version"], "ref": branch, "records": compact(dev)},
+                   separators=(",", ":"), ensure_ascii=False, allow_nan=False),
+        encoding="utf-8",
+    )
 
     # allow_nan=False: a NaN or Infinity would stop the page's JSON.parse and
     # leave it blank, so fail the build instead
@@ -301,7 +322,8 @@ def main(argv=None):
         "law": {LAWS[law]: label for label, law in contribute.LAWS.items()},
     }
     form_json = json.dumps(form, ensure_ascii=False).replace("</", "<\\/")
-    for key, value in (("__DB__", payload), ("__FORM__", form_json), ("__REF__", ref),
+    meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
+    for key, value in (("__DB__", payload), ("__FORM__", form_json), ("__META__", meta_json),
                        ("__SITE__", f"{branch}@{commit}"), ("__VERSION__", str(db["data_version"]))):
         page = page.replace(key, value)
     (args.out / "index.html").write_text(page, encoding="utf-8")

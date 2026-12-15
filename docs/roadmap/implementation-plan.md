@@ -62,7 +62,8 @@ All three live in one repository, with the documentation pages and the automated
 ## Decisions already taken
 
 - GitHub hosts the repository and the contribution workflow; GitHub Pages hosts the website.
-- The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026).
+- The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026). It marks the records that differ on `main` and can switch to `main`.
+- The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. The Read the Docs project stays as a redirect for existing links. Most of the current user guide describes the former library: move the pages that are current first (installation, API, data access), and rewrite the rest in 4.1.
 - The IAEA-NDS organisation forked the repository first; Rémi then transfers ownership. GitHub refuses a transfer while the target holds a fork, so the fork is removed just before.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
 - Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
@@ -86,7 +87,6 @@ Do not settle these in code. Each blocks the tasks listed.
 | pmiDB after the merge; whether pmiDB identifiers are kept as aliases; whether psiDB is in scope | IAEA | 3.1 |
 | Licence and copyright notice after the transfer (today MIT with a personal copyright; record pages declare CC BY 4.0 for the data) | IAEA | 1.9, 4.1 |
 | When the legacy `property_database` leaves the package | Rémi | 2.5 |
-| Where the documentation pages are published: Read the Docs as today, or next to the dashboard | IAEA and Rémi | 4.1 |
 | Journals and keywords for the literature watch | IAEA and Rémi | 5.1 |
 | Owner of the bot's GitHub App and of the PyPI project | IAEA and Rémi | 1.9, 4.3 |
 | Who is the named IAEA maintainer, and who are the curators | IAEA | 1.9, 4.2, 4.3 |
@@ -183,6 +183,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
   - status shown on every record, and a filter on status;
+  - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;
   - the contribution buttons that open prefilled forms keep working;
@@ -219,7 +220,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 
 ## Phase 4: hand over (proposed June 2027)
 
-- [ ] **4.1 Documentation pages.** **DECISION** on where they are published.
+- [ ] **4.1 Documentation pages.** Published on the same website as the dashboard (see "Decisions already taken").
   User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, dispute, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
 
 - [ ] **4.2 Training material** for the IAEA maintainer and curators: a worked contribution, a verification, a release.

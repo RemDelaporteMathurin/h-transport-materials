@@ -98,6 +98,43 @@ def test_the_site_shows_the_latest_release(site):
     assert dev["data_version"] == "main@0123456" and len(dev["records"]) > 5
 
 
+def _meta(site_dir):
+    index = (site_dir / "index.html").read_text(encoding="utf-8")
+    return json.loads(index.split('<script type="application/json" id="meta">')[1].split("</script>")[0])
+
+
+def test_the_explorer_knows_what_main_holds_beyond_the_release(site):
+    meta = _meta(site)
+    assert meta["version"] == "2026.10" and meta["ref"] == "data-2026.10"
+    dev = _strict((site / "data" / "dev" / "explorer.json").read_text(encoding="utf-8"))
+    assert dev["version"] == meta["dev"]["version"] == "main@0123456" and dev["ref"] == "main"
+    released = {r["id"] for r in json.loads((site / "htm-data.json").read_text(encoding="utf-8"))["records"]}
+    on_main = {r["id"] for r in dev["records"]}
+    # the fake release holds 5 unchanged records of main: everything else is "added"
+    assert set(meta["dev"]["added"]) == on_main - released
+    assert meta["dev"]["changed"] == [] and meta["dev"]["removed"] == []
+
+
+def test_a_record_changed_on_main_is_reported(pages_build, dev_site, tmp_path):
+    db = json.loads((dev_site / "htm-data.json").read_text(encoding="utf-8"))
+    release = json.loads(json.dumps({**db, "data_version": "2026.1"}))
+    changed, removed = release["records"][0], release["records"][1]
+    changed["normalized"]["pre_exp"]["value"] *= 2   # the release holds another value than main
+    removed["id"] += "-zz"                           # and a record that main does not have
+    (tmp_path / "rel").mkdir()
+    (tmp_path / "rel" / "htm-data-2026.1.json").write_text(json.dumps(release), encoding="utf-8")
+    pages_build.main(["--out", str(tmp_path / "out"), "--branch", "main", "--commit", "0123456789",
+                      "--releases", str(tmp_path / "rel")])
+    dev = _meta(tmp_path / "out")["dev"]
+    assert dev["changed"] == [changed["id"]]
+    assert dev["removed"] == [removed["id"]]
+    assert dev["added"] == [removed["id"].removesuffix("-zz")]
+
+
+def test_without_a_release_there_is_nothing_to_compare(dev_site):
+    assert _meta(dev_site) == {"version": "main@0123456", "ref": "main", "dev": None}
+
+
 def test_released_versions_are_served_unchanged(site):
     index = json.loads((site / "data" / "versions.json").read_text(encoding="utf-8"))
     # 2026.10 is after 2026.2: versions are ordered by number, not as text

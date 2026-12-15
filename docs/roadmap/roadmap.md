@@ -352,7 +352,7 @@ Documentation pages:
 - [ ] Maintainer guide: release, DOI, website build, the bot and its secrets
 - [ ] `AGENTS.md`: layout, commands and rules of the project for AI coding agents, starting from the `CLAUDE.md` of the overhaul branch
 - [ ] README: the three components, links to the dashboard and the guides, how to cite
-- [ ] Decide where the pages are published: Read the Docs as today, or next to the dashboard
+- [x] Decide where the pages are published: Read the Docs as today, or next to the dashboard. Decided by Rémi on 15 December 2026, for the IAEA to confirm: next to the dashboard, on the same website
 
 Training:
 

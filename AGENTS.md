@@ -112,8 +112,10 @@ The website shows the latest database release (decided on 15 December
 2026). `pages.yml` downloads the JSON attached to every `data-*` release and
 `pages/build.py --releases` serves them unchanged under `data/<version>/`;
 `data/dev/htm-data.json` is the state of `main`. Records merged into `main`
-appear on the website at the next database release. The addresses are
-documented in `docs/user/data_access.rst`.
+appear on the website at the next database release; until then the explorer
+tags the records that differ on `main` and can switch to it (`?db=main`,
+loading `data/dev/explorer.json`). The addresses are documented in
+`docs/user/data_access.rst`.
 
 The compiled JSON must be strict JSON: no NaN (the build drops the nan,nan
 padding rows of point files, and writing fails on NaN).
