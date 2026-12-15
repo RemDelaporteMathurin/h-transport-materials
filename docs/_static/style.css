@@ -50,7 +50,14 @@ code {
     border: 1px solid var(--pst-color-border);
     border-radius: 0.6rem;
     box-shadow: none !important;
+    /* the theme gives the card body its own square background, which shows
+       past the rounded border: clip it */
+    overflow: hidden;
     transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.htm-cards .sd-card .sd-card-body {
+    border-radius: inherit;
 }
 
 .htm-cards .sd-card:hover {
