@@ -240,9 +240,17 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 
 ## Phase 5: stretch goal, only if time allows
 
-- [ ] **5.1 Literature watch.** **DECISION** on journals and keywords.
-  A scheduled workflow reads the abstracts newly published in a few selected journals, keeps those matching keywords such as permeation, diffusivity or measurement, drops the papers whose DOI is already in `data/sources` or already has an issue, and opens one labelled issue per remaining paper (title, DOI, abstract, matched keywords) for a human reviewer.
-  Keep the journal list and the keywords in one configuration file. Check where abstracts can be read from: not every publisher gives them to open indexes such as Crossref or OpenAlex. Add a dry-run mode that prints the issues it would open.
+- [ ] **5.1 Literature watch.** Started early, on 15 December 2026, at Rémi's request. **DECISION** left: the IAEA confirms the journals and the words.
+  Choices made by Rémi: keywords only (no language model); a short list of journals read in full, plus searches across all journals; one digest issue per run, monthly; flag only, never a proposed value; measure on the past before switching on.
+  What the measurement showed (2025 papers and the papers HTM cites):
+  - abstracts are not available: Crossref has none for Journal of Nuclear Materials, Fusion Engineering and Design, Nuclear Materials and Energy and Fusion Science and Technology; OpenAlex has one for 20% of recent Journal of Nuclear Materials papers, and now meters requests without a key. Google Scholar has no API and forbids automated queries;
+  - titles are enough: a hydrogen species and a transport property in the title catches 116 of the 146 article titles in `data/sources` (79%). Most misses are titles such as "Hydrogen in beryllium";
+  - the volume is small: about 46 candidates a year in the five watched journals, plus about 100 a year from the searches across other journals, which hold more papers outside the scope;
+  - abstracts would add noise: in Nuclear Fusion, matches go from 9 to 43 with abstracts, mostly plasma transport;
+  - Int. J. Hydrogen Energy is not read in full (143 title matches a year, mostly pipelines, embrittlement and membranes); the searches still reach it, with the stricter rule.
+
+  Built: `records/watch.py` (`htm watch run`, `htm watch check`), the configuration `.github/literature-watch.yaml` (journals, searches, words, a list of DOIs to ignore), the workflow `literature-watch.yml` (2nd of each month, or by hand, with a dry run), tests. A run on November 2026 listed 14 papers, 7 from the watched journals.
+  Left: run the workflow once as a dry run on GitHub, then for real; after a few months, compare what curators ticked as useful with what was listed, and adjust the words; decide who reads the digests.
 
 ## Definition of done for any task
 

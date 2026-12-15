@@ -381,19 +381,23 @@ Steps:
 
 ## Stretch goal: literature watch
 
-If time allows, an automation watches a few selected journals and flags papers that may hold a new record. It is an experiment, outside the four phases below.
+An automation flags newly published papers that may hold a new record. It was planned as an experiment outside the four phases, if time allowed; a first version was built on 15 December 2026.
 
-1. A scheduled job reads the abstracts newly published in the selected journals.
-2. It keeps the papers whose abstract matches keywords such as permeation, diffusivity or measurement.
-3. It drops the papers whose DOI is already a source in the database, or already has an issue.
-4. It opens one issue per remaining paper, with the title, the DOI, the abstract and the matched keywords.
-5. A reviewer reads the paper and decides: a new record through the usual form, or the issue is closed.
+1. On the 2nd of each month, a scheduled job reads the titles of the papers registered at Crossref during the previous month: every paper of five journals (Journal of Nuclear Materials, Fusion Engineering and Design, Nuclear Fusion, Nuclear Materials and Energy, Fusion Science and Technology), and the results of a few title searches across all other journals.
+2. It keeps the papers whose title names a hydrogen species and a transport property. The rule is stricter outside the five journals.
+3. It drops the papers whose DOI is already a source in the database, or was listed in an earlier digest.
+4. It opens one issue for the month, a checklist with one line per paper: title, journal, DOI, the matched words, and a link to the new-record form with the DOI filled in.
+5. A curator reads each paper and decides: a new record through the usual form, or nothing for HTM. Either way the line is ticked.
+
+It reads titles only and never proposes a value. Abstracts were the first idea, but most publishers do not give them to open indexes, and where they exist they brought more irrelevant papers than relevant ones. On titles, the rule catches 79% of the papers HTM already cites, and lists about a dozen papers a month.
 
 To settle:
 
-- [ ] The list of journals and the list of keywords
-- [ ] Where the abstracts come from: not every publisher makes them available to open indexes such as Crossref or OpenAlex
-- [ ] How often the job runs, and who looks at the issues
+- [x] Where the abstracts come from: they are not used (see above)
+- [x] How often the job runs: monthly
+- [ ] The list of journals and the list of words: a first list is in `.github/literature-watch.yaml`, for the IAEA to confirm
+- [ ] Who looks at the digests
+- [ ] After a few months: compare what the curators kept with what was listed, and adjust the words
 
 ## Phases
 
