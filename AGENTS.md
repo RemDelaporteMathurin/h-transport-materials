@@ -108,6 +108,18 @@ Three things are versioned, in one repository:
   `records/models.py`, stamped in the JSON. The rule for bumping it is
   written next to it. Adding or correcting records never changes it.
 
+The website shows the latest database release (decided on 15 December
+2026). `pages.yml` downloads the JSON attached to every `data-*` release and
+`pages/build.py --releases` serves them unchanged under `data/<version>/`;
+`data/dev/htm-data.json` is the state of `main`. Records merged into `main`
+appear on the website at the next database release; until then the explorer
+tags the records that differ on `main` and can switch to it (`?db=main`,
+loading `data/dev/explorer.json`). The addresses are documented in
+`docs/user/data_access.rst`.
+
+The compiled JSON must be strict JSON: no NaN (the build drops the nan,nan
+padding rows of point files, and writing fails on NaN).
+
 `setuptools_scm` only reads `v*` tags (`[tool.setuptools_scm.scm.git]` in
 `pyproject.toml`); `tests/test_versioning.py` checks that a `data-*` tag does
 not change the package version. In a source checkout `htm.database_version`

@@ -42,7 +42,7 @@ def _build_from_source(path):
     db = build.build(DATA_DIR)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
+        path.write_text(json.dumps(db, ensure_ascii=False, allow_nan=False), encoding="utf-8")
     except OSError:
         pass  # read-only install: rebuild next time
     return db

@@ -140,6 +140,8 @@ dl.kv dd { margin: 0; font-family: var(--font-data); font-size: 12.5px; overflow
 .origin.paper { background: var(--accent-soft); color: var(--accent); }
 .origin.htm { background: var(--warn-soft); color: var(--warn); }
 .tag.disputed { background: var(--warn-soft); color: var(--warn); }
+.tag.changed { background: var(--warn-soft); color: var(--warn); }
+.proto .linkbtn { font: inherit; font-weight: 600; }
 .status { font-size: 12px; color: var(--muted); }
 .status b { color: var(--fg); font-weight: 600; }
 .status.disputed b { color: var(--warn); }
@@ -171,8 +173,7 @@ footer a { color: var(--accent); }
       <div class="build" id="build"></div>
     </div>
   </header>
-  <div class="proto"><b>Prototype.</b> Built from the <code>__BRANCH__</code> branch, where HTM records are YAML files
-    instead of Python. Every record is a draft until someone checks it against the paper; values may still change.</div>
+  <div class="proto" id="view" aria-live="polite"><b>Prototype.</b> Database <code>__VERSION__</code>. Every record is a draft until someone checks it against the paper; values may still change.</div>
 
   <div class="layout">
     <aside class="rail" aria-label="Filters">
@@ -236,8 +237,9 @@ footer a { color: var(--accent); }
 
   <footer>
     <span>Static page: the whole database ships inside this file. No server, no API calls.
-      Download it as <a href="htm-data.json">htm-data.json</a> (<a href="schema/record.schema.json">schema</a>).</span>
-    <span>Built from <code>__BRANCH__</code> at <code>__COMMIT__</code>. Values in the table are SI-normalised; each record sheet shows what the paper printed.</span>
+      Download it as <a href="htm-data.json">htm-data.json</a> (<a href="schema/database.schema.json">schema</a>);
+      <a href="data/versions.json">other versions</a>, <a href="data/dev/htm-data.json">development build</a>.</span>
+    <span>Database <code>__VERSION__</code>; site built from <code>__SITE__</code>. Values in the table are SI-normalised; each record sheet shows what the paper printed.</span>
     <span>Anyone can add or correct a record: the buttons open a GitHub issue form, a bot turns it into a pull request
       with a plot against the existing records, and a maintainer reviews it. No git or Python needed.</span>
   </footer>
@@ -245,13 +247,21 @@ footer a { color: var(--accent); }
 
 <script type="application/json" id="db">__DB__</script>
 <script type="application/json" id="form">__FORM__</script>
+<script type="application/json" id="meta">__META__</script>
 <script>
 (function () {
-  const DB = JSON.parse(document.getElementById("db").textContent);
+  // DB is the database shown: the latest release inlined in this page, or, on
+  // demand, the development build (the state of the main branch)
+  let DB = JSON.parse(document.getElementById("db").textContent);
   const FORM = JSON.parse(document.getElementById("form").textContent);
+  const META = JSON.parse(document.getElementById("meta").textContent);
+  const RELEASE = { version: META.version, ref: META.ref, records: DB };
+  const DEV = META.dev;  // null when this page already shows a development build
+  const ADDED = new Set(DEV ? DEV.added : []), CHANGED = new Set(DEV ? DEV.changed : []), REMOVED = new Set(DEV ? DEV.removed : []);
+  let VIEW = "release", SHOWN = RELEASE, devData = null;
   const KB = 8.617333262e-5; // eV/K, CODATA, same constant as htm
   const REPO = "https://github.com/RemDelaporteMathurin/h-transport-materials";
-  const BRANCH = "__BRANCH__";
+  let BRANCH = META.ref;  // git ref of the YAML files shown: a release tag, or the branch
 
   const TYPES = [
     { id: "Diffusivity", label: "Diffusivity", sym: "D", py: "diffusivities" },
@@ -279,10 +289,13 @@ footer a { color: var(--accent); }
     return "Alloys";
   }
   const GROUP_ORDER = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"];
-  const BY_ID = {};
-  DB.forEach(r => { BY_ID[r.id] = r; });
-  const MATS = {};
-  DB.forEach((r, i) => { r.i = i; MATS[r.m] = MATS[r.m] || { id: r.m, group: groupOf(r.fam) }; });
+  const BY_ID = {}, MATS = {};
+  function indexData() {
+    Object.keys(BY_ID).forEach(k => delete BY_ID[k]);
+    Object.keys(MATS).forEach(k => delete MATS[k]);
+    DB.forEach((r, i) => { r.i = i; BY_ID[r.id] = r; MATS[r.m] = MATS[r.m] || { id: r.m, group: groupOf(r.fam) }; });
+  }
+  indexData();
 
   const state = { type: "Diffusivity", law: "sievert", iso: new Set(["H", "D", "T"]), mats: new Set(["tungsten"]), x: "T", pts: true, mean: false, sel: null, q: "" };
   try { const s = JSON.parse(localStorage.getItem("htm-dash") || "null"); if (s && s.type) { state.type = s.type; state.law = s.law || "sievert"; state.mats = new Set(s.mats || []); state.x = s.x || "T"; } } catch (e) {}
@@ -479,13 +492,78 @@ footer a { color: var(--accent); }
       <td class="num">${sci(r.A)}</td>
       <td class="num">${fmtE(r.E)}</td>
       <td class="num">${fmtR(r.r)}</td>
-      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "disputed" ? '<span class="tag disputed">disputed</span>' : ""}</td></tr>`).join("") ||
+      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "disputed" ? '<span class="tag disputed">disputed</span> ' : ""}${diffTag(r)}</td></tr>`).join("") ||
       `<tr><td colspan="7" style="color:var(--muted);padding:16px">Nothing here. Pick a material on the left, or clear the selection to see every material.
         Missing a paper? <a href="${esc(contributeUrl())}" target="_blank" rel="noopener">Contribute it</a>.</td></tr>`;
     tb.querySelectorAll("tr[data-i]").forEach(tr => {
       tr.onclick = () => select(+tr.dataset.i, false);
       tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(+tr.dataset.i, false); } };
     });
+  }
+
+  // ---------- released database or main ----------
+  // how a record of the database shown compares with the other one
+  function diffOf(r) {
+    if (!DEV) return null;
+    if (VIEW === "release") return CHANGED.has(r.id) ? "changed" : REMOVED.has(r.id) ? "removed" : null;
+    return ADDED.has(r.id) ? "added" : CHANGED.has(r.id) ? "changed" : null;
+  }
+  function diffTag(r) {
+    const d = diffOf(r);
+    if (!d) return "";
+    const rel = "release " + esc(RELEASE.version);
+    const text = VIEW === "release"
+      ? (d === "changed" ? ["changed on main", `Modified on the main branch since ${rel}`] : ["removed on main", `Removed from the main branch since ${rel}`])
+      : (d === "added" ? ["not released", `Added on the main branch since ${rel}`] : ["changed since " + esc(RELEASE.version), `Differs from ${rel}`]);
+    return `<span class="tag changed" title="${text[1]}">${text[0]}</span>`;
+  }
+  function diffNote(r) {
+    const d = diffOf(r);
+    if (!d) return "";
+    const rel = "release " + esc(RELEASE.version);
+    if (VIEW === "release") {
+      return d === "changed"
+        ? `<div class="note"><b>Changed on main.</b> This record has been modified since ${rel}; the change is not released yet. <a href="#" data-view="dev">See it as it is on main</a>.</div>`
+        : `<div class="note"><b>Removed on main.</b> This record is in ${rel} but no longer on the main branch.</div>`;
+    }
+    return d === "added"
+      ? `<div class="note"><b>Not released.</b> This record was added on the main branch after ${rel}: it has no record page yet and may still change.</div>`
+      : `<div class="note"><b>Changed since ${rel}.</b> This is the record as it is on main, not released yet. <a href="#" data-view="release">See the released record</a>.</div>`;
+  }
+  function useData(view, data) {
+    const keep = state.sel != null && DB[state.sel] ? DB[state.sel].id : null;
+    VIEW = view; SHOWN = data; DB = data.records; BRANCH = data.ref;
+    indexData();
+    state.sel = keep && BY_ID[keep] ? BY_ID[keep].i : null;
+    const url = new URL(location.href);
+    if (view === "dev") url.searchParams.set("db", "main"); else url.searchParams.delete("db");
+    history.replaceState(null, "", url);
+    renderBuild(); renderView(); renderAll();
+  }
+  function setView(view, then) {
+    if (view === "release") { useData("release", RELEASE); if (then) then(); return; }
+    if (!DEV) return;
+    if (devData) { useData("dev", devData); if (then) then(); return; }
+    const el = document.getElementById("view");
+    el.innerHTML = "Loading the main branch…";
+    fetch(DEV.url).then(res => { if (!res.ok) throw new Error(res.status); return res.json(); })
+      .then(data => { devData = data; useData("dev", data); if (then) then(); })
+      .catch(() => { renderView("The main branch could not be loaded (the page needs to be served by the website, not opened as a file)."); });
+  }
+  function renderView(error) {
+    const el = document.getElementById("view");
+    const draft = "Every record is a draft until someone checks it against the paper; values may still change.";
+    if (!DEV) {
+      el.innerHTML = `<b>Prototype.</b> Development build <code>${esc(META.version)}</code>, not a database release. ${draft}`;
+      return;
+    }
+    const n = [[ADDED.size, "added"], [CHANGED.size, "changed"], [REMOVED.size, "removed"]].filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(", ");
+    const since = n ? `${n} on main since then, not released` : "main holds no other change";
+    el.innerHTML = (VIEW === "release"
+      ? `<b>Prototype.</b> Database <code>${esc(RELEASE.version)}</code>, the latest release (${since}). <button class="linkbtn" type="button" data-view="dev">Show main</button>`
+      : `<b>Not released.</b> The main branch (<code>${esc(DEV.version)}</code>): ${n ? n + " since" : "identical to"} release <code>${esc(RELEASE.version)}</code>. Cite a release, not this view. <button class="linkbtn" type="button" data-view="release">Show release ${esc(RELEASE.version)}</button>`)
+      + ` ${draft}` + (error ? ` <b>${esc(error)}</b>` : "");
+    el.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
   }
 
   // ---------- record sheet ----------
@@ -539,6 +617,7 @@ footer a { color: var(--accent); }
         <dt>Range</dt><dd>${fmtR(r.r)} K</dd>
         <dt>DOI</dt><dd>${r.doi ? `<a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">${esc(r.doi)}</a>` : "none"}</dd>
       </dl>
+      ${diffNote(r)}
       ${r.note ? `<div class="note"><b>Note.</b> ${esc(r.note)}</div>` : ""}
       <div class="prov">
         <div class="label">As published</div>
@@ -550,13 +629,14 @@ footer a { color: var(--accent); }
       <div class="code"><pre id="py">${esc(pySnippet(r))}</pre><button type="button" id="copyPy">Copy</button></div>
       <div class="actions">
         ${r.doi ? `<a href="https://doi.org/${esc(r.doi)}" target="_blank" rel="noopener">Open the paper</a>` : ""}
-        <a href="records/${esc(r.file)}/">Record page</a>
+        ${diffOf(r) === "added" ? "" : `<a href="records/${esc(r.file)}/"${VIEW === "dev" ? ' title="The page of the released record"' : ""}>Record page</a>`}
         <a class="primary" href="${esc(changeUrl(r))}" target="_blank" rel="noopener" title="Correct a value or flag the record for a verifier">Propose a change</a>
         <a href="${esc(newFromPaperUrl(r))}" target="_blank" rel="noopener" title="Same paper, another property, isotope or material">Add a record from this paper</a>
         <a href="${yaml}" target="_blank" rel="noopener">Edit the YAML</a>
       </div>
     </div>`;
     el.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); goTo(a.dataset.go); });
+    el.querySelectorAll("a[data-view]").forEach(a => a.onclick = e => { e.preventDefault(); setView(a.dataset.view, () => goTo(r.id)); });
     document.getElementById("copyPy").onclick = e => {
       const btn = e.currentTarget, txt = pySnippet(r);
       const done = () => { btn.textContent = "Copied"; setTimeout(() => btn.textContent = "Copy", 1400); };
@@ -575,13 +655,13 @@ footer a { color: var(--accent); }
     state.mats.add(r.m);
     state.sel = r.i;
     renderAll();
-    history.replaceState(null, "", "#" + r.id);
+    history.replaceState(null, "", location.pathname + location.search + "#" + r.id);
     return true;
   }
   window.addEventListener("hashchange", () => goTo(decodeURIComponent(location.hash.slice(1))));
   function select(i, fromPlot) {
     state.sel = state.sel === i && !fromPlot ? null : i;
-    history.replaceState(null, "", state.sel == null ? location.pathname : "#" + DB[state.sel].id);
+    history.replaceState(null, "", location.pathname + location.search + (state.sel == null ? "" : "#" + DB[state.sel].id));
     renderPlot(); renderTable(); renderSheet();
     if (fromPlot) { const tr = document.querySelector(`#rows tr[data-i="${i}"]`); if (tr) tr.scrollIntoView({ block: "nearest" }); }
   }
@@ -590,7 +670,7 @@ footer a { color: var(--accent); }
   function renderBuild() {
     const nMat = new Set(DB.map(r => r.m)).size, nSrc = new Set(DB.map(r => r.src)).size, nPts = DB.filter(r => r.dT).length;
     const nHtm = DB.filter(r => (r.asm || []).length).length;
-    document.getElementById("build").innerHTML = `<span><b>${DB.length}</b> records</span><span><b>${nMat}</b> materials</span><span><b>${nSrc}</b> sources</span><span><b>${nPts}</b> with data points</span><span><b>${nHtm}</b> with HTM choices</span><span>data __VERSION__</span>`;
+    document.getElementById("build").innerHTML = `<span><b>${DB.length}</b> records</span><span><b>${nMat}</b> materials</span><span><b>${nSrc}</b> sources</span><span><b>${nPts}</b> with data points</span><span><b>${nHtm}</b> with HTM choices</span><span>data ${esc(SHOWN.version)}</span>`;
   }
   function renderEq() {
     const t = TYPES.find(t => t.id === state.type);
@@ -600,9 +680,11 @@ footer a { color: var(--accent); }
   function renderMain() { renderEq(); renderPlot(); renderTable(); renderSheet(); document.getElementById("contribute").href = contributeUrl(); }
   function renderAll() { renderTypes(); renderLaws(); renderIsos(); renderMats(); renderMain(); }
 
-  renderBuild();
+  renderBuild(); renderView();
   document.querySelectorAll("#xaxis button").forEach(o => o.setAttribute("aria-pressed", o.dataset.x === state.x));
-  if (!(location.hash && goTo(decodeURIComponent(location.hash.slice(1))))) renderAll();
+  const start = () => { if (!(location.hash && goTo(decodeURIComponent(location.hash.slice(1))))) renderAll(); };
+  // ?db=main opens the main branch, so that a link reproduces the view
+  if (DEV && new URLSearchParams(location.search).get("db") === "main") { renderAll(); setView("dev", start); } else start();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderPlot(); renderTable(); });
   new MutationObserver(() => { renderPlot(); renderTable(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 })();

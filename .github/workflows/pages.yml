@@ -10,6 +10,12 @@ name: Pages
 on:
   push:
     branches: [main]
+  # a new database release adds data/<version>/ to the site. workflow_run runs
+  # on main, which the github-pages environment allows (a release event would
+  # run on the tag)
+  workflow_run:
+    workflows: ["Database release"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -35,8 +41,20 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[build]"
+      - name: Download the released databases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the site serves the files attached to the data-* releases, unchanged
+          mkdir -p "$RUNNER_TEMP/releases"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft | not) | .tagName | select(startswith("data-"))' |
+          while read -r tag; do
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "htm-data-${tag#data-}.json" --dir "$RUNNER_TEMP/releases"
+          done
+          ls -l "$RUNNER_TEMP/releases"
       - name: Build the site
-        run: python pages/build.py --out _site --branch "${{ github.ref_name }}" --commit "${{ github.sha }}"
+        run: python pages/build.py --out _site --branch "${{ github.ref_name }}" --commit "${{ github.sha }}" --releases "$RUNNER_TEMP/releases"
       # (no configure-pages: the site only uses relative links, and leaving it
       # out lets the build and its artifact succeed before Pages is enabled)
       - uses: actions/upload-pages-artifact@v3

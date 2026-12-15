@@ -2,13 +2,29 @@
 
 Usage::
 
-    python pages/build.py --out _site [--branch NAME] [--commit SHA]
+    python pages/build.py --out _site [--branch NAME] [--commit SHA] [--releases DIR]
 
 Writes:
     index.html                  the explorer (pages/template.html with the data inlined)
     records/<id>/index.html     one page per record, with schema.org metadata
-    htm-data.json               the compiled database, as shipped in the wheel
-    schema/*.schema.json        JSON Schemas of records, materials and sources
+    records/<id>/record.json    the record with its source and material (record-file schema)
+    htm-data.json               the database the site shows
+    data/<version>/htm-data.json   each database release found in DIR, unchanged
+    data/latest/htm-data.json      the newest of them
+    data/dev/htm-data.json         data/ as it is on the branch built, not released
+    data/dev/explorer.json         the same, in the explorer's compact form (loaded on demand)
+    data/versions.json             the list of releases
+    schema/*.schema.json        JSON Schemas (data/ files and compiled files)
+
+DIR holds the htm-data-<version>.json files attached to the database releases
+(pages.yml downloads them): the site serves the released files themselves, it
+does not compile them again.
+
+The site shows the latest database release (decided on 15 December 2026):
+the explorer, the record pages and htm-data.json come from it. Without
+--releases, or before the first release, it shows the development build.
+The explorer marks the records that differ on the branch built and can
+switch to it: it then loads data/dev/explorer.json.
 
 Needs the build extra (pydantic, pyyaml), not the rest of the library.
 """
@@ -17,6 +33,7 @@ import argparse
 import html
 import json
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -24,7 +41,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 
-from h_transport_materials.records import build, contribute, schema  # noqa: E402
+from h_transport_materials.records import build, contribute, report, schema  # noqa: E402
 
 REPO = "https://github.com/RemDelaporteMathurin/h-transport-materials"
 
@@ -115,6 +132,80 @@ def compact(db):
     return out
 
 
+def _without_nan_points(record):
+    """The record without the nan,nan padding rows that database 2026.1 kept
+    in its data points: NaN is not valid JSON"""
+    points = record.get("normalized", {}).get("points")
+    if not points:
+        return record
+    pairs = [(T, y) for T, y in zip(points["T"]["value"], points["y"]["value"])
+             if math.isfinite(T) and math.isfinite(y)]
+    if len(pairs) == len(points["T"]["value"]):
+        return record
+    points = {"T": {**points["T"], "value": [T for T, _ in pairs]}, "y": {**points["y"], "value": [y for _, y in pairs]}}
+    return {**record, "normalized": {**record["normalized"], "points": points}}
+
+
+def record_file(db, record):
+    """One record as a standalone JSON document, with its source and its material"""
+    record = _without_nan_points(record)
+    source = next(s for s in db["sources"] if s["key"] == record["source"]["key"])
+    material = next(m for m in db["materials"] if m["id"] == record["material"])
+    return {
+        "schema_version": db["schema_version"],
+        "data_version": db["data_version"],
+        "record": record,
+        "source": source,
+        "material": material,
+    }
+
+
+RELEASE_VERSION = re.compile(r"^(\d{4})\.(\d+)$")
+
+
+def add_releases(out, folder):
+    """Copies the released databases found in folder to out/data/<version>/
+
+    Returns the versions, oldest first (none when folder is None), and the
+    text of the latest one. A file whose data_version is not a release version
+    (YYYY.N) is an error: only released files belong there.
+    """
+    found = {}
+    for path in sorted(Path(folder).glob("*.json")) if folder else []:
+        text = path.read_text(encoding="utf-8")
+        db = json.loads(text)
+        version = str(db.get("data_version"))
+        match = RELEASE_VERSION.match(version)
+        if not match:
+            raise SystemExit(f"{path}: data_version {version!r} is not a database release (YYYY.N)")
+        if version in found:
+            raise SystemExit(f"{path}: database release {version} found twice")
+        found[version] = (tuple(int(g) for g in match.groups()), text, db)
+    versions = sorted(found, key=lambda v: found[v][0])
+    for version in versions:
+        target = out / "data" / version
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "htm-data.json").write_text(found[version][1], encoding="utf-8")
+    index = {
+        "latest": versions[-1] if versions else None,
+        "versions": [
+            {
+                "version": v,
+                "url": f"data/{v}/htm-data.json",
+                "schema_version": found[v][2].get("schema_version"),
+                "records": len(found[v][2].get("records", [])),
+            }
+            for v in versions
+        ],
+    }
+    (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "data" / "versions.json").write_text(json.dumps(index, indent=1), encoding="utf-8")
+    if versions:
+        (out / "data" / "latest").mkdir(exist_ok=True)
+        (out / "data" / "latest" / "htm-data.json").write_text(found[versions[-1]][1], encoding="utf-8")
+    return versions, (found[versions[-1]][1] if versions else None)
+
+
 def _git(*args):
     try:
         return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
@@ -159,7 +250,7 @@ code {{ font-family: ui-monospace, Menlo, monospace; }}
 </head>
 <body>
 <main>
-<p><a href="../../#{e(rec['id'])}">Open in the explorer</a> · <a href="{e(jsonld['url'])}">YAML on GitHub</a></p>
+<p><a href="../../#{e(rec['id'])}">Open in the explorer</a> · <a href="record.json" download="{e(rec['file'])}.json">Download as JSON</a> · <a href="{e(jsonld['url'])}">YAML on GitHub</a></p>
 <h1>{e(rec['a'].capitalize())} {rec['y']}: {e(rec['t'])}, {e(rec['m'])}, {e(rec['iso'])}</h1>
 <p><code>{e(rec['id'])}</code> · status: <b>{e(rec['status'])}</b></p>
 <p>{e(rec['title'])}{'. ' + e(rec['journal']) if rec.get('journal') else ''}. {e(rec['authors'])}.
@@ -182,14 +273,45 @@ def main(argv=None):
     parser.add_argument("--data", type=Path, default=build.DATA_DIR)
     parser.add_argument("--branch", default=None)
     parser.add_argument("--commit", default=None)
+    parser.add_argument("--releases", type=Path, default=None,
+                        help="folder of htm-data-<version>.json files attached to the database releases")
     args = parser.parse_args(argv)
 
     branch = args.branch or _git("rev-parse", "--abbrev-ref", "HEAD")
     commit = (args.commit or _git("rev-parse", "HEAD"))[:7]
-    db = build.build(args.data, data_version=f"{branch}@{commit}")
-    records = compact(db)
-
+    dev = build.build(args.data, data_version=f"{branch}@{commit}")
     args.out.mkdir(parents=True, exist_ok=True)
+    versions, latest = add_releases(args.out, args.releases)
+    (args.out / "data" / "dev").mkdir(parents=True, exist_ok=True)
+    (args.out / "data" / "dev" / "htm-data.json").write_text(
+        json.dumps(dev, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    )
+
+    # the site shows the latest release; its YAML links point to the release tag
+    meta_dev = None
+    if latest is not None:
+        db, shown, ref = json.loads(latest), latest, f"data-{versions[-1]}"
+        # what the branch holds that the release does not: marked in the
+        # explorer, which can switch to the development build
+        d = report.diff(db, dev)
+        meta_dev = {
+            "version": dev["data_version"],
+            "ref": branch,
+            "url": "data/dev/explorer.json",
+            "added": [r["id"] for r in d["added"]],
+            "changed": [after["id"] for _, after in d["changed"]],
+            "removed": [r["id"] for r in d["removed"]],
+        }
+    else:
+        db, shown, ref = dev, json.dumps(dev, ensure_ascii=False, allow_nan=False), branch
+    records = compact(db)
+    meta = {"version": str(db["data_version"]), "ref": ref, "dev": meta_dev}
+    (args.out / "data" / "dev" / "explorer.json").write_text(
+        json.dumps({"version": dev["data_version"], "ref": branch, "records": compact(dev)},
+                   separators=(",", ":"), ensure_ascii=False, allow_nan=False),
+        encoding="utf-8",
+    )
+
     # allow_nan=False: a NaN or Infinity would stop the page's JSON.parse and
     # leave it blank, so fail the build instead
     payload = json.dumps(records, separators=(",", ":"), ensure_ascii=False, allow_nan=False).replace("</", "<\\/")
@@ -200,8 +322,9 @@ def main(argv=None):
         "law": {LAWS[law]: label for label, law in contribute.LAWS.items()},
     }
     form_json = json.dumps(form, ensure_ascii=False).replace("</", "<\\/")
-    for key, value in (("__DB__", payload), ("__FORM__", form_json), ("__BRANCH__", branch),
-                       ("__COMMIT__", commit), ("__VERSION__", f"{branch}@{commit}")):
+    meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
+    for key, value in (("__DB__", payload), ("__FORM__", form_json), ("__META__", meta_json),
+                       ("__SITE__", f"{branch}@{commit}"), ("__VERSION__", str(db["data_version"]))):
         page = page.replace(key, value)
     (args.out / "index.html").write_text(page, encoding="utf-8")
 
@@ -209,14 +332,18 @@ def main(argv=None):
     for rec in records:
         folder = args.out / "records" / rec["file"]
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(record_page(rec, by_id[rec["id"]], branch), encoding="utf-8")
+        (folder / "index.html").write_text(record_page(rec, by_id[rec["id"]], ref), encoding="utf-8")
+        (folder / "record.json").write_text(
+            json.dumps(record_file(db, by_id[rec["id"]]), ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8"
+        )
 
-    (args.out / "htm-data.json").write_text(json.dumps(db, ensure_ascii=False), encoding="utf-8")
+    (args.out / "htm-data.json").write_text(shown, encoding="utf-8")
     (args.out / "schema").mkdir(exist_ok=True)
     for name, s in schema.json_schemas().items():
         (args.out / "schema" / f"{name}.schema.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
     (args.out / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"site written to {args.out}: {len(records)} records, index.html {len(page) // 1024} KB")
+    print(f"site written to {args.out}: {len(records)} records, index.html {len(page) // 1024} KB,"
+          f" database shown: {db['data_version']}, releases: {', '.join(versions) or 'none'}")
 
 
 if __name__ == "__main__":
