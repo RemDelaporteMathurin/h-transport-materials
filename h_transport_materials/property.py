@@ -680,7 +680,7 @@ def get_nb_citations(doi: str):
 my_etiquette = Etiquette(
     "H-transport-materials",
     "latest",
-    "https://github.com/RemDelaporteMathurin/h-transport-materials",
+    "https://github.com/IAEA-NDS/h-transport-materials",
     "rdelaportemathurin@gmail.com",
 )
 

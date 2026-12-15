@@ -19,7 +19,7 @@ import yaml
 from .doi import normalize_doi, strip_doi  # noqa: F401  re-exported
 from .models import Source
 
-USER_AGENT = "h-transport-materials (https://github.com/RemDelaporteMathurin/h-transport-materials)"
+USER_AGENT = "h-transport-materials (https://github.com/IAEA-NDS/h-transport-materials)"
 
 CSL_TYPES = {
     "journal-article": "article",

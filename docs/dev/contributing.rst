@@ -35,7 +35,7 @@ This is a personnal copy of the repository where you can commit changes without 
 
        pip install -e .
 
-#. Push and `open a pull request <https://github.com/RemDelaporteMathurin/h-transport-materials/compare>`_. The test suite will be run automatically.
+#. Push and `open a pull request <https://github.com/IAEA-NDS/h-transport-materials/compare>`_. The test suite will be run automatically.
 
 #. One of the maintainers will review the pull request. Any potential issues with the pull request can be discussed directly here. If need be, simply commit new changes to your development branch to update the pull request.
 
@@ -245,7 +245,7 @@ Don't forget to import the newly created script in ``h_transport_materials/prope
 Adding a feature
 ----------------
 
-Before starting working on a new feature, reach out to the users and developers of HTM by `raising an issue <https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new>`_.
+Before starting working on a new feature, reach out to the users and developers of HTM by `raising an issue <https://github.com/IAEA-NDS/h-transport-materials/issues/new>`_.
 Here we'll be able to discuss the implementation of this feature and maybe even improve the idea.
 
 Then, follow the usual :ref:`Contribution workflow` and be sure to add a test that proves your feature works.
@@ -254,7 +254,7 @@ More info on python testing `here <https://realpython.com/python-testing/>`_.
 Fixing a bug
 ------------
 
-Before starting making changes to fix a bug, please `open an issue reporting the bug <https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new>`_ (if there isn't one already).
+Before starting making changes to fix a bug, please `open an issue reporting the bug <https://github.com/IAEA-NDS/h-transport-materials/issues/new>`_ (if there isn't one already).
 To be as efficient as possible, the issue should contain a Minimal Working Example that reproduces the bug.
 
 When fixing a bug, follow the usual :ref:`Contribution workflow` but add a test that catches the bug to prove that your fix is effective.

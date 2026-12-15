@@ -11,7 +11,7 @@ You will need several Sphinx extensions that can be installed directly with pip:
 Build as a webpage
 ------------------
 
-To build the documentation as a html webpage (what appears at https://remdelaportemathurin.github.io/h-transport-materials/docs/):
+To build the documentation as a html webpage (what appears at https://iaea-nds.github.io/h-transport-materials/docs/):
 
 .. code::
 

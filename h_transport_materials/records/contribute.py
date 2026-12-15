@@ -263,7 +263,7 @@ def change_record_form():
         "body": [
             _markdown(
                 "Fill in only what is wrong: **an empty field keeps the current value**. Coming from the"
-                " [explorer](https://remdelaportemathurin.github.io/h-transport-materials/), *Current values*"
+                " [explorer](https://iaea-nds.github.io/h-transport-materials/), *Current values*"
                 " shows what HTM holds now. A wrong material, isotope or property needs a new record: say so"
                 " under *What is wrong* and choose *Only flag it*."
             ),

@@ -43,7 +43,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from h_transport_materials.records import build, contribute, report, schema  # noqa: E402
 
-REPO = "https://github.com/RemDelaporteMathurin/h-transport-materials"
+REPO = "https://github.com/IAEA-NDS/h-transport-materials"
 
 CLASSES = {
     "diffusivity": "Diffusivity",
