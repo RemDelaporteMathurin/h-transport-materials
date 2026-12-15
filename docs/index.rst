@@ -73,4 +73,5 @@ HTM: your hydrogen transport properties library
    :hidden:
    :caption: Community
 
+    Database explorer <https://remdelaportemathurin.github.io/h-transport-materials/>
     GitHub repository <https://github.com/RemDelaporteMathurin/h-transport-materials>

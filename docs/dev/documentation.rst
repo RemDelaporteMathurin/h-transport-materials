@@ -2,7 +2,7 @@ Building the documentation
 ==========================
 
 In order to build the documentation in the ``docs`` directory, you will need to have the `Sphinx <https://www.sphinx-doc.org/en/master/>`_ Python package.
-Yyou will need several Sphinx extensions that can be installed directly with pip:
+You will need several Sphinx extensions that can be installed directly with pip:
 
 .. code-block::
 
@@ -11,7 +11,7 @@ Yyou will need several Sphinx extensions that can be installed directly with pip
 Build as a webpage
 ------------------
 
-To build the documentation as a html webpage (what appears at https://h-transport-materials.readthedocs.io):
+To build the documentation as a html webpage (what appears at https://remdelaportemathurin.github.io/h-transport-materials/docs/):
 
 .. code::
 
@@ -29,3 +29,14 @@ The code blocks and examples given in the documentation can be tested by running
     make.bat doctest
 
 The documentation is also automatically tested as part of the CI.
+
+Publication
+-----------
+
+The pages are published with the database explorer, on the same website: at each
+merge into ``main``, the workflow ``.github/workflows/pages.yml`` builds them and
+puts them in the ``docs`` folder of the site. There is one copy of the
+documentation, the one of ``main``.
+
+The documentation used to be on Read the Docs. A build made there redirects each
+page to its new address (see ``moved_to`` in ``docs/conf.py``).

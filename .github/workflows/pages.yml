@@ -1,4 +1,5 @@
-# Builds the static HTM site from the YAML records and deploys it to GitHub Pages.
+# Builds the static HTM site from the YAML records, adds the documentation
+# pages under docs/, and deploys the whole to GitHub Pages.
 #
 # Deploys from main. One-time repository settings:
 #   Settings > Pages > Source: GitHub Actions
@@ -28,7 +29,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # the documentation pages (Sphinx), served under docs/ of the site. Same
+  # steps as doctest.yml, which checks them on pull requests
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Install
+        run: |
+          pip install -r docs/requirements.txt
+          pip install ".[build]"
+          # htm.database is built from the compiled records, as in a released wheel
+          python -m h_transport_materials.records.build --data data --out h_transport_materials/_data/htm-data.json
+          pip install --no-deps --force-reinstall .
+      - name: Build the documentation
+        run: sphinx-build -j auto -b html docs _docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs
+          path: _docs
+
   build:
+    needs: docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -55,6 +82,11 @@ jobs:
           ls -l "$RUNNER_TEMP/releases"
       - name: Build the site
         run: python pages/build.py --out _site --branch "${{ github.ref_name }}" --commit "${{ github.sha }}" --releases "$RUNNER_TEMP/releases"
+      - name: Add the documentation
+        uses: actions/download-artifact@v4
+        with:
+          name: docs
+          path: _site/docs
       # (no configure-pages: the site only uses relative links, and leaving it
       # out lets the build and its artifact succeed before Pages is enabled)
       - uses: actions/upload-pages-artifact@v3

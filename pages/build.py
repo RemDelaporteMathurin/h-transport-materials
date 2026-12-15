@@ -250,7 +250,7 @@ code {{ font-family: ui-monospace, Menlo, monospace; }}
 </head>
 <body>
 <main>
-<p><a href="../../#{e(rec['id'])}">Open in the explorer</a> · <a href="record.json" download="{e(rec['file'])}.json">Download as JSON</a> · <a href="{e(jsonld['url'])}">YAML on GitHub</a></p>
+<p><a href="../../#{e(rec['id'])}">Open in the explorer</a> · <a href="record.json" download="{e(rec['file'])}.json">Download as JSON</a> · <a href="{e(jsonld['url'])}">YAML on GitHub</a> · <a href="../../docs/">Documentation</a></p>
 <h1>{e(rec['a'].capitalize())} {rec['y']}: {e(rec['t'])}, {e(rec['m'])}, {e(rec['iso'])}</h1>
 <p><code>{e(rec['id'])}</code> · status: <b>{e(rec['status'])}</b></p>
 <p>{e(rec['title'])}{'. ' + e(rec['journal']) if rec.get('journal') else ''}. {e(rec['authors'])}.
