@@ -49,7 +49,7 @@ flake8 h_transport_materials/records --max-line-length=127
 - Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
 - Website: `pages/build.py` writes one `index.html` with the data inlined, one page per record, `htm-data.json` and the JSON Schemas. `pages.yml` deploys from `main`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
-- Record format version: `SCHEMA_VERSION = "0.1.0"` in `records/models.py`, stamped in the JSON with `data_version`.
+- Record format version: `SCHEMA_VERSION = "0.2.0"` in `records/models.py`, stamped in the JSON with `data_version`.
 
 ## The three components
 
@@ -65,7 +65,7 @@ All three live in one repository, with the documentation pages and the automated
 - The IAEA-NDS organisation forked the repository first; Rémi then transfers ownership. GitHub refuses a transfer while the target holds a fork, so the fork is removed just before.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
 - Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
-- Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning.
+- Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
 - URL access: fixed download addresses plus shareable filter links. No server-side API.
 - Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
 - No compatibility guarantee with version 0.18.
@@ -78,7 +78,6 @@ Do not settle these in code. Each blocks the tasks listed.
 | Decision | Owner | Blocks |
 | --- | --- | --- |
 | Dashboard framework (Svelte proposed; React or Astro possible) and who maintains it afterwards | IAEA and Rémi | 2.2 |
-| Tag names (proposed `data-2027.1` and `v1.2.0`) and which database version each package release ships | IAEA and Rémi | 1.7, 1.8 |
 | Does the dashboard show the latest released database or the state of `main` | IAEA and Rémi | 2.1, 2.2 |
 | Criteria and decision process for recommended by the IAEA; who may set it | IAEA | 2.3 |
 | Can the IAEA DOI service issue a DOI for a dataset and for each version | IAEA | 2.6, 3.3 |
@@ -121,7 +120,9 @@ Do not settle these in code. Each blocks the tasks listed.
 - [x] **1.6 Create `AGENTS.md`.** Done: `AGENTS.md` is the former `CLAUDE.md`. The short `CLAUDE.md` with what is specific to working with Rémi is kept out of the repository for now, at his request.
   Move the project-wide parts of `CLAUDE.md` (philosophy, layout, commands, data rules, contribution and curation bots, gotchas) into `AGENTS.md`. Keep a short `CLAUDE.md` that refers to it and holds what is specific to working with Rémi. Ask Rémi how to word the rule on downstream scripts now that 0.18 compatibility is dropped.
 
-- [ ] **1.7 Put the versioning in place.** **DECISION** on tag names and on the package-to-database mapping.
+- [x] **1.7 Put the versioning in place.**
+  Decided by Rémi on 15 December 2026, for the IAEA to confirm: tags `data-2027.1` and `v1.2.0`; a package release bundles the latest database release, and each database release is followed by a package release. Done: `setuptools_scm` reads `v*` tags only, with a test; `htm.database_version`; `release-database.yml` next to `python-publish.yml`; the bump rule next to `SCHEMA_VERSION`, which went to 0.2.0 for the required `curation` block of 1.4. The dry run was done in a throwaway clone (JSON stamped 2027.1; wheel 1.0.0 holding database 2027.1). Not automated: the package release that follows a database release is published by hand.
+  The task as written:
   - Database versions are `YYYY.N`. `htm build --data-version` already stamps the JSON.
   - `setuptools_scm` must read software tags only: with data tags in the same repository, restrict it (for example a `tag_regex` or a describe command that matches `v*`), or the package version will follow a data tag. Add a test for this.
   - Expose the database version shipped with the package (for example `htm.database_version`).

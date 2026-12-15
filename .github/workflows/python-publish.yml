@@ -1,5 +1,10 @@
-# Builds and uploads the package to PyPI when a release is published,
-# then attaches the compiled databases to the release.
+# A package release: publishing a GitHub release whose tag is v* (for example
+# v1.2.0) builds the package and uploads it to PyPI.
+#
+# The package bundles the latest database release: the newest data-YYYY.N tag,
+# compiled from the data/ of that tag, not from the data/ of the software tag.
+# htm.database_version gives it. Database releases themselves are made by
+# release-database.yml.
 # PyPI publishing uses trusted publishing (OIDC): no API token needed.
 # See https://docs.pypi.org/trusted-publishers/
 
@@ -11,6 +16,7 @@ on:
 
 jobs:
   deploy:
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -29,13 +35,26 @@ jobs:
         python -m pip install --upgrade pip
         pip install build
         pip install -e ".[build]"
-    - name: Compile the record database into the package
+    - name: Compile the latest database release into the package
       run: |
-        htm build --data data --out h_transport_materials/_data/htm-data.json --data-version ${{ github.ref_name }}
+        tag=$(git tag -l 'data-[0-9]*' --sort=-v:refname | head -n 1)
+        if [ -z "$tag" ]; then
+          echo "::error::no database release to bundle: publish a data-YYYY.N release first"
+          exit 1
+        fi
+        echo "bundling database release ${tag}"
+        echo "DATA_VERSION=${tag#data-}" >> "$GITHUB_ENV"
+        git worktree add --detach "$RUNNER_TEMP/data-release" "$tag"
+        htm build --data "$RUNNER_TEMP/data-release/data" --out h_transport_materials/_data/htm-data.json --data-version "${tag#data-}"
     - name: Build package
       run: |
         python -m build
-        python -c "import zipfile, glob; assert 'h_transport_materials/_data/htm-data.json' in zipfile.ZipFile(glob.glob('dist/*.whl')[0]).namelist()"
+        python - <<'PY'
+        import glob, json, os, zipfile
+        wheel = zipfile.ZipFile(glob.glob("dist/*.whl")[0])
+        db = json.loads(wheel.read("h_transport_materials/_data/htm-data.json"))
+        assert db["data_version"] == os.environ["DATA_VERSION"], db["data_version"]
+        PY
     - name: Keep the compiled database for the release
       uses: actions/upload-artifact@v4
       with:
@@ -69,5 +88,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mv htm-data.json htm-data-${{ github.ref_name }}.json
-          gh release upload ${{ github.ref_name }} database.json htm-data-${{ github.ref_name }}.json --repo ${{ github.repository }}
+          version=$(python -c "import json; print(json.load(open('htm-data.json', encoding='utf-8'))['data_version'])")
+          mv htm-data.json "htm-data-${version}.json"
+          gh release upload ${{ github.ref_name }} database.json "htm-data-${version}.json" --repo ${{ github.repository }}

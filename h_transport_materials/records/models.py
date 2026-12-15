@@ -11,7 +11,18 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-SCHEMA_VERSION = "0.1.0"
+# Version of the record format, stamped in the compiled JSON. Semantic
+# versioning, read from the side of someone whose code reads that JSON or
+# whose record files validated before:
+#   major: their code or files can break (a field removed, renamed or given
+#          another meaning or unit; a value no longer accepted)
+#   minor: additions they can ignore (a new optional field, a new status,
+#          method or transformation)
+#   patch: nothing structural (descriptions, clearer errors, a check that
+#          only rejects files that were already wrong)
+# Before 1.0.0 a breaking change bumps the minor number instead.
+# Adding or correcting records never changes it: that is the database version.
+SCHEMA_VERSION = "0.2.0"  # 0.2.0: a record must have a curation block
 
 PropertyName = Literal[
     "diffusivity",

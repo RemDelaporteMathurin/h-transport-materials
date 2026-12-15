@@ -437,5 +437,5 @@ Fifteen points need an answer; most sit with the IAEA.
 | Date of the second meeting in Vienna | IAEA and Rémi | Open |
 | Dashboard framework, and who maintains the dashboard after the handover | IAEA and Rémi | Open |
 | Can the bot attach plots to its comments directly, so that the bot-assets branch can go | Rémi | Answered on 15 December 2026: no, neither the workflow token nor the bot's App token may upload; the branch stays |
-| Which database version each package release ships, and the tag names | IAEA and Rémi | Open |
+| Which database version each package release ships, and the tag names | IAEA and Rémi | Proposed on 15 December 2026, for the IAEA to confirm: tags `data-2027.1` and `v1.2.0`; a package release ships the latest database release |
 | Journals and keywords for the literature watch (stretch goal) | IAEA and Rémi | Open |

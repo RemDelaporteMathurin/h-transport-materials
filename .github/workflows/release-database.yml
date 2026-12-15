@@ -1,0 +1,64 @@
+# A database release: publishing a GitHub release whose tag is data-YYYY.N
+# (for example data-2027.1) compiles data/ at that tag and attaches the JSON,
+# stamped with the version YYYY.N, and the JSON Schemas to the release.
+#
+# The package on PyPI is not touched here. Each package release (a v* tag,
+# python-publish.yml) bundles the latest database release, so follow a
+# database release with a package release to bring the new data to pip users.
+#
+# This workflow holds a write token: it only runs the code of the tagged
+# commit, which is on main, never code from a pull request.
+
+name: Database release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write  # attach the files to the release
+
+jobs:
+  database:
+    if: startsWith(github.event.release.tag_name, 'data-')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the tag
+        run: |
+          if [[ ! "$TAG" =~ ^data-20[0-9]{2}\.[1-9][0-9]*$ ]]; then
+            echo "::error::a database tag must look like data-2027.1, got ${TAG}"
+            exit 1
+          fi
+          echo "VERSION=${TAG#data-}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install
+        run: python -m pip install -e ".[build]"
+
+      - name: Compile the database
+        run: |
+          htm build --data data --out "htm-data-${VERSION}.json" --data-version "$VERSION"
+          htm schema --out schema
+          python - <<'PY'
+          import json, os
+          v = os.environ["VERSION"]
+          db = json.load(open(f"htm-data-{v}.json", encoding="utf-8"))
+          assert db["data_version"] == v, db["data_version"]
+          print(f"database {v}: {len(db['records'])} records, record format {db['schema_version']}")
+          PY
+
+      - name: Attach to the release
+        run: |
+          (cd schema && zip -q -r "../htm-schema-${VERSION}.zip" .)
+          gh release upload "$TAG" "htm-data-${VERSION}.json" "htm-schema-${VERSION}.zip" --clobber --repo "$GITHUB_REPOSITORY"
