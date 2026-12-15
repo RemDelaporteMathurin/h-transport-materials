@@ -43,11 +43,11 @@ flake8 h_transport_materials/records --max-line-length=127
 ## State of the project on 15 December 2026
 
 - Repository: `IAEA-NDS/h-transport-materials`, transferred from `RemDelaporteMathurin/h-transport-materials` on 15 December 2026. GitHub redirects the old repository address; the old website address does not redirect.
-- `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` (tag `data-2026.1`) and package `1.0.0` (tag `v1.0.0`), on PyPI.
-- `feat/records-database`, `feat/verify-records`, `fix/record-report-forks` and `feat/overhaul-records-prototype` are all contained in `main` and wait for deletion (task 1.2).
+- `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` and package `1.0.0`, then database `2026.2` and package `1.0.1` the same day (2026.2 is the first compiled file that is strict JSON, without NaN). Tags `data-2026.1`, `data-2026.2`, `v1.0.0`, `v1.0.1`; the packages are on PyPI.
+- Branches: only `main` and `bot-assets` (the plots of the record report) remain.
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
 - Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
-- Website: `pages/build.py` writes one `index.html` with the data inlined, one page per record, `htm-data.json` and the JSON Schemas. `pages.yml` deploys from `main`.
+- Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the explorer (one `index.html` with the data of the latest release inlined), one page per record, the JSON files of every release and of `main`, and the JSON Schemas. The documentation pages are under `docs/`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
 - Record format version: `SCHEMA_VERSION = "0.2.0"` in `records/models.py`, stamped in the JSON with `data_version`.
 
@@ -63,8 +63,8 @@ All three live in one repository, with the documentation pages and the automated
 
 - GitHub hosts the repository and the contribution workflow; GitHub Pages hosts the website.
 - The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026). It marks the records that differ on `main` and can switch to `main`.
-- The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. The Read the Docs project stays as a redirect for existing links. Done on 15 December 2026: all the pages moved as they were, under `docs/` of the website, and a build made on Read the Docs redirects each page to its new address. Most of the user guide still describes the former library: rewriting it is 4.1.
-- The IAEA-NDS organisation forked the repository first; Rémi then transfers ownership. GitHub refuses a transfer while the target holds a fork, so the fork is removed just before.
+- The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. Done on 15 December 2026: all the pages moved as they were, under `docs/` of the website. Read the Docs is abandoned (decided by Rémi the same day): its configuration is removed from the repository and old links to it are not kept alive. **HUMAN**: delete the project on Read the Docs, which otherwise keeps serving its last build. Most of the user guide still describes the former library: rewriting it is 4.1.
+- The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
 - Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
@@ -83,7 +83,7 @@ Do not settle these in code. Each blocks the tasks listed.
 | Criteria and decision process for recommended by the IAEA; who may set it | IAEA | 2.3 |
 | Can the IAEA DOI service issue a DOI for a dataset and for each version | IAEA | 2.6, 3.3 |
 | Name of the database; the proposal is to keep the `htm:` identifiers and the package name whatever the public name | IAEA and Rémi | 2.2, 4.1 |
-| Website address | IAEA | 1.9, 2.2 |
+| Website address: `iaea-nds.github.io/h-transport-materials` since the transfer; whether the IAEA wants an address of its own | IAEA | 2.2 |
 | pmiDB after the merge; whether pmiDB identifiers are kept as aliases; whether psiDB is in scope | IAEA | 3.1 |
 | Licence and copyright notice after the transfer (today MIT with a personal copyright; record pages declare CC BY 4.0 for the data) | IAEA | 1.9, 4.1 |
 | When the legacy `property_database` leaves the package | Rémi | 2.5 |
@@ -134,10 +134,20 @@ Do not settle these in code. Each blocks the tasks listed.
   Done on 15 December 2026: `data-2026.1`, then `v1.0.0`. Checked from a fresh install from PyPI: package 1.0.0, `htm.database_version` 2026.1, 482 properties. Checklist and release notes: [first-release.md](first-release.md).
   Include release notes that list the interface changes since 0.18.
 
-- [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner). Transferred on 15 December 2026; the website is live at `https://iaea-nds.github.io/h-transport-materials/` and the hard-coded addresses are replaced. Left before ticking: PyPI trusted publishing, the bot's App and secrets (with a test contribution), Read the Docs, Codecov (the README badge still names the former owner, the new one shows no coverage yet) and the Zenodo hook.
-  Prepare one pull request, to merge right after the transfer, that replaces every hard-coded owner: `REPO` in `pages/build.py`, the URLs in `pyproject.toml` (they use `h_transport_materials` with underscores), README badges, workflow comments, issue-form links.
-  Checklist for the humans: delete or detach the IAEA-NDS fork just before; transfer; add the IAEA maintainer and curators; reconfigure PyPI trusted publishing for the new owner; install the bot's GitHub App on IAEA-NDS and check the secrets `HTM_BOT_APP_ID` and `HTM_BOT_PRIVATE_KEY`; set the Pages source and the website address; reconnect or retire Read the Docs, Codecov and the Zenodo hook.
-  Done when: `git grep -n RemDelaporteMathurin` returns only credits and history; a test contribution goes from the form to a pull request under IAEA-NDS; the site is live at its new address.
+- [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner).
+  Done on 15 December 2026:
+  - the repository is transferred; GitHub redirects its old address;
+  - the website is live at `https://iaea-nds.github.io/h-transport-materials/` (the old website address does not redirect);
+  - every hard-coded address names the new owner (pull request #344): `git grep -n RemDelaporteMathurin` returns only the citation, the history in this plan and the Codecov badge;
+  - the bot's GitHub App is installed on IAEA-NDS, and a test contribution went from the form to a pull request (issue #345, pull request #346). Found on the way and fixed in #347: the curation tests depended on the content of real records, and the bot reported a failure when GitHub answered 503 for a moment.
+
+  Left before ticking, all **HUMAN**:
+  - PyPI trusted publishing: the publisher entry of the PyPI project must name `IAEA-NDS/h-transport-materials` (workflow `python-publish.yml`, environment `pypi`). Adding the IAEA-NDS account to the PyPI project gives it ownership, not the right to publish from the workflow: until the entry is changed, the next package release fails at the upload;
+  - Codecov: connect it to the new owner (its badge shows no coverage yet), then switch the badge in the README;
+  - delete the Read the Docs project;
+  - add the IAEA maintainer and curators to the repository.
+
+  Not needed: a Zenodo hook (Zenodo is not used).
 
 ## Phase 2: build (proposed February to March 2027)
 
@@ -198,14 +208,14 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
   Done when: a material goes from the form to the dashboard dropdown without a hand-written file.
 
-- [ ] **2.5 Python interface.**
+- [ ] **2.5 Python interface.** Low priority (Rémi, 15 December 2026), except its last point: the user guide must be updated, and should not wait for the rest. The filter on record status matters most in the dashboard (it is a requirement of 2.2).
   - A filter on record status (name of the argument to agree with Rémi).
   - Installing straight from the repository works: today the compiled JSON is only generated at release.
   - **DECISION**: when the legacy `property_database` and `htm.legacy_database()` are removed; the equivalence test goes with them.
   - Update the user guide and its examples for the record-based database.
 
 - [ ] **2.6 Citation and credits.**
-  Add `CITATION.cff`. Generate, for each database version, the list of contributors and curators from `curation.contributed_by` and `curation.verifications`. Generate release notes listing new and changed records between two database versions (`htm report --base --head` already compares two builds). Provide the "How to cite" text to the dashboard. **HUMAN**: the DOI itself is requested from the IAEA.
+  Add `CITATION.cff`. Generate, for each database version, the list of contributors and curators from `curation.contributed_by` and `curation.verifications`. Generate release notes listing new and changed records between two database versions (`htm report --base --head` already compares two builds). Provide the "How to cite" text to the dashboard. **HUMAN**: the DOI itself is requested from the IAEA. Contact at the NDS (given by Rémi on 15 December 2026): Alejandra I., administrator of the IAEA-NDS organisation on GitHub, who is in touch with the person responsible for DOIs at the NDS.
 
 ## Phase 3: integrate (proposed April to May 2027)
 

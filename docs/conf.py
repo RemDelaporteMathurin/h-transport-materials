@@ -1,4 +1,3 @@
-import os
 from importlib.metadata import version
 
 # Configuration file for the Sphinx documentation builder.
@@ -38,7 +37,6 @@ extensions = [
     "matplotlib.sphinxext.plot_directive",
 ]
 
-templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 
@@ -65,8 +63,3 @@ html_title = "H-transport-materials"
 site_url = "https://iaea-nds.github.io/h-transport-materials/"
 html_baseurl = site_url + "docs/"
 
-# The documentation used to be on Read the Docs. A build made there sends
-# every page to its new address (_templates/layout.html).
-html_context = {
-    "moved_to": html_baseurl if os.environ.get("READTHEDOCS") == "True" else None,
-}
