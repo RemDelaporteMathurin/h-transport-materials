@@ -176,7 +176,7 @@ To re-point by hand after the transfer:
 - [ ] PyPI publishing, which names the repository owner, and ownership of the PyPI project
 - [ ] The contribution bot (a GitHub App): install it on IAEA-NDS and decide who owns it
 - [x] The repository address written in the website builder and in the README badges (the Codecov badge waits for Codecov to be reconnected)
-- [ ] Read the Docs, Codecov and Zenodo connections: reconnect or retire
+- [ ] Read the Docs, Codecov and Zenodo connections: Read the Docs is abandoned (decided on 15 December 2026; the project there is still to delete), Zenodo is not used, Codecov is still to reconnect
 
 ## WP2. Data access and website
 
@@ -373,7 +373,7 @@ The Python package reads the same compiled database as the dashboard. On the ove
 
 Steps:
 
-- [ ] Decide when the legacy database is removed from the package
+- [ ] Deprecate the legacy database (a warning that names the release of its removal), then decide when it is removed from the package
 - [ ] Add a filter on record status, recommended by the IAEA included
 - [ ] Make the package installable straight from the repository; today the compiled database is only generated at release
 - [ ] Publish releases on PyPI from the IAEA repository

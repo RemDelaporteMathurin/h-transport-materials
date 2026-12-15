@@ -38,5 +38,3 @@ merge into ``main``, the workflow ``.github/workflows/pages.yml`` builds them an
 puts them in the ``docs`` folder of the site. There is one copy of the
 documentation, the one of ``main``.
 
-The documentation used to be on Read the Docs. A build made there redirects each
-page to its new address (see ``moved_to`` in ``docs/conf.py``).
