@@ -68,7 +68,7 @@ The project delivers six things: the migrated repository, the three components, 
 
 ## User stories
 
-The 44 stories below say what each kind of user must be able to do, component by component. State is measured on the overhaul branch: in place, partly, or to build.
+The 46 stories below say what each kind of user must be able to do, component by component. State is measured on the overhaul branch: in place, partly, or to build.
 
 Five kinds of user appear:
 
@@ -84,8 +84,8 @@ Five kinds of user appear:
 | --- | --- | --- |
 | DB-1 | As a data user, I want each record to give the values as printed in the source, with its DOI, so that I can check them against the paper. | In place |
 | DB-2 | As a data user, I want every conversion applied to a value listed with the record, so that I know what the database changed. | In place |
-| DB-3 | As a data user, I want to download the whole database as one JSON file from a fixed address, so that I can use it in my own tools. | Partly |
-| DB-4 | As a data user, I want to download a single record as JSON, so that I can share or archive exactly what I used. | To build |
+| DB-3 | As a data user, I want to download the whole database as one JSON file from a fixed address, so that I can use it in my own tools. | In place |
+| DB-4 | As a data user, I want to download a single record as JSON, so that I can share or archive exactly what I used. | In place |
 | DB-5 | As a developer, I want a published schema of the JSON, so that my code can validate and read it. | In place |
 | DB-6 | As a contributor, I want to propose a new record or a correction through a web form, so that I need no software and no knowledge of git. | In place |
 | DB-7 | As a contributor, I want an automatic report that plots my record against existing data, so that mistakes show before review. | In place |
@@ -115,6 +115,8 @@ Five kinds of user appear:
 | DASH-10 | As the IAEA maintainer, I want the dashboard to rebuild itself after each merge, so that there is no server to run. | In place |
 | DASH-11 | As a data user, I want a "How to cite" text on the dashboard and on each record page, so that I cite the database and the original paper correctly. | To build |
 | DASH-12 | As a data user, I want one dropdown per material family instead of one long scroll list, so that I find a material quickly. | To build |
+| DASH-13 | As a data user, I want the dashboard to show the latest released database and to say which version it is, and to tell me when a record has changed since, so that I cite a released value knowingly. | In place |
+| DASH-14 | As a contributor or curator, I want to switch the dashboard to the state of `main`, so that I can see a merged record or correction before the next release. | In place |
 
 ### The Python interface
 
