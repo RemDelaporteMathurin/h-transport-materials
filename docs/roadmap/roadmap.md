@@ -108,7 +108,7 @@ Five kinds of user appear:
 | DASH-3 | As a data user, I want a page per record at a permanent address, with its source and status, so that I can refer to it. | In place |
 | DASH-4 | As a data user, I want to send a link that opens the dashboard with my filters applied, so that a colleague sees the same view. | To build |
 | DASH-5 | As a data user, I want download buttons for the whole database and for the record I am viewing, so that I do not have to look for the files. | Partly |
-| DASH-6 | As a data user, I want to see the status of each record and filter on it, so that I can keep only verified or recommended values. | Partly |
+| DASH-6 | As a data user, I want to see the status of each record and filter on it, so that I can keep only verified or recommended values. The explorer filters on the three existing statuses (`?status=verified` in the address); recommended follows with the status itself. | Partly |
 | DASH-7 | As a visitor, I want statistics cards (records, materials, sources, records per status), so that I see the size and maturity of the database at a glance. | To build |
 | DASH-8 | As the IAEA, I want the dashboard to carry the IAEA logo and name at an IAEA address, so that users recognise it as an IAEA service. | To build |
 | DASH-9 | As a contributor, I want buttons that open the contribution form prefilled from what I am viewing, so that proposing a record or a correction takes minutes. | In place |

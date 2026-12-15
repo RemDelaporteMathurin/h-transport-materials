@@ -141,6 +141,7 @@ dl.kv dd { margin: 0; font-family: var(--font-data); font-size: 12.5px; overflow
 .origin.htm { background: var(--warn-soft); color: var(--warn); }
 .tag.disputed { background: var(--warn-soft); color: var(--warn); }
 .tag.changed { background: var(--warn-soft); color: var(--warn); }
+.tag.verified { background: var(--accent-soft); color: var(--accent); }
 .proto .linkbtn { font: inherit; font-weight: 600; }
 .status { font-size: 12px; color: var(--muted); }
 .status b { color: var(--fg); font-weight: 600; }
@@ -190,6 +191,10 @@ footer a { color: var(--accent); }
       <div class="group">
         <div class="label">Isotope</div>
         <div class="seg cols3" id="isos" role="group" aria-label="Isotope"></div>
+      </div>
+      <div class="group">
+        <div class="label">Status</div>
+        <div class="seg" id="statuses" role="group" aria-label="Record status"></div>
       </div>
       <div class="group">
         <div class="label"><label for="matq">Materials</label></div>
@@ -303,8 +308,26 @@ footer a { color: var(--accent); }
   try { const s = JSON.parse(localStorage.getItem("htm-dash") || "null"); if (s && s.type) { state.type = s.type; state.law = s.law || "sievert"; state.mats = new Set(s.mats || []); state.x = s.x || "T"; } } catch (e) {}
   function save() { try { localStorage.setItem("htm-dash", JSON.stringify({ type: state.type, law: state.law, mats: [...state.mats], x: state.x })); } catch (e) {} }
 
+  // Record statuses, in the order of the filter. All are shown at the start;
+  // ?status=verified,disputed in the address keeps only those, so that a link
+  // reproduces the view. A status the page does not know is listed after these.
+  const STATUSES = ["draft", "verified", "disputed"];
+  const statusList = () => [...STATUSES, ...[...new Set(DB.map(r => r.status))].filter(s => !STATUSES.includes(s)).sort()];
+  state.status = null;  // null: every status; otherwise the set of statuses shown
+  {
+    const asked = (new URLSearchParams(location.search).get("status") || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (asked.length) state.status = new Set(asked);
+  }
+  const statusOn = s => state.status === null || state.status.has(s);
+  function writeStatus() {
+    const url = new URL(location.href);
+    if (state.status === null) url.searchParams.delete("status"); else url.searchParams.set("status", [...state.status].join(","));
+    history.replaceState(null, "", url);
+  }
+
   const hasLaw = () => state.type === "Solubility" || state.type === "Permeability";
-  const baseMatch = r => r.t === state.type && (!hasLaw() || r.law === state.law) && state.iso.has(r.iso);
+  const kindMatch = r => r.t === state.type && (!hasLaw() || r.law === state.law) && state.iso.has(r.iso);
+  const baseMatch = r => kindMatch(r) && statusOn(r.status);
   const visible = () => DB.filter(r => baseMatch(r) && (state.mats.size === 0 || state.mats.has(r.m)));
 
   // ---------- formatting ----------
@@ -320,7 +343,7 @@ footer a { color: var(--accent); }
   const fmtR = r => r ? Math.round(r[0]) + "–" + Math.round(r[1]) : "n/a";
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
-  const unitsNow = () => { const v = visible(); return v.length ? v[0].u : (DB.find(baseMatch) || {}).u || ""; };
+  const unitsNow = () => { const v = visible(); return v.length ? v[0].u : (DB.find(kindMatch) || {}).u || ""; };
 
   // ---------- contributions: GitHub issue forms, prefilled through the URL ----------
   function issueUrl(template, title, fields) {
@@ -384,6 +407,20 @@ footer a { color: var(--accent); }
       renderAll();
     });
   }
+  function renderStatuses() {
+    const el = document.getElementById("statuses");
+    // counts follow the property, law and isotope chosen, and the materials ticked
+    const counts = {};
+    DB.forEach(r => { if (kindMatch(r) && (state.mats.size === 0 || state.mats.has(r.m))) counts[r.status] = (counts[r.status] || 0) + 1; });
+    el.innerHTML = statusList().map(s =>
+      `<button type="button" data-s="${esc(s)}" aria-pressed="${statusOn(s)}">${esc(cap(s))}<span class="n">${counts[s] || 0}</span></button>`).join("");
+    el.querySelectorAll("button").forEach(b => b.onclick = () => {
+      const all = statusList(), on = new Set(all.filter(statusOn)), s = b.dataset.s;
+      if (on.has(s) && on.size > 1) on.delete(s); else on.add(s);
+      state.status = on.size === all.length ? null : on;
+      state.sel = null; writeStatus(); renderAll();
+    });
+  }
   function renderMats() {
     const el = document.getElementById("mats");
     const counts = {};
@@ -402,11 +439,11 @@ footer a { color: var(--accent); }
     el.innerHTML = html || `<p style="padding:10px;margin:0;color:var(--muted)">No material matches "${esc(state.q)}".</p>`;
     el.querySelectorAll("input").forEach(c => c.onchange = () => {
       if (c.checked) state.mats.add(c.dataset.m); else state.mats.delete(c.dataset.m);
-      state.sel = null; save(); renderMain();
+      state.sel = null; save(); renderStatuses(); renderMain();
     });
   }
   document.getElementById("matq").addEventListener("input", e => { state.q = e.target.value; renderMats(); });
-  document.getElementById("clearMats").onclick = () => { state.mats.clear(); state.sel = null; save(); renderMats(); renderMain(); };
+  document.getElementById("clearMats").onclick = () => { state.mats.clear(); state.sel = null; save(); renderStatuses(); renderMats(); renderMain(); };
   document.querySelectorAll("#xaxis button").forEach(b => b.onclick = () => {
     state.x = b.dataset.x; save();
     document.querySelectorAll("#xaxis button").forEach(o => o.setAttribute("aria-pressed", o === b));
@@ -494,7 +531,7 @@ footer a { color: var(--accent); }
       <td class="num">${sci(r.A)}</td>
       <td class="num">${fmtE(r.E)}</td>
       <td class="num">${fmtR(r.r)}</td>
-      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "disputed" ? '<span class="tag disputed">disputed</span> ' : ""}${diffTag(r)}</td></tr>`).join("") ||
+      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "disputed" ? '<span class="tag disputed">disputed</span> ' : ""}${r.status === "verified" ? '<span class="tag verified">verified</span> ' : ""}${diffTag(r)}</td></tr>`).join("") ||
       `<tr><td colspan="7" style="color:var(--muted);padding:16px">Nothing here. Pick a material on the left, or clear the selection to see every material.
         Missing a paper? <a href="${esc(contributeUrl())}" target="_blank" rel="noopener">Contribute it</a>.</td></tr>`;
     tb.querySelectorAll("tr[data-i]").forEach(tr => {
@@ -655,6 +692,7 @@ footer a { color: var(--accent); }
     if (r.law) state.law = r.law;
     state.iso.add(r.iso);
     state.mats.add(r.m);
+    if (!statusOn(r.status)) { state.status.add(r.status); writeStatus(); }
     state.sel = r.i;
     renderAll();
     history.replaceState(null, "", location.pathname + location.search + "#" + r.id);
@@ -680,7 +718,7 @@ footer a { color: var(--accent); }
   }
 
   function renderMain() { renderEq(); renderPlot(); renderTable(); renderSheet(); document.getElementById("contribute").href = contributeUrl(); }
-  function renderAll() { renderTypes(); renderLaws(); renderIsos(); renderMats(); renderMain(); }
+  function renderAll() { renderTypes(); renderLaws(); renderIsos(); renderStatuses(); renderMats(); renderMain(); }
 
   renderBuild(); renderView();
   document.querySelectorAll("#xaxis button").forEach(o => o.setAttribute("aria-pressed", o.dataset.x === state.x));
