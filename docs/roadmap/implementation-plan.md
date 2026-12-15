@@ -192,7 +192,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
-  - status shown on every record, and a filter on status;
+  - status shown on every record, and a filter on status (the current explorer has it since 15 December 2026: a Status group in the filters, written in the address as `?status=verified,disputed`; keep both);
   - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;

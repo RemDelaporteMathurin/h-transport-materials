@@ -83,6 +83,14 @@ def test_without_a_release_the_site_shows_the_development_build(dev_site):
     assert "blob/main/data/records/" in page
 
 
+def test_the_explorer_filters_on_status(dev_site):
+    """The explorer has a status filter, and every record it holds has a status"""
+    index = (dev_site / "index.html").read_text(encoding="utf-8")
+    assert 'id="statuses"' in index and "renderStatuses()" in index
+    records = json.loads(index.split('<script type="application/json" id="db">')[1].split("</script>")[0])
+    assert {r["status"] for r in records} <= {"draft", "verified", "disputed"}
+
+
 def test_the_site_shows_the_latest_release(site):
     db = _check_record_files(site)  # also: record files are valid JSON although the release holds NaN
     assert db["data_version"] == "2026.10"
