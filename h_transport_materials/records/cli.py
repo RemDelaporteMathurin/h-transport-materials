@@ -10,6 +10,7 @@
     htm contribute form                  write the issue forms to .github/ISSUE_TEMPLATE
     htm report --base a.json --head b.json   the record report posted on pull requests
     htm curate verify <id> --by <who>    verify a record against its source (also: dispute, check)
+    htm watch run                        list last month's papers that may hold a record (also: check)
 """
 
 import argparse
@@ -79,6 +80,10 @@ def main(argv=None):
         from . import curate
 
         return curate.main(argv[1:])
+    if argv[:1] == ["watch"]:
+        from . import watch
+
+        return watch.main(argv[1:])
     if argv[:1] == ["migrate"]:
         from . import migrate
 
@@ -99,6 +104,7 @@ def main(argv=None):
     sub.add_parser("contribute", help="the contribution bot (see htm contribute --help)")
     sub.add_parser("report", help="the record report on pull requests (see htm report --help)")
     sub.add_parser("curate", help="verify or dispute records (see htm curate --help)")
+    sub.add_parser("watch", help="the literature watch (see htm watch --help)")
     src = sub.add_parser("source", help="manage source files").add_subparsers(
         dest="command", required=True
     )

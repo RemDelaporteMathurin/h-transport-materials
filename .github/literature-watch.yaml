@@ -1,0 +1,90 @@
+# Literature watch: which newly published papers are listed for the curators.
+# Read by `htm watch` (h_transport_materials/records/watch.py) and by the
+# workflow literature-watch.yml, which opens one issue a month.
+#
+# Only titles are matched: most publishers do not give abstracts to open
+# indexes (Crossref had none for Journal of Nuclear Materials in 2025), and
+# where abstracts exist they added noise (plasma transport papers in Nuclear
+# Fusion). Every term below is a regular expression, matched without regard
+# to case. After changing this file, run `htm watch check` to see how many of
+# the papers HTM already cites the rule would still catch.
+
+# A title must name a hydrogen species ...
+species:
+  - hydrogen
+  - deuterium
+  - tritium
+  - protium
+  - \bH2\b
+  - \bD2\b
+  - \bT2\b
+
+# Journals read in full: every new paper is tested with the rule `journals`.
+journals:
+  - {name: Journal of Nuclear Materials, issn: 0022-3115}
+  - {name: Fusion Engineering and Design, issn: 0920-3796}
+  - {name: Nuclear Fusion, issn: 0029-5515}
+  - {name: Nuclear Materials and Energy, issn: 2352-1791}
+  - {name: Fusion Science and Technology, issn: 1536-1055}
+
+# Searches across all other journals (Crossref title search). The best
+# `search_rows` results of each are tested with the stricter rule `search`.
+searches:
+  - hydrogen permeation
+  - hydrogen diffusivity
+  - hydrogen solubility
+  - hydrogen isotopes permeability
+  - deuterium permeation
+  - deuterium diffusion
+  - tritium permeation
+  - tritium diffusion
+  - tritium solubility
+search_rows: 300
+
+rules:
+  # ... and, in a watched journal, a transport property
+  journals:
+    property:
+      - diffus
+      - permea
+      - solubil
+      - recombin
+      - dissociat
+      - sievert
+      - transport
+    exclude: []
+  # ... and, elsewhere, a property that is measured, and none of the words of
+  # fields HTM does not cover
+  search:
+    property:
+      - diffusivit
+      - diffusion coefficient
+      - permeabilit
+      - permeation
+      - solubilit
+      - sieverts
+      - recombination coefficient
+      - dissociation coefficient
+    exclude:
+      - pipeline
+      - embrittle
+      - polymer
+      - rubber
+      - polyethylene
+      - membrane
+      - storage
+      - coal
+      - shale
+      - rock
+      - cement
+      - concrete
+      - fuel cell
+      - electroly
+      - battery
+      - catalys
+      - combust
+      - flame
+
+# Papers never to list again: DOIs a curator judged out of scope. Papers
+# already in data/sources or in an earlier digest are left out automatically.
+ignore: []

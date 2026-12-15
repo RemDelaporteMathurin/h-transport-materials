@@ -47,6 +47,7 @@ h_transport_materials/          the library
     contribute.py               issue forms -> record files (the contribution bot)
     report.py                   record report (plots, checks) commented on PRs
     curate.py                   /verify and /dispute (the curation bot), htm curate
+    watch.py                    the literature watch (monthly digest of papers to look at)
     cli.py                      the `htm` command
 data/
   records/<id>.yaml (+ .csv)    one record per source x property x isotope x material
@@ -84,6 +85,8 @@ htm contribute form                      # regenerate .github/ISSUE_TEMPLATE/{ne
 htm contribute from-issue issue.json --dry-run   # what the bot does with an issue (REST API JSON)
 htm report --base a.json --head b.json --plots plots/   # the record report posted on PRs
 htm curate verify <id> --by <who> --note "..."   # verify a record (also: dispute, check, from-comment)
+htm watch run --since 2026-11-01 --until 2026-11-30   # papers of a period that may hold a record (reads Crossref)
+htm watch check --missed                 # how many papers HTM cites the watch rule would catch (no network)
 
 flake8 h_transport_materials/records --max-line-length=127
 ```
@@ -178,6 +181,26 @@ is `dev`.
   forks. A verified record whose values change must go back to draft or be
   verified again: the `curation` job in `ci.yml` (`htm curate check`) fails
   otherwise.
+
+## Literature watch
+
+- `.github/workflows/literature-watch.yml` runs on the 2nd of each month and
+  opens one issue, labelled `literature-watch`, listing the papers registered
+  at Crossref during the previous month that may hold a record. No candidate,
+  no issue. It can be run by hand for another period, or as a dry run.
+- It matches titles only (a hydrogen species and a transport property), in a
+  few journals read in full and through title searches across all journals,
+  with a stricter rule for the latter. The journals, searches and words are in
+  `.github/literature-watch.yaml`; after changing them run `htm watch check`
+  (a test fails below 70% of the papers HTM already cites).
+- It never proposes a value and nobody has read the papers it lists: each line
+  of the digest links to the new-record form with only the DOI filled in.
+- Papers in `data/sources`, in an earlier digest, or under `ignore` in the
+  configuration are left out.
+- Why titles and Crossref: Crossref needs no key; publishers give few
+  abstracts to open indexes (none for Journal of Nuclear Materials in 2025)
+  and abstracts added noise where they exist; Google Scholar has no API and
+  forbids automated queries.
 
 ## Gotchas
 
