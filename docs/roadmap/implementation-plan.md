@@ -46,7 +46,7 @@ flake8 h_transport_materials/records --max-line-length=127
 - `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. The last release, 0.18.4, still ships the legacy Python database.
 - `feat/records-database`, `feat/verify-records`, `fix/record-report-forks` and `feat/overhaul-records-prototype` are all contained in `main` and wait for deletion (task 1.2).
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
-- Statuses: 475 draft, 1 disputed, none verified. Six records (`W-D-*-esteban2001`, `W-S-*-esteban2001`) have no `curation` block.
+- Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
 - Website: `pages/build.py` writes one `index.html` with the data inlined, one page per record, `htm-data.json` and the JSON Schemas. `pages.yml` deploys from `main`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
 - Record format version: `SCHEMA_VERSION = "0.1.0"` in `records/models.py`, stamped in the JSON with `data_version`.
@@ -112,10 +112,10 @@ Do not settle these in code. Each blocks the tasks listed.
   If it works: attach the plots, stop pushing to `bot-assets`, delete the branch. If not: keep the branch and write down why in the maintainer guide.
   Done when: the report comment on a test pull request shows its plots without any push to `bot-assets`, or the reason it cannot is documented.
 
-- [ ] **1.4 Give every record a `curation` block.**
+- [x] **1.4 Give every record a `curation` block.** Done in pull request #335: the six records are drafts, and `curation` is a required field of a record. `SCHEMA_VERSION` was not bumped: settle it with the bump rule in 1.7.
   The six `esteban2001` tungsten records have none. Add `curation: {status: draft}` (no value changes) or confirm that the missing block is intended, then make the build reject records without it.
 
-- [ ] **1.5 Fix the README.**
+- [x] **1.5 Fix the README.** Done: its links name the current owner and the current website address, so it is part of the pull request prepared in 1.9.
   It points to a former dashboard (a Cloud Run address) and a former issue form. Present the three components, link the dashboard and the guides, and keep the citation section until 2.6 replaces it.
 
 - [ ] **1.6 Create `AGENTS.md`.**
