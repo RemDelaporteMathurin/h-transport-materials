@@ -160,7 +160,7 @@ pydantic or pyyaml.
   legacy Python database.
 - The site deploys from `main` and the contribution bot opens its PRs into
   `main`.
-- `feat/records-database`, `feat/overhaul-records-prototype`,
-  `feat/verify-records` and `fix/record-report-forks` are merged and wait for
-  deletion (task 1.2 of `docs/roadmap/implementation-plan.md`).
-- `bot-assets`: orphan branch holding the record report's plots.
+- The feature branches of the overhaul are merged and deleted.
+- `bot-assets`: orphan branch holding the record report's plots. It stays:
+  `gh pr comment --attach` refuses the workflow token and the bot's App token
+  (tested in PR #333, 15 December 2026).

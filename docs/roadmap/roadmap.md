@@ -160,8 +160,8 @@ The `bot-assets` branch holds the plots that the bot shows in its report on a pu
 
 Steps:
 
-- [ ] Merge `feat/records-database` into `main`; point the website deployment and the contribution bot at `main`
-- [ ] Delete the old branches joss, releases\_metrics and better\_latex; test whether bot-assets can go
+- [x] Merge `feat/records-database` into `main`; point the website deployment and the contribution bot at `main`
+- [x] Delete the old branches joss, releases\_metrics and better\_latex; test whether bot-assets can go (tested on 15 December 2026: it stays, the bot's tokens may not upload images)
 - [ ] Publish a release from `main`
 - [ ] Transfer the repository to IAEA-NDS: IAEA-NDS has forked it first; Rémi then transfers ownership, once the fork is removed
 - [ ] Give write access to the IAEA maintainer and curators
@@ -436,6 +436,6 @@ Fifteen points need an answer; most sit with the IAEA.
 | Owner of the bot's GitHub App and of the PyPI project | IAEA and Rémi | Open |
 | Date of the second meeting in Vienna | IAEA and Rémi | Open |
 | Dashboard framework, and who maintains the dashboard after the handover | IAEA and Rémi | Open |
-| Can the bot attach plots to its comments directly, so that the bot-assets branch can go | Rémi | Open |
+| Can the bot attach plots to its comments directly, so that the bot-assets branch can go | Rémi | Answered on 15 December 2026: no, neither the workflow token nor the bot's App token may upload; the branch stays |
 | Which database version each package release ships, and the tag names | IAEA and Rémi | Open |
 | Journals and keywords for the literature watch (stretch goal) | IAEA and Rémi | Open |
