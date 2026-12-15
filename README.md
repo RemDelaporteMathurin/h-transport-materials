@@ -1,34 +1,85 @@
 # H-transport-materials
 [![DOI](https://zenodo.org/badge/488195123.svg)](https://zenodo.org/badge/latestdoi/488195123)
-![CI](https://github.com/RemDelaporteMathurin/h_transport_materials/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/RemDelaporteMathurin/h-transport-materials/actions/workflows/ci.yml/badge.svg)
 [![codecov](https://codecov.io/github/RemDelaporteMathurin/h-transport-materials/branch/main/graph/badge.svg?token=zroa7Y8If6)](https://codecov.io/github/RemDelaporteMathurin/h-transport-materials)
 
-H-transport-materials (HTM) is a comprehensive database providing accountable and transparent hydrogen transport material properties. The project aims to reduce error propagation between published experimental results and users. HTM can be used in python scripts. Complete documentation on the usage of H Transport Materials is available in the documentation.
+H-transport-materials (HTM) is an open database of hydrogen transport properties of materials: diffusivity, solubility, permeability, and recombination and dissociation coefficients, for H, D and T.
 
-Installation instructions are availble in the [documentation](https://h-transport-materials.readthedocs.io/en/latest/getting/index.html).
+HTM exists to stop errors propagating from papers to users. Each record keeps the values as the paper prints them, cites its source, and lists every conversion HTM applies. Each record also has a status (draft, verified or disputed) that says whether someone has checked it against the paper.
 
-# Online dashboard
+HTM has three components, all in this repository:
 
-An online dashboard application is availbale for [HTM](https://htm-dashboard-uan5l4xr6a-od.a.run.app/). 
+| Component | What it is | Where |
+| --- | --- | --- |
+| The database | One file per record, compiled into a single JSON file with a published schema | [`data/`](https://github.com/RemDelaporteMathurin/h-transport-materials/tree/main/data), [`htm-data.json`](https://remdelaportemathurin.github.io/h-transport-materials/htm-data.json) |
+| The interactive dashboard | A website to explore, plot, filter and download the records | [remdelaportemathurin.github.io/h-transport-materials](https://remdelaportemathurin.github.io/h-transport-materials/) |
+| The Python interface | The `h_transport_materials` package, to query, convert and plot the properties in scripts | [PyPI](https://pypi.org/project/h-transport-materials/) |
 
-The web app provides and intuitive and interactive graphical user interface for the HTM database. 
+The dashboard and the Python interface read the same compiled JSON file, so they show the same values.
+
+# The database
+
+The records are YAML files in [`data/records`](https://github.com/RemDelaporteMathurin/h-transport-materials/tree/main/data/records), one per source, property, isotope and material. Materials and sources have their own folders. A record has a permanent identifier such as `htm:W-D-H-frauenfelder1969`.
+
+- The whole database as one JSON file, as it is on `main`: [htm-data.json](https://remdelaportemathurin.github.io/h-transport-materials/htm-data.json)
+- The JSON Schemas of records, materials and sources are published with it, under [`schema/`](https://remdelaportemathurin.github.io/h-transport-materials/schema/record.schema.json)
+- Each release also has a compiled database attached. The latest one is [here](https://github.com/RemDelaporteMathurin/h-transport-materials/releases/latest/download/database.json); for release 0.18.4 it is the former format.
+
+The design of the record format is described in [docs/rfc/0001-data-records.md](https://github.com/RemDelaporteMathurin/h-transport-materials/blob/main/docs/rfc/0001-data-records.md).
+
+# The interactive dashboard
+
+The [dashboard](https://remdelaportemathurin.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source and status. It is rebuilt from `main` after each merge.
+
+# The Python interface
+
+```
+pip install h-transport-materials
+```
+
+```python
+import h_transport_materials as htm
+
+# filter the properties
+diffusivities = htm.diffusivities.filter(material="tungsten", isotope="H")
+
+# one record by its identifier
+D = htm.get("htm:W-D-H-frauenfelder1969")
+print(D.value(900 * htm.ureg.K))
+
+htm.plotting.plot(diffusivities)
+```
+
+The release on PyPI (0.18.4) still ships the former Python database, and has no `htm.get`. Until the next release, the record-based database is available from a clone of this repository:
+
+```
+git clone https://github.com/RemDelaporteMathurin/h-transport-materials
+cd h-transport-materials
+pip install -e ".[build]"
+```
+
+The [documentation](https://h-transport-materials.readthedocs.io/en/latest/) covers installation, the user guide and the API. It was written for the former database and is being updated; [example_records.ipynb](https://github.com/RemDelaporteMathurin/h-transport-materials/blob/main/example_records.ipynb) gives a tour of the records.
 
 # Contribute
 
-Want to contribute to HTM? Consider the [contibution workflow](https://h-transport-materials.readthedocs.io/en/latest/dev/contributing.html) in the docs.
+No software and no knowledge of git are needed: a web form becomes a pull request, and a report with plots and checks is posted on it.
 
-Alternatively if you have a material property you would like to add, there is a dedicated [issue form](https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new?assignees=&labels=&template=PROPERTY-SUGGESTION.yml&title=Property+suggestion%3A+)
+- [Propose a new record](https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new?template=new-record.yml)
+- [Propose a change to a record](https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new?template=change-record.yml)
 
-Spot a bug! or have any suggestions, feel free to raise an
-[issue](https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new).
+The dashboard has buttons that open the same forms, prefilled from what you are viewing.
 
-# Compiled database
+A record starts as a draft. Someone with write access who did not contribute it checks it against the paper, then verifies or disputes it with a comment on the pull request.
 
-With each release of HTM, there is a compiled version of the database in .json format. You can download the lastest release [here](https://github.com/RemDelaporteMathurin/h-transport-materials/releases/latest/download/database.json).
+Spotted a bug, or have a suggestion? Open an [issue](https://github.com/RemDelaporteMathurin/h-transport-materials/issues/new/choose).
+
+# Roadmap
+
+In 2027 the repository moves to the IAEA-NDS organisation. The plan is in [docs/roadmap](https://github.com/RemDelaporteMathurin/h-transport-materials/blob/main/docs/roadmap/roadmap.md).
 
 # Citing h-transport-materials
 
-If you have used h-transport material, please consider aknowlegdement of your usage by citing the [DOI](https://doi.org/10.5281/zenodo.7888448)
+If you have used h-transport-materials, please consider acknowledging it by citing the [DOI](https://doi.org/10.5281/zenodo.7888448)
 
 Or the following bibtex
 
@@ -46,3 +97,5 @@ Or the following bibtex
 	doi = {10.5281/zenodo.7888448},
 }
 ```
+
+When you use a value, please also cite the paper it comes from: each record gives its DOI.
