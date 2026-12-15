@@ -41,8 +41,8 @@ build = ["pydantic >= 2", "pyyaml", "jsonschema"]
 htm = "h_transport_materials.records.cli:main"
 
 [project.urls]
-Source = "https://github.com/RemDelaporteMathurin/h_transport_materials"
-Tracker = "https://github.com/RemDelaporteMathurin/h_transport_materials/issues"
+Source = "https://github.com/IAEA-NDS/h-transport-materials"
+Tracker = "https://github.com/IAEA-NDS/h-transport-materials/issues"
 
 [tool.setuptools.packages.find]
 include = ["h_transport_materials*"]

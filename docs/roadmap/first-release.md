@@ -68,4 +68,4 @@ The README used to link `releases/latest/download/database.json`, which follows 
 > - The former database, defined in Python modules, is no longer behind `htm.database`. It is still in the package, as `htm.legacy_database()`, or behind `htm.database` when the environment variable `HTM_LEGACY_DATABASE=1` is set. It will be removed in a later release.
 > - Package versions and database versions are now separate: the package follows semantic versioning (`v1.0.0`), the database is versioned by date (`2026.1`).
 >
-> Contributing a record no longer needs Python or git: the forms on the repository and the buttons on the [dashboard](https://remdelaportemathurin.github.io/h-transport-materials/) open a pull request.
+> Contributing a record no longer needs Python or git: the forms on the repository and the buttons on the [dashboard](https://iaea-nds.github.io/h-transport-materials/) open a pull request.

@@ -42,7 +42,7 @@ flake8 h_transport_materials/records --max-line-length=127
 
 ## State of the project on 15 December 2026
 
-- Repository: `RemDelaporteMathurin/h-transport-materials`. A fork `IAEA-NDS/h-transport-materials` exists with only `main`, identical to the original `main`.
+- Repository: `IAEA-NDS/h-transport-materials`, transferred from `RemDelaporteMathurin/h-transport-materials` on 15 December 2026. GitHub redirects the old repository address; the old website address does not redirect.
 - `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` (tag `data-2026.1`) and package `1.0.0` (tag `v1.0.0`), on PyPI.
 - `feat/records-database`, `feat/verify-records`, `fix/record-report-forks` and `feat/overhaul-records-prototype` are all contained in `main` and wait for deletion (task 1.2).
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
@@ -134,7 +134,7 @@ Do not settle these in code. Each blocks the tasks listed.
   Done on 15 December 2026: `data-2026.1`, then `v1.0.0`. Checked from a fresh install from PyPI: package 1.0.0, `htm.database_version` 2026.1, 482 properties. Checklist and release notes: [first-release.md](first-release.md).
   Include release notes that list the interface changes since 0.18.
 
-- [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner).
+- [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner). Transferred on 15 December 2026; the website is live at `https://iaea-nds.github.io/h-transport-materials/` and the hard-coded addresses are replaced. Left before ticking: PyPI trusted publishing, the bot's App and secrets (with a test contribution), Read the Docs, Codecov (the README badge still names the former owner, the new one shows no coverage yet) and the Zenodo hook.
   Prepare one pull request, to merge right after the transfer, that replaces every hard-coded owner: `REPO` in `pages/build.py`, the URLs in `pyproject.toml` (they use `h_transport_materials` with underscores), README badges, workflow comments, issue-form links.
   Checklist for the humans: delete or detach the IAEA-NDS fork just before; transfer; add the IAEA maintainer and curators; reconfigure PyPI trusted publishing for the new owner; install the bot's GitHub App on IAEA-NDS and check the secrets `HTM_BOT_APP_ID` and `HTM_BOT_PRIVATE_KEY`; set the Pages source and the website address; reconnect or retire Read the Docs, Codecov and the Zenodo hook.
   Done when: `git grep -n RemDelaporteMathurin` returns only credits and history; a test contribution goes from the form to a pull request under IAEA-NDS; the site is live at its new address.

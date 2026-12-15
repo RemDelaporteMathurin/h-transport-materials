@@ -3,8 +3,7 @@ Downloading the database
 
 The database can be used without Python. The website serves it as JSON files
 at fixed addresses, under
-``https://remdelaportemathurin.github.io/h-transport-materials/`` (this
-address will change when the website moves to the IAEA).
+``https://iaea-nds.github.io/h-transport-materials/``.
 
 .. list-table::
    :header-rows: 1
@@ -45,7 +44,7 @@ In a script:
     import json
     import urllib.request
 
-    site = "https://remdelaportemathurin.github.io/h-transport-materials/"
+    site = "https://iaea-nds.github.io/h-transport-materials/"
     with urllib.request.urlopen(site + "records/W-D-H-frauenfelder1969/record.json") as f:
         doc = json.load(f)
 

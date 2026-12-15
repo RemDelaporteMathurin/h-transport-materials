@@ -30,7 +30,7 @@ To deliver:
 
 ## Where HTM stands today
 
-The overhauled HTM works as a prototype but is not on `main` yet: it lives on the branch `feat/records-database`. State of the [repository](https://github.com/RemDelaporteMathurin/h-transport-materials) on 14 December 2026:
+The overhauled HTM works as a prototype but is not on `main` yet: it lives on the branch `feat/records-database`. State of the [repository](https://github.com/IAEA-NDS/h-transport-materials) on 14 December 2026:
 
 | Item | State |
 | --- | --- |
@@ -135,7 +135,7 @@ Five kinds of user appear:
 
 | ID | Story | State |
 | --- | --- | --- |
-| DOC-1 | As the IAEA, I want the repository under IAEA-NDS with its history, issues and pull requests intact, so that the IAEA owns the project and nothing is lost. | To build |
+| DOC-1 | As the IAEA, I want the repository under IAEA-NDS with its history, issues and pull requests intact, so that the IAEA owns the project and nothing is lost. | In place |
 | DOC-2 | As a new user, I want a user guide that covers the database, the dashboard and the Python interface, so that I can start without asking anyone. The current guide covers the legacy Python library only. | Partly |
 | DOC-3 | As a contributor, I want a contributing guide that explains the web form, what a record contains and how review works, so that my first contribution is accepted. The current guide describes the former git workflow. | Partly |
 | DOC-4 | As a curator, I want a curator guide on how to check a record, then verify, dispute or recommend it, so that curators decide the same way. | To build |
@@ -165,17 +165,17 @@ Steps:
 - [x] Merge `feat/records-database` into `main`; point the website deployment and the contribution bot at `main`
 - [x] Delete the old branches joss, releases\_metrics and better\_latex; test whether bot-assets can go (tested on 15 December 2026: it stays, the bot's tokens may not upload images)
 - [ ] Publish a release from `main`
-- [ ] Transfer the repository to IAEA-NDS: IAEA-NDS has forked it first; Rémi then transfers ownership, once the fork is removed
+- [x] Transfer the repository to IAEA-NDS (done on 15 December 2026): IAEA-NDS has forked it first; Rémi then transfers ownership, once the fork is removed
 - [ ] Give write access to the IAEA maintainer and curators
 
 The transfer keeps issues, pull requests, stars and watchers, and old web and git links redirect to the new location. The GitHub Pages address does not redirect. IAEA-NDS already holds a fork of the repository; on 14 December 2026 its main branch is identical to the original and it has no other branch. GitHub refuses a transfer to an account that holds a fork of the same repository, so the fork is deleted, or detached from the original, just before the transfer. Until then, work continues in the original repository. The person who transfers needs admin rights on the repository and the right to create repositories in IAEA-NDS ([GitHub documentation](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository)).
 
 To re-point by hand after the transfer:
 
-- [ ] Website address, today under the current owner's GitHub Pages
+- [x] Website address: `https://iaea-nds.github.io/h-transport-materials/`
 - [ ] PyPI publishing, which names the repository owner, and ownership of the PyPI project
 - [ ] The contribution bot (a GitHub App): install it on IAEA-NDS and decide who owns it
-- [ ] The repository address written in the website builder and in the README badges
+- [x] The repository address written in the website builder and in the README badges (the Codecov badge waits for Codecov to be reconnected)
 - [ ] Read the Docs, Codecov and Zenodo connections: reconnect or retire
 
 ## WP2. Data access and website
