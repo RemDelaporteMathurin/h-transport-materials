@@ -2,8 +2,8 @@
 # pull request (h_transport_materials/records/contribute.py does the work).
 #
 # Issue events only run workflows from the default branch, so this file must
-# be on main. It checks out the branch holding the records (repository
-# variable HTM_RECORDS_BRANCH, default feat/records-database) and opens the
+# be on main. It checks out the branch holding the records (main, unless the
+# repository variable HTM_RECORDS_BRANCH names another one) and opens the
 # pull request against it.
 #
 # One-time setup: a GitHub App with Contents, Issues and Pull requests set to
@@ -44,7 +44,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NUMBER: ${{ github.event.issue.number || inputs.issue }}
-      RECORDS_BRANCH: ${{ vars.HTM_RECORDS_BRANCH || 'feat/records-database' }}
+      RECORDS_BRANCH: ${{ vars.HTM_RECORDS_BRANCH || 'main' }}
     steps:
       - uses: actions/create-github-app-token@v2
         id: app

@@ -1,0 +1,211 @@
+# HTM at the IAEA: implementation plan for Claude Code
+
+Drafted on 15 December 2026 from the roadmap agreed after the IAEA kick-off meeting (Vienna, 14 December 2026): see [HTM at the IAEA: roadmap](roadmap.md) for the work packages, the user stories and the phases.
+
+This file turns the roadmap into tasks that can be done one at a time in Claude Code sessions.
+It is self-contained: everything needed to start is here or in the repository.
+
+## How to use this file
+
+- Read it together with `CLAUDE.md` and `docs/rfc/0001-data-records.md`.
+- Do one task per session, on its own branch, with its own pull request. Tick the task's box in this file in the same pull request.
+- A task marked **HUMAN** needs Rémi or the IAEA (an account, a setting, a secret, an asset). Prepare everything you can, then stop and say exactly what is needed.
+- A task marked **DECISION** depends on a choice listed under "Open decisions". Do not choose yourself: present the options and wait.
+- If the repository contradicts this file, the repository wins. Say so and propose an update to this file.
+
+## Ground rules
+
+From `CLAUDE.md`, still valid:
+
+- No em dashes in prose (docs, READMEs, pull request text, commit messages): use colons, semicolons or rephrase.
+- Never put Claude session links in commit messages or pull request descriptions.
+- Commit, push or open pull requests only when asked. Never force-push a branch with an open pull request: merge `main` into it.
+- Any change to published values needs Rémi's go-ahead and must be listed (which records, by how much, why) in the commit and the pull request.
+- Never invent a title, range, unit or value that is not in the source. When in doubt, add a flag to the record.
+
+Added by the roadmap:
+
+- Everything stays static: no server, no database engine. The website is built files on GitHub Pages.
+- The compiled JSON is the single source for the dashboard and the Python interface. Neither computes its own copy of the data.
+- Workflows that react to issues or comments (`contribute.yml`, `curate.yml`, `record-report-publish.yml`) must live on the default branch.
+- A workflow that holds a write token never runs code from a pull request.
+- Compatibility with scripts written for version 0.18 is no longer a requirement (decided 14 December 2026: HTM was experimental). `CLAUDE.md` still says not to break `htm.diffusivities.filter(...)`-style scripts: ask Rémi how to reword that line (task 1.6) before breaking anything on purpose.
+
+Checks before any pull request:
+
+```bash
+pip install -e ".[tests,plotly,build]"
+pytest                                   # whole suite, about 2 minutes
+pytest tests/test_records.py -k equivalence
+flake8 h_transport_materials/records --max-line-length=127
+```
+
+## State of the project on 15 December 2026
+
+- Repository: `RemDelaporteMathurin/h-transport-materials`. A fork `IAEA-NDS/h-transport-materials` exists with only `main`, identical to the original `main`.
+- `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. The last release, 0.18.4, still ships the legacy Python database.
+- `feat/records-database`, `feat/verify-records`, `fix/record-report-forks` and `feat/overhaul-records-prototype` are all contained in `main` and wait for deletion (task 1.2).
+- Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
+- Statuses: 475 draft, 1 disputed, none verified. Six records (`W-D-*-esteban2001`, `W-S-*-esteban2001`) have no `curation` block.
+- Website: `pages/build.py` writes one `index.html` with the data inlined, one page per record, `htm-data.json` and the JSON Schemas. `pages.yml` deploys from `main`.
+- Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
+- Record format version: `SCHEMA_VERSION = "0.1.0"` in `records/models.py`, stamped in the JSON with `data_version`.
+
+## The three components
+
+1. **The database**: `data/` (one YAML file per record, material registry, sources), the schema, the statuses, and one compiled JSON per version.
+2. **The interactive dashboard**: the static website that reads the compiled JSON.
+3. **The Python interface**: the `h_transport_materials` package on PyPI, which ships the compiled JSON.
+
+All three live in one repository, with the documentation pages and the automated workflows.
+
+## Decisions already taken
+
+- GitHub hosts the repository and the contribution workflow; GitHub Pages hosts the website.
+- The IAEA-NDS organisation forked the repository first; Rémi then transfers ownership. GitHub refuses a transfer while the target holds a fork, so the fork is removed just before.
+- Zenodo is not used. DOIs come from the IAEA DOI service.
+- Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA.
+- Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning.
+- URL access: fixed download addresses plus shareable filter links. No server-side API.
+- Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
+- No compatibility guarantee with version 0.18.
+- The merge with pmiDB is in scope. Trapping data and a campaign to verify the existing draft records are not.
+
+## Open decisions
+
+Do not settle these in code. Each blocks the tasks listed.
+
+| Decision | Owner | Blocks |
+| --- | --- | --- |
+| Dashboard framework (Svelte proposed; React or Astro possible) and who maintains it afterwards | IAEA and Rémi | 2.2 |
+| Tag names (proposed `data-2027.1` and `v1.2.0`) and which database version each package release ships | IAEA and Rémi | 1.7, 1.8 |
+| Does the dashboard show the latest released database or the state of `main` | IAEA and Rémi | 2.1, 2.2 |
+| Criteria and decision process for recommended by the IAEA; who may set it | IAEA | 2.3 |
+| Can the IAEA DOI service issue a DOI for a dataset and for each version | IAEA | 2.6, 3.3 |
+| Name of the database; the proposal is to keep the `htm:` identifiers and the package name whatever the public name | IAEA and Rémi | 2.2, 4.1 |
+| Website address | IAEA | 1.9, 2.2 |
+| pmiDB after the merge; whether pmiDB identifiers are kept as aliases; whether psiDB is in scope | IAEA | 3.1 |
+| Licence and copyright notice after the transfer (today MIT with a personal copyright; record pages declare CC BY 4.0 for the data) | IAEA | 1.9, 4.1 |
+| When the legacy `property_database` leaves the package | Rémi | 2.5 |
+| Where the documentation pages are published: Read the Docs as today, or next to the dashboard | IAEA and Rémi | 4.1 |
+| Journals and keywords for the literature watch | IAEA and Rémi | 5.1 |
+| Owner of the bot's GitHub App and of the PyPI project | IAEA and Rémi | 1.9, 4.3 |
+| Who is the named IAEA maintainer, and who are the curators | IAEA | 1.9, 4.2, 4.3 |
+| Release rhythm: who triggers a new database version, and how often | IAEA and Rémi | 3.2, 3.3 |
+| Which DOI option: dataset DOI per version, report DOI, reference paper; and how one record is cited | IAEA and Rémi | 2.6, 3.3 |
+
+## Phase 1: consolidate (proposed January 2027)
+
+- [x] **1.1 Merge the overhaul into `main`.**
+  Done in two pull requests: #329 merged `feat/records-database` into `main` (15 December 2026); the follow-up makes `pages.yml` deploy from `main`, changes the default of `RECORDS_BRANCH` in `contribute.yml` to `main`, and updates the "Branches" section of `CLAUDE.md`.
+  **HUMAN**, still to do in the repository settings: set the variable `HTM_RECORDS_BRANCH` to `main` or delete it (when set, it overrides the default); allow `main` as a deployment branch of the `github-pages` environment.
+  Done when: CI is green on `main`; the site deploys from `main`; a test contribution issue gives a pull request into `main` (the target branch is chosen by `contribute.yml`, not by `htm contribute from-issue`).
+
+- [ ] **1.2 Delete the old branches.** **HUMAN** approval before deleting anything on the remote.
+  After 1.1: `feat/records-database`, `feat/verify-records`, `fix/record-report-forks`, `feat/overhaul-records-prototype`. Decided: `joss`, `releases_metrics`, `better_latex`. Already merged: `ci/record-report-publish`, `xu_f82h`, `original-units-for-frauenfelder`. Keep `bot-assets` until 1.3.
+  Also on the remote on 15 December 2026 and not listed above. Contained in `main`: `feat/contribution-bot`, `fix/codata-constants`, `fix/lipb-li-molar-mass`, `fix/patch-release-pint-packaging`, `pdcu`, `contrib/issue-320`. Not contained in `main`, with no open pull request and their records absent from `data/records`: `contrib/issue-322` (`htm:CuCrZr-D-H-dark2026`) and `contrib/issue-330` (`htm:FLiBe-D-T-heinola2019`); ask Rémi whether they were tests before deleting them.
+
+- [ ] **1.3 Find out whether `bot-assets` can go.**
+  The record report pushes its plots to the orphan branch `bot-assets` because a bot could not attach images to a comment. Since `gh` 2.99.0 (September 2026), `gh pr comment --attach <file>` uploads images. The announcement names OAuth tokens and classic personal access tokens; it does not say whether a GitHub App token or `GITHUB_TOKEN` works. Test it on a throwaway pull request with the bot's App token, including a pull request from a fork (through `record-report-publish.yml`).
+  If it works: attach the plots, stop pushing to `bot-assets`, delete the branch. If not: keep the branch and write down why in the maintainer guide.
+  Done when: the report comment on a test pull request shows its plots without any push to `bot-assets`, or the reason it cannot is documented.
+
+- [ ] **1.4 Give every record a `curation` block.**
+  The six `esteban2001` tungsten records have none. Add `curation: {status: draft}` (no value changes) or confirm that the missing block is intended, then make the build reject records without it.
+
+- [ ] **1.5 Fix the README.**
+  It points to a former dashboard (a Cloud Run address) and a former issue form. Present the three components, link the dashboard and the guides, and keep the citation section until 2.6 replaces it.
+
+- [ ] **1.6 Create `AGENTS.md`.**
+  Move the project-wide parts of `CLAUDE.md` (philosophy, layout, commands, data rules, contribution and curation bots, gotchas) into `AGENTS.md`. Keep a short `CLAUDE.md` that refers to it and holds what is specific to working with Rémi. Ask Rémi how to word the rule on downstream scripts now that 0.18 compatibility is dropped.
+
+- [ ] **1.7 Put the versioning in place.** **DECISION** on tag names and on the package-to-database mapping.
+  - Database versions are `YYYY.N`. `htm build --data-version` already stamps the JSON.
+  - `setuptools_scm` must read software tags only: with data tags in the same repository, restrict it (for example a `tag_regex` or a describe command that matches `v*`), or the package version will follow a data tag. Add a test for this.
+  - Expose the database version shipped with the package (for example `htm.database_version`).
+  - Split the release workflow: a database release compiles and attaches the JSON; a package release bundles one stated database version.
+  - Write the rule for bumping `SCHEMA_VERSION` (semantic versioning of the record format).
+  Done when: a dry-run database tag and a dry-run software tag give the expected version strings in the JSON and in the wheel.
+
+- [ ] **1.8 First release from `main`** under the new scheme. **HUMAN** publishes the GitHub release.
+  Include release notes that list the interface changes since 0.18.
+
+- [ ] **1.9 Transfer the repository to IAEA-NDS.** **HUMAN** (Rémi and an IAEA-NDS owner).
+  Prepare one pull request, to merge right after the transfer, that replaces every hard-coded owner: `REPO` in `pages/build.py`, the URLs in `pyproject.toml` (they use `h_transport_materials` with underscores), README badges, workflow comments, issue-form links.
+  Checklist for the humans: delete or detach the IAEA-NDS fork just before; transfer; add the IAEA maintainer and curators; reconfigure PyPI trusted publishing for the new owner; install the bot's GitHub App on IAEA-NDS and check the secrets `HTM_BOT_APP_ID` and `HTM_BOT_PRIVATE_KEY`; set the Pages source and the website address; reconnect or retire Read the Docs, Codecov and the Zenodo hook.
+  Done when: `git grep -n RemDelaporteMathurin` returns only credits and history; a test contribution goes from the form to a pull request under IAEA-NDS; the site is live at its new address.
+
+## Phase 2: build (proposed February to March 2027)
+
+- [ ] **2.1 Data access.**
+  - One JSON file per record next to its page, at a permanent address built from the record identifier.
+  - The whole database at one fixed address for the latest version, and one address per released version.
+  - Document the addresses in the user guide.
+  Done when: every address in the guide answers with JSON that validates against the published schema.
+
+- [ ] **2.2 Dashboard on a proper site architecture.** **DECISION** on the framework.
+  Requirements, whatever the framework:
+  - builds to static files; the Python build writes the data files and the site only reads them;
+  - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
+  - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
+  - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
+  - status shown on every record, and a filter on status;
+  - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
+  - download buttons: whole database, current record;
+  - the contribution buttons that open prefilled forms keep working;
+  - the database version and the dashboard version are displayed;
+  - IAEA logo and name (**HUMAN**: the IAEA supplies the logo file and its rules of use).
+  Done when: the new site passes a page-by-page comparison with the current explorer on a fixed set of records, and CI builds and deploys it.
+
+- [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
+  Touch points: `Curation.status` in `records/models.py` (a `Literal` of three values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
+
+- [ ] **2.4 Pipeline to add a material.**
+  Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
+  Done when: a material goes from the form to the dashboard dropdown without a hand-written file.
+
+- [ ] **2.5 Python interface.**
+  - A filter on record status (name of the argument to agree with Rémi).
+  - Installing straight from the repository works: today the compiled JSON is only generated at release.
+  - **DECISION**: when the legacy `property_database` and `htm.legacy_database()` are removed; the equivalence test goes with them.
+  - Update the user guide and its examples for the record-based database.
+
+- [ ] **2.6 Citation and credits.**
+  Add `CITATION.cff`. Generate, for each database version, the list of contributors and curators from `curation.contributed_by` and `curation.verifications`. Generate release notes listing new and changed records between two database versions (`htm report --base --head` already compares two builds). Provide the "How to cite" text to the dashboard. **HUMAN**: the DOI itself is requested from the IAEA.
+
+## Phase 3: integrate (proposed April to May 2027)
+
+- [ ] **3.1 Merge the pmiDB records.** **DECISION** on aliases and on what happens to pmiDB.
+  pmiDB (`https://db-amdis.org/pwidb/pmi/`) lists 365 datasets: diffusivity, solubility, recombination and permeation, for H, D and T. In November 2026 each dataset had a JSON address under `/pwidb/pmi/api/`; confirm before relying on it.
+  Steps: keep a dated snapshot of the pmiDB export outside `data/records`; write the mapping (process to property, species to isotope, fitted parameters to `reported`, comment to note, references to sources); express "scaled for isotope mass" as a transformation linked to the measured record; report duplicates (same source, property, isotope, material) and every disagreement for a human to check against the paper; align material names, adding materials through 2.4; trace compilations back to the original papers where possible.
+  Rules: everything is imported as draft; no existing record is overwritten without Rémi's go-ahead.
+
+- [ ] **3.2 Write the reference procedure**: new or changed record, automatic checks, curation, recommendation, release, citation, dissemination. It becomes part of the guides in 4.1.
+
+- [ ] **3.3 First database release with a DOI.** **HUMAN** for the DOI. Prepare the checklist and do a dry run.
+
+## Phase 4: hand over (proposed June 2027)
+
+- [ ] **4.1 Documentation pages.** **DECISION** on where they are published.
+  User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, dispute, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
+
+- [ ] **4.2 Training material** for the IAEA maintainer and curators: a worked contribution, a verification, a release.
+
+- [ ] **4.3 Handover checklist**: a named IAEA maintainer; curators with write access; the IAEA holds the GitHub organisation, the PyPI project, the bot and the website address; the IAEA runs one release without help.
+
+## Phase 5: stretch goal, only if time allows
+
+- [ ] **5.1 Literature watch.** **DECISION** on journals and keywords.
+  A scheduled workflow reads the abstracts newly published in a few selected journals, keeps those matching keywords such as permeation, diffusivity or measurement, drops the papers whose DOI is already in `data/sources` or already has an issue, and opens one labelled issue per remaining paper (title, DOI, abstract, matched keywords) for a human reviewer.
+  Keep the journal list and the keywords in one configuration file. Check where abstracts can be read from: not every publisher gives them to open indexes such as Crossref or OpenAlex. Add a dry-run mode that prints the issues it would open.
+
+## Definition of done for any task
+
+- The checks listed under "Ground rules" pass.
+- The documentation touched by the change is updated in the same pull request.
+- No published value changed, or every change is listed and approved.
+- The task's box is ticked in this file, and any new open question is added to "Open decisions".
+
+## Starting a session
+
+> Read `docs/roadmap/implementation-plan.md` and `CLAUDE.md`. Do the first unticked task that is not blocked by an open decision, up to an open pull request. Do not merge, and do not delete any branch.
