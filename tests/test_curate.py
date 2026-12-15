@@ -2,6 +2,7 @@
 
 import datetime
 import shutil
+from pathlib import Path
 
 import pytest
 import yaml
@@ -14,15 +15,15 @@ from h_transport_materials.records.models import Curation
 TODAY = datetime.date(2026, 11, 10)
 W = "htm:W-D-H-frauenfelder1969"
 AG = "htm:Ag-S-H-mclellan1973"
-RECORDS = ("W-D-H-frauenfelder1969", "Ag-S-H-mclellan1973", "Ni-D-H-louthan1975")
+# Copies of three records as they were on 15 December 2026, so that these tests
+# do not break when a contribution changes the real ones (it did: filling the
+# location of the tungsten record made nine tests fail).
+FROZEN = Path(__file__).parent / "curate_records"
 
 
 def _copy(target):
     shutil.copytree(build.DATA_DIR, target, ignore=shutil.ignore_patterns("records"))
-    (target / "records").mkdir()
-    for stem in RECORDS:
-        for f in (build.DATA_DIR / "records").glob(stem + ".*"):
-            shutil.copy(f, target / "records")
+    shutil.copytree(FROZEN, target / "records")
     return target
 
 
