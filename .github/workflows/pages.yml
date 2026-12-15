@@ -1,15 +1,15 @@
 # Builds the static HTM site from the YAML records and deploys it to GitHub Pages.
 #
-# Prototype: deploys from feat/records-database. One-time repository settings:
+# Deploys from main. One-time repository settings:
 #   Settings > Pages > Source: GitHub Actions
-#   Settings > Environments > github-pages > Deployment branches: add feat/records-database
+#   Settings > Environments > github-pages > Deployment branches: main
 # The built site is also kept as the run's "github-pages" artifact, to check locally.
 
 name: Pages
 
 on:
   push:
-    branches: [feat/records-database]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
