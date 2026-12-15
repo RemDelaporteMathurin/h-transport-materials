@@ -86,7 +86,7 @@ Do not settle these in code. Each blocks the tasks listed.
 | Website address: `iaea-nds.github.io/h-transport-materials` since the transfer; whether the IAEA wants an address of its own | IAEA | 2.2 |
 | pmiDB after the merge; whether pmiDB identifiers are kept as aliases; whether psiDB is in scope | IAEA | 3.1 |
 | Licence and copyright notice after the transfer (today MIT with a personal copyright; record pages declare CC BY 4.0 for the data) | IAEA | 1.9, 4.1 |
-| When the legacy `property_database` leaves the package | Rémi | 2.5 |
+| In which release the legacy `property_database` leaves the package (it is deprecated first, see 2.5) | Rémi | 2.5 |
 | Journals and keywords for the literature watch | IAEA and Rémi | 5.1 |
 | Owner of the bot's GitHub App and of the PyPI project | IAEA and Rémi | 1.9, 4.3 |
 | Who is the named IAEA maintainer, and who are the curators | IAEA | 1.9, 4.2, 4.3 |
@@ -211,7 +211,8 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 - [ ] **2.5 Python interface.** Low priority (Rémi, 15 December 2026), except its last point: the user guide must be updated, and should not wait for the rest. The filter on record status matters most in the dashboard (it is a requirement of 2.2).
   - A filter on record status (name of the argument to agree with Rémi).
   - Installing straight from the repository works: today the compiled JSON is only generated at release.
-  - **DECISION**: when the legacy `property_database` and `htm.legacy_database()` are removed; the equivalence test goes with them.
+  - Deprecate the legacy database (asked by Rémi on 15 December 2026). Today nothing announces that it will go. In the next package release: `htm.legacy_database()` and `HTM_LEGACY_DATABASE=1` emit a `DeprecationWarning` that names the release in which they are removed; the release notes, the README and the user guide say the same; the library's own use of it (the migration tool and the equivalence test) does not trigger the warning.
+  - **DECISION**: in which release the legacy `property_database` and `htm.legacy_database()` are removed; the equivalence test and `data/migration/legacy.yaml` go with them, and the removal is listed as an interface change in the release notes.
   - Update the user guide and its examples for the record-based database.
 
 - [ ] **2.6 Citation and credits.**

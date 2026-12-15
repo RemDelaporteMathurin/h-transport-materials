@@ -373,7 +373,7 @@ The Python package reads the same compiled database as the dashboard. On the ove
 
 Steps:
 
-- [ ] Decide when the legacy database is removed from the package
+- [ ] Deprecate the legacy database (a warning that names the release of its removal), then decide when it is removed from the package
 - [ ] Add a filter on record status, recommended by the IAEA included
 - [ ] Make the package installable straight from the repository; today the compiled database is only generated at release
 - [ ] Publish releases on PyPI from the IAEA repository
