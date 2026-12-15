@@ -11,7 +11,7 @@ HTM has three components, all in this repository:
 
 | Component | What it is | Where |
 | --- | --- | --- |
-| The database | One file per record, compiled into a single JSON file with a published schema | [`data/`](https://github.com/RemDelaporteMathurin/h-transport-materials/tree/main/data), [`htm-data.json`](https://remdelaportemathurin.github.io/h-transport-materials/htm-data.json) |
+| The database | One file per record, compiled into a single JSON file with a published schema | [`data/`](https://github.com/RemDelaporteMathurin/h-transport-materials/tree/main/data), [`htm-data.json`](https://remdelaportemathurin.github.io/h-transport-materials/data/latest/htm-data.json) |
 | The interactive dashboard | A website to explore, plot, filter and download the records | [remdelaportemathurin.github.io/h-transport-materials](https://remdelaportemathurin.github.io/h-transport-materials/) |
 | The Python interface | The `h_transport_materials` package, to query, convert and plot the properties in scripts | [PyPI](https://pypi.org/project/h-transport-materials/) |
 
@@ -21,15 +21,19 @@ The dashboard and the Python interface read the same compiled JSON file, so they
 
 The records are YAML files in [`data/records`](https://github.com/RemDelaporteMathurin/h-transport-materials/tree/main/data/records), one per source, property, isotope and material. Materials and sources have their own folders. A record has a permanent identifier such as `htm:W-D-H-frauenfelder1969`.
 
-- The whole database as one JSON file, as it is on `main`: [htm-data.json](https://remdelaportemathurin.github.io/h-transport-materials/htm-data.json)
-- The JSON Schemas of records, materials and sources are published with it, under [`schema/`](https://remdelaportemathurin.github.io/h-transport-materials/schema/record.schema.json)
-- The database is released in versions named by date, such as `2026.1`. Each one is a [release](https://github.com/RemDelaporteMathurin/h-transport-materials/releases) tagged `data-<version>`, with the compiled JSON attached: [htm-data-2026.1.json](https://github.com/RemDelaporteMathurin/h-transport-materials/releases/download/data-2026.1/htm-data-2026.1.json)
+- The database is released in versions named by date, such as `2026.1`. The website shows the latest one.
+- The whole database as one JSON file: [latest release](https://remdelaportemathurin.github.io/h-transport-materials/data/latest/htm-data.json), or a given release, for example [2026.1](https://remdelaportemathurin.github.io/h-transport-materials/data/2026.1/htm-data.json). The [list of releases](https://remdelaportemathurin.github.io/h-transport-materials/data/versions.json) is a JSON file too.
+- One record as JSON, with its source and material: `records/<id>/record.json`, for example [W-D-H-frauenfelder1969](https://remdelaportemathurin.github.io/h-transport-materials/records/W-D-H-frauenfelder1969/record.json). Each record page has a download link.
+- The records as they are on `main`, not released yet: [development build](https://remdelaportemathurin.github.io/h-transport-materials/data/dev/htm-data.json).
+- JSON Schemas: [whole database](https://remdelaportemathurin.github.io/h-transport-materials/schema/database.schema.json), [one record file](https://remdelaportemathurin.github.io/h-transport-materials/schema/record-file.schema.json), and the [record files of `data/`](https://remdelaportemathurin.github.io/h-transport-materials/schema/record.schema.json).
+
+All the addresses are listed in the [documentation](https://h-transport-materials.readthedocs.io/en/latest/user/data_access.html).
 
 The design of the record format is described in [docs/rfc/0001-data-records.md](https://github.com/RemDelaporteMathurin/h-transport-materials/blob/main/docs/rfc/0001-data-records.md).
 
 # The interactive dashboard
 
-The [dashboard](https://remdelaportemathurin.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source and status. It is rebuilt from `main` after each merge.
+The [dashboard](https://remdelaportemathurin.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source and status. It shows the latest database release, and is rebuilt after each merge and each release.
 
 # The Python interface
 
