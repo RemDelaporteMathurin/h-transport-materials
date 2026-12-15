@@ -1,3 +1,4 @@
+import os
 from importlib.metadata import version
 
 # Configuration file for the Sphinx documentation builder.
@@ -57,3 +58,15 @@ html_theme_options = {
 }
 
 html_title = "H-transport-materials"
+
+# The pages are published with the dashboard, by .github/workflows/pages.yml,
+# under docs/ of the website. This address changes when the website moves to
+# the IAEA (it is also in index.rst and user/data_access.rst).
+site_url = "https://remdelaportemathurin.github.io/h-transport-materials/"
+html_baseurl = site_url + "docs/"
+
+# The documentation used to be on Read the Docs. A build made there sends
+# every page to its new address (_templates/layout.html).
+html_context = {
+    "moved_to": html_baseurl if os.environ.get("READTHEDOCS") == "True" else None,
+}

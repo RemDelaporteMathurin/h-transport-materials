@@ -154,6 +154,7 @@ footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line)
 :root[data-theme="dark"] .cta { color: #0f141b; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cta { color: #0f141b; } }
 .cta:hover { filter: brightness(1.08); }
+.doclink { font-size: 13px; color: var(--accent); }
 .sheet .actions a.primary { font-weight: 600; }
 .proto { background: var(--warn-soft); color: var(--fg); border-radius: var(--r); padding: var(--s2) var(--s3); font-size: 13px; }
 .proto b { color: var(--warn); }
@@ -169,6 +170,7 @@ footer a { color: var(--accent); }
       <p>Hydrogen isotope diffusivity, solubility, permeability and surface coefficients from the published literature, each traced to its source.</p>
     </div>
     <div class="head-right">
+      <a class="doclink" href="docs/">Documentation</a>
       <a class="cta" id="contribute" href="#" target="_blank" rel="noopener" title="Opens a GitHub issue form; a bot turns it into a pull request">+ Contribute a record</a>
       <div class="build" id="build"></div>
     </div>

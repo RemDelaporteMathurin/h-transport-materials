@@ -56,6 +56,7 @@ data/
   migration/legacy.yaml         record id -> index in htm.legacy_database()
   migration/todo.md             properties still to transcribe (empty when done)
 pages/build.py                  builds the static site (explorer, record pages, JSON, schemas)
+docs/                           documentation pages (Sphinx), published under docs/ of the site
 docs/rfc/0001-data-records.md   design, findings and open points
 docs/roadmap/                   roadmap and implementation plan of the move to the IAEA
 example_records.ipynb           tour of the records
@@ -116,6 +117,13 @@ appear on the website at the next database release; until then the explorer
 tags the records that differ on `main` and can switch to it (`?db=main`,
 loading `data/dev/explorer.json`). The addresses are documented in
 `docs/user/data_access.rst`.
+
+The documentation pages are on the same website, under `docs/`: a job of
+`pages.yml` builds `docs/` with Sphinx (Python 3.11, the pinned
+`docs/requirements.txt`) at each merge into `main`. `doctest.yml` builds and
+tests them on pull requests. A build made on Read the Docs redirects each
+page to its new address (`moved_to` in `docs/conf.py`): keep
+`.readthedocs.yaml` while old links matter.
 
 The compiled JSON must be strict JSON: no NaN (the build drops the nan,nan
 padding rows of point files, and writing fails on NaN).
