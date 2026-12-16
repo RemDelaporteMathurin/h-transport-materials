@@ -39,6 +39,8 @@ h_transport_materials/          the library
   records/                      the record format
     models.py                   pydantic schema (Record, Material, Source, ...)
     transforms.py               named transformations (registry)
+    units.py                    unit parsing, normalised unit of each property
+    schema.py                   JSON Schemas of the files in data/ and of the compiled JSON
     build.py                    YAML -> validated -> normalised JSON
     compat.py                   built records -> existing property objects
     loader.py                   reads the compiled JSON (no pydantic needed)
@@ -67,6 +69,39 @@ Record ids: `htm:<MAT>-<D|S|P|Kr|Kd>-<H|D|T>-<author><year>[-b]`, e.g.
 `htm:W-D-H-frauenfelder1969`. The file name is the id without `htm:`. Ids are
 permanent.
 
+## How the pieces fit together
+
+```
+data/*.yaml, *.csv -> models.py (validate) -> build.py + transforms.py -> compiled JSON
+compiled JSON -> loader.py -> compat.py -> htm.database -> htm.diffusivities, ...
+compiled JSON -> pages/build.py -> explorer and record pages
+```
+
+- `build_record` parses the reported values into pint quantities, applies the
+  record's `transformations` in order, then converts to the unit of
+  `NORMALIZED_UNITS`. The built record is the YAML content plus `normalized`,
+  `htm_assumptions` and `transformation_log`. Points are always fitted, and
+  `normalized.selected` says which law is used. Derived records are built
+  last, from the normalised values of their inputs.
+- `import h_transport_materials` builds `htm.database`. In a source checkout
+  the loader compiles `data/` into `h_transport_materials/_data/htm-data.json`
+  (ignored by git) and compiles it again when a file of `data/` is newer. So
+  an invalid record makes the import itself fail, and with it every `htm`
+  command. `HTM_LEGACY_DATABASE=1` skips the records.
+- Only the modification times of the files in `data/` are compared: after
+  deleting or renaming a record, or changing `build.py`, `transforms.py` or
+  `models.py`, delete `h_transport_materials/_data/htm-data.json` to have it
+  compiled again.
+- A new transformation goes in `REGISTRY` (`transforms.py`) and in
+  `TransformationOp` (`models.py`); a test checks that they match.
+- The loader must work without pydantic and pyyaml, which wheels do not
+  require: do not import `build.py` or `models.py` at the top of `loader.py`
+  or `compat.py`.
+- `compat.py` matches each source to `references.bib` by DOI, then by title and
+  year, so that `author` and `year` filters give the same results as with the
+  legacy database. Sources added since do not need an entry there.
+- `property.record` holds the full built record and `property.record_id` its id.
+
 ## Commands
 
 ```bash
@@ -89,11 +124,19 @@ htm watch run --since 2026-11-01 --until 2026-11-30   # papers of a period that 
 htm watch check --missed                 # how many papers HTM cites the watch rule would catch (no network)
 
 flake8 h_transport_materials/records --max-line-length=127
+
+python pages/build.py --out _site        # the website, showing data/ (no --releases: development build)
+
+# the documentation, in a Python 3.11 environment with docs/requirements.txt and ".[build]"
+sphinx-build -b html docs build/html
+sphinx-build -b doctest docs build/doctest   # runs the code blocks of the docs
 ```
 
 CI tests Python 3.11 with pint 0.24.4 and Python 3.14 with the latest pint,
 and builds a wheel to check it ships the compiled JSON and reads it without
-pydantic or pyyaml.
+pydantic or pyyaml. It also fails on syntax errors and undefined names anywhere
+in the repository (`flake8 . --select=E9,F63,F7,F82`; style warnings do not
+fail it) and on unused variables in `property_database/` (vulture).
 
 ## Versions and releases
 
@@ -175,7 +218,9 @@ is `dev`.
   the case and spacing (`match_option`), and a wrong one is answered with the
   options.
 - `.github/workflows/record-report.yml` comments on every PR touching `data/`;
-  plots go to the orphan branch `bot-assets`.
+  plots go to the orphan branch `bot-assets`. A PR from a fork only gets a
+  read-only token: `record-report-publish.yml` (must be on `main`) posts its
+  report, treating the uploaded files as untrusted.
 - Contributed records are not in `data/migration/legacy.yaml`; the
   equivalence test skips them. Changing a migrated record's values still
   needs an `EXPECTED_DIFFERENCES` entry.
