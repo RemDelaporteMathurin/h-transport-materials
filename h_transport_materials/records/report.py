@@ -333,7 +333,7 @@ VERIFY_HELP = (
     "What I checked (table, figure, equation) and how each flag was resolved.",
     "```",
     "",
-    "Or one record: `/verify htm:<id>`. To dispute one: `/dispute htm:<id> <reason>`."
+    "Or one record: `/verify htm:<id>`."
     " Who can: people with write access who did not contribute the record or change it in this pull request"
     " (the maintainers listed in `.github/curation.yaml` may verify their own).",
 )

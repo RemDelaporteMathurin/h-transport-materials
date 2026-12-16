@@ -22,7 +22,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 #          only rejects files that were already wrong)
 # Before 1.0.0 a breaking change bumps the minor number instead.
 # Adding or correcting records never changes it: that is the database version.
-SCHEMA_VERSION = "0.2.0"  # 0.2.0: a record must have a curation block
+# 0.2.0: a record must have a curation block
+# 0.3.0: no disputed status: a problem is an open flag of the record
+SCHEMA_VERSION = "0.3.0"
 
 PropertyName = Literal[
     "diffusivity",
@@ -302,7 +304,7 @@ class Verification(_Strict):
 
 
 class Curation(_Strict):
-    status: Literal["draft", "verified", "disputed"] = "draft"
+    status: Literal["draft", "verified"] = "draft"
     contributed_by: list[str] = []
     verifications: list[Verification] = Field(
         [], description="oldest first; `htm curate verify` or `/verify` on a pull request adds one"

@@ -494,6 +494,19 @@ def test_flag_only(data, built):
     assert rec["reported"] == yaml.safe_load(original)["reported"]
 
 
+def test_a_flag_makes_a_verified_record_a_draft_again(data):
+    path = data / "records" / "W-D-H-frauenfelder1969.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    checked = {"by": "github:jane", "date": "2026-12-16", "note": "ok"}
+    content["curation"] = {"status": "verified", "verifications": [checked]}
+    path.write_text(yaml.safe_dump(content, sort_keys=False), encoding="utf-8")
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Only flag it for a verifier", "reason": "Is it 1100 K?"}
+    curation = _record(contribute.change_record(fields, data, issue=11))["curation"]
+    assert curation["status"] == "draft"
+    assert curation["flags"] == ["issue #11: Is it 1100 K?"]
+    assert len(curation["verifications"]) == 1
+
+
 def test_change_unknown_record(data):
     with pytest.raises(ContributionError, match="Did you mean `htm:W-D-H-frauenfelder1969`"):
         contribute.change_record({"record": "htm:W-D-H-frauenfelder1996", "kind": "Change the values", "reason": "x"}, data)

@@ -22,7 +22,7 @@ To deliver:
 
 - Download of the whole database as a single JSON file, and of any single record as JSON.
 - Queries from a URL: fixed download addresses, plus links that open the website already filtered. No server-side API is planned.
-- A fourth record status, recommended by the IAEA, on top of draft, verified and disputed.
+- A third record status, recommended by the IAEA, on top of draft and verified.
 - The IAEA logo and statistics cards on the website.
 - A documented workflow: new or changed record, curation, version release, citation and dissemination.
 - A name for the database.
@@ -42,7 +42,7 @@ The overhauled HTM works as a prototype but is not on `main` yet: it lives on th
 | Website | Static explorer on GitHub Pages, built from the overhaul branch, with one page per record |
 | Downloads | The whole database as `htm-data.json`, with JSON Schemas; no per-record JSON file |
 | Contribution | Web forms prefilled from the website; a bot turns each form into a pull request and posts a report with plots and checks |
-| Curation | `/verify` and `/dispute` comments on a pull request, by someone with write access who did not contribute the record |
+| Curation | `/verify` comments on a pull request, by someone with write access who did not contribute the record |
 | Release | Publishing a GitHub release uploads the package to PyPI and attaches the compiled database |
 | Citation | Today, one Zenodo DOI for the software: 10.5281/zenodo.7888448. To be replaced by DOIs from the IAEA DOI service (WP5) |
 | Licence | MIT for the package; record pages declare CC BY 4.0 for the data |
@@ -60,7 +60,7 @@ The project delivers six things: the migrated repository, the three components, 
 | # | Deliverable | Contains | Done when | Work packages |
 | --- | --- | --- | --- | --- |
 | D1 | GitHub repository under IAEA-NDS | Code, records, history, issues, pull requests and automated workflows, with the overhaul merged into `main` | IAEA-NDS owns the repository; bots, website build and releases run from it | WP1 |
-| D2 | The database | Records in the new format; four statuses; pmiDB records merged; versions with a DOI; JSON for the whole database and per record | A released version has a DOI and downloads whole or record by record | WP2 to WP6 |
+| D2 | The database | Records in the new format; three statuses; pmiDB records merged; versions with a DOI; JSON for the whole database and per record | A released version has a DOI and downloads whole or record by record | WP2 to WP6 |
 | D3 | The interactive dashboard | Website at an IAEA address with the IAEA logo, statistics cards, shareable filter links, download buttons and one dropdown per material family, rebuilt as a multi-page site | Live at the IAEA address and rebuilt automatically after each merge | WP2, WP7 |
 | D4 | The Python interface | Package that reads the same database, released from the IAEA repository | A release is on PyPI from IAEA-NDS | WP9 |
 | D5 | Documentation pages | User guide, contributing guide, curator guide, maintainer guide, `AGENTS.md`, README with citation | Pages published and linked from the dashboard and the README | WP8 |
@@ -89,7 +89,7 @@ Five kinds of user appear:
 | DB-5 | As a developer, I want a published schema of the JSON, so that my code can validate and read it. | In place |
 | DB-6 | As a contributor, I want to propose a new record or a correction through a web form, so that I need no software and no knowledge of git. | In place |
 | DB-7 | As a contributor, I want an automatic report that plots my record against existing data, so that mistakes show before review. | In place |
-| DB-8 | As a curator, I want to verify or dispute a record with one comment, so that who checked what, and when, is stored with the record. | In place |
+| DB-8 | As a curator, I want to verify a record with one comment, so that who checked what, and when, is stored with the record. | In place |
 | DB-9 | As the IAEA, I want to mark records as recommended, so that users know which values the IAEA endorses. | To build |
 | DB-10 | As a data user, I want to cite an exact version of the database with a DOI, so that my work is reproducible. | To build |
 | DB-11 | As a contributor or curator, I want my name in the credits of each release, so that my work is recognised. | Partly |
@@ -138,7 +138,7 @@ Five kinds of user appear:
 | DOC-1 | As the IAEA, I want the repository under IAEA-NDS with its history, issues and pull requests intact, so that the IAEA owns the project and nothing is lost. | In place |
 | DOC-2 | As a new user, I want a user guide that covers the database, the dashboard and the Python interface, so that I can start without asking anyone. The guide now has pages on the record database, the explorer, the download addresses and the Python package. | In place |
 | DOC-3 | As a contributor, I want a contributing guide that explains the web form, what a record contains and how review works, so that my first contribution is accepted. The guide now starts from the web forms and explains what a record contains and how it is checked. | In place |
-| DOC-4 | As a curator, I want a curator guide on how to check a record, then verify, dispute or recommend it, so that curators decide the same way. | To build |
+| DOC-4 | As a curator, I want a curator guide on how to check a record, then verify or recommend it, so that curators decide the same way. | To build |
 | DOC-5 | As the IAEA maintainer, I want a maintainer guide covering releases, DOIs, the website build, the bot and its secrets, so that the project does not depend on one person. | To build |
 | DOC-6 | As a developer working with an AI coding agent, I want an `AGENTS.md` that gives the layout, the commands and the rules of the project, so that the agent's changes follow them. A first version exists as `CLAUDE.md` on the overhaul branch. | Partly |
 | DOC-7 | As a visitor, I want a README that presents the three components, links to the dashboard and says how to cite, so that I find my way in one page. The current README points to a former dashboard and a former form. | Partly |
@@ -214,13 +214,12 @@ Decided by Rémi on 15 December 2026: Svelte. The IAEA leaves the choice to the 
 
 ## WP3. Record lifecycle
 
-A record has one of four statuses. Three exist today; recommended by the IAEA is new.
+A record has one of three statuses. Two exist today; recommended by the IAEA is new.
 
 | Status | Meaning | Set by | In HTM today |
 | --- | --- | --- | --- |
 | draft | Entered, not yet checked against the source | The bot, when a record is contributed | Yes |
 | verified | Checked against the source by someone other than the contributor | A curator with write access, with `/verify` and a note on what was checked | Yes |
-| disputed | A problem has been raised and is not resolved | A curator, with `/dispute` and a reason | Yes |
 | recommended by the IAEA | Endorsed by the IAEA as a value to use | The IAEA | No |
 
 A verified record whose values change goes back to draft until it is verified again.
@@ -233,13 +232,7 @@ To define for the new status:
 - [ ] What happens to the status when the record changes (proposed: it is withdrawn, as for verified)
 - [ ] How it shows on the website, in the JSON files and in the statistics cards
 
-Proposed by Rémi on 15 December 2026: drop the disputed status. A problem raised on a record would be expressed in one way only, as an open question on the record, and the statuses would be draft, verified and recommended.
-
-- [ ] Decide whether to drop the disputed status
-- [ ] How a record with a known problem stays visible without it: today 454 of the 482 records carry the same general question from the migration ("check the values, method and location"), so an open question alone does not single a record out. Proposed: mark the questions raised by a person about a specific problem as concerns, and have the website tag the records that have one
-- [ ] What replaces `/dispute` (proposed: a command that adds a concern and leaves the status unchanged)
-- [ ] The one disputed record, `htm:LiPb-D-H-fauvet1988`, becomes a draft with its question kept; its values do not change
-- [ ] Removing a status changes the record format: the format version goes up and the release notes say so
+The disputed status was dropped on 16 December 2026 (decided by Rémi). A problem raised on a record is an open question on the record. The change form adds one with *Only flag it for a verifier*, and a verified record then goes back to draft.
 
 ## WP4. Workflow: from a new record to a citable release
 
@@ -358,7 +351,7 @@ Documentation pages:
 
 - [ ] User guide: the database, the dashboard and the Python interface
 - [ ] Contributing guide: the web form, what a record contains, how review works
-- [ ] Curator guide: how to check a record, then verify, dispute or recommend it
+- [ ] Curator guide: how to check a record, then verify or recommend it
 - [ ] Maintainer guide: release, DOI, website build, the bot and its secrets
 - [ ] `AGENTS.md`: layout, commands and rules of the project for AI coding agents, starting from the `CLAUDE.md` of the overhaul branch
 - [ ] README: the three components, links to the dashboard and the guides, how to cite

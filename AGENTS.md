@@ -48,7 +48,7 @@ h_transport_materials/          the library
     migrate.py                  one-off property_database -> YAML tool
     contribute.py               issue forms -> record files (the contribution bot)
     report.py                   record report (plots, checks) commented on PRs
-    curate.py                   /verify and /dispute (the curation bot), htm curate
+    curate.py                   /verify (the curation bot), htm curate
     watch.py                    the literature watch (monthly digest of papers to look at)
     cli.py                      the `htm` command
 data/
@@ -125,7 +125,7 @@ htm migrate                              # rerun the migration (idempotent)
 htm contribute form                      # regenerate .github/ISSUE_TEMPLATE/{new,change}-record.yml
 htm contribute from-issue issue.json --dry-run   # what the bot does with an issue (REST API JSON)
 htm report --base a.json --head b.json --plots plots/   # the record report posted on PRs
-htm curate verify <id> --by <who> --note "..."   # verify a record (also: dispute, check, from-comment)
+htm curate verify <id> --by <who> --note "..."   # verify a record (also: check, from-comment)
 htm watch run --since 2026-11-01 --until 2026-11-30   # papers of a period that may hold a record (reads Crossref)
 htm watch check --missed                 # how many papers HTM cites the watch rule would catch (no network)
 
@@ -266,7 +266,9 @@ is `dev`.
   the record comments `/verify <id>` (or `/verify all`), then a note on what
   was checked. Open flags must be resolved: the note is required when there
   are any, and they move into the new `curation.verifications` entry.
-  `/dispute <id> <reason>` sets `disputed` and adds a flag.
+  There is no disputed status (dropped on 16 December 2026): a problem is an
+  open flag, which the change form adds with *Only flag it for a verifier*; a
+  verified record then goes back to draft.
   The maintainers listed under `verify_own` in `.github/curation.yaml` may
   verify their own contributions (decided on 16 December 2026): the note is
   then always required and a sentence saying so is added to it. The bot reads

@@ -143,9 +143,8 @@ The status of a record indicates how far it has been checked:
     Someone other than the contributor compared it with the paper. The
     verification is recorded with who did it, when, and what was checked.
 
-``disputed``
-    Someone found a problem that is not settled, described in the flags of the
-    record.
+A problem that is not settled is an open question of the record, in its
+``flags``. Adding one to a verified record makes it a draft again.
 
 .. testcode::
 
@@ -171,9 +170,6 @@ accepts any iterable of properties:
 
     checked = htm.PropertiesGroup(
         prop for prop in tungsten if prop.record["curation"]["status"] == "verified"
-    )
-    not_disputed = htm.PropertiesGroup(
-        prop for prop in tungsten if prop.record["curation"]["status"] != "disputed"
     )
 
 Data points and fits

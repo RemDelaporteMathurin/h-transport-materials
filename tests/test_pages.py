@@ -88,7 +88,7 @@ def test_the_explorer_filters_on_status(dev_site):
     index = (dev_site / "index.html").read_text(encoding="utf-8")
     assert 'id="statuses"' in index and "renderStatuses()" in index
     records = json.loads(index.split('<script type="application/json" id="db">')[1].split("</script>")[0])
-    assert {r["status"] for r in records} <= {"draft", "verified", "disputed"}
+    assert {r["status"] for r in records} <= {"draft", "verified"}
 
 
 def test_the_site_shows_the_latest_release(site):
