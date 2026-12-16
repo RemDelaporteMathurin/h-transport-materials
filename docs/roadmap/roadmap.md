@@ -205,9 +205,9 @@ The dashboard moves from one HTML file to a proper site architecture that still 
 | React with Vite | The most widespread component framework | Largest pool of developers and libraries | More code and more concepts for a site of this size |
 | Astro | Static site generator; the interactive parts are Svelte or React components | Content pages stay simple; the documentation could live in the same site | One more tool to learn |
 
-Decided by Rémi on 15 December 2026, for the IAEA to confirm: Svelte. It was the proposal, unless the IAEA already maintains sites with another framework. What decides is who maintains the dashboard after the handover.
+Decided by Rémi on 15 December 2026: Svelte. The IAEA leaves the choice to the project; its team has worked with Angular in the past. Who maintains the dashboard after the handover is still to settle.
 
-- [ ] Ask the IAEA which front-end tools its web team already uses
+- [x] Ask the IAEA which front-end tools its web team already uses: Angular in the past, no requirement for this project
 - [x] Choose the framework at the start of phase 2: Svelte
 - [ ] Keep the Python build as the only source of the data shown, so the dashboard and the package never differ
 - [ ] Re-estimate the effort of WP2 once the framework is chosen: the rewrite is not counted in it

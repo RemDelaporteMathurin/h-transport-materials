@@ -59,6 +59,11 @@ data/
   migration/legacy.yaml         record id -> index in htm.legacy_database()
   migration/todo.md             properties still to transcribe (empty when done)
 pages/build.py                  builds the static site (explorer, record pages, JSON, schemas)
+dashboard/                      the next dashboard (SvelteKit, TypeScript), served under next/ of the site
+  src/routes/                   the pages
+  src/lib/                      data loading, pure functions (laws, formats, colours), components
+  src/lib/data/schema/          types generated from the JSON Schemas (npm run types)
+  tests/unit, tests/browser     Vitest and Playwright
 docs/                           documentation pages (Sphinx), published under docs/ of the site
 docs/rfc/0001-data-records.md   design, findings and open points
 docs/roadmap/                   roadmap and implementation plan of the move to the IAEA
@@ -75,6 +80,7 @@ permanent.
 data/*.yaml, *.csv -> models.py (validate) -> build.py + transforms.py -> compiled JSON
 compiled JSON -> loader.py -> compat.py -> htm.database -> htm.diffusivities, ...
 compiled JSON -> pages/build.py -> explorer and record pages
+              -> pages/build.py -> data/dashboard.json -> dashboard/ (reads it with htm-data.json)
 ```
 
 - `build_record` parses the reported values into pint quantities, applies the
@@ -127,6 +133,15 @@ flake8 h_transport_materials/records --max-line-length=127
 
 python pages/build.py --out _site        # the website, showing data/ (no --releases: development build)
 
+# the Svelte dashboard, from dashboard/ (Node 24 or later). The site of the line above must exist in _site/
+npm ci
+npm run dev                              # http://localhost:5173/next/ (the current explorer is at /)
+npm run check                            # types
+npm test                                 # unit tests; one file: npx vitest run tests/unit/pure.test.ts
+npm run build                            # builds it and copies it to _site/next/
+npm run test:browser                     # on the built site (once: npx playwright install chromium)
+npm run types                            # after a change of records/models.py
+
 # the documentation, in a Python 3.11 environment with docs/requirements.txt and ".[build]"
 sphinx-build -b html docs build/html
 sphinx-build -b doctest docs build/doctest   # runs the code blocks of the docs
@@ -137,6 +152,25 @@ and builds a wheel to check it ships the compiled JSON and reads it without
 pydantic or pyyaml. It also fails on syntax errors and undefined names anywhere
 in the repository (`flake8 . --select=E9,F63,F7,F82`; style warnings do not
 fail it) and on unused variables in `property_database/` (vulture).
+
+## The dashboard
+
+The dashboard is being rebuilt with Svelte (task 2.2 of the implementation
+plan). Until the new one replaces it, `pages/template.html` is the published
+explorer and `dashboard/` is a preview under `next/`.
+
+- Python is the only producer of data: the dashboard never computes a value
+  the build could give it. What it needs and the database does not hold (labels,
+  units, material groups, the difference with `main`) goes in
+  `dashboard_data` of `pages/build.py`.
+- Everything is served from the site itself: no font, script or data from
+  another address.
+- By default colour means the material and line style the isotope. A material
+  keeps its colour while others are added or removed; past eight materials they
+  are grey.
+- Links to files the dashboard does not build (`docs/`, JSON files) use
+  `siteFile()` and `rel="external"`.
+- The address must not be hard-coded: the same build works in any folder.
 
 ## Versions and releases
 
