@@ -29,8 +29,17 @@ note: "Pd-Ag 75/25 wt%. Steady-state dead-ended permeation of pure H2; permeabil
   \ C. Fig. 9b plots phi * 1e8 on a log axis against 1000/T;\n  The authors draw an Arrhenius fit (Eq.\
   \ 2) but do not print its parameters."
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #358: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-16
+    pr: 359
+    commit: 71b5c23640a5e66416c45c1469842e28d0c2e732
+    note: 'I checked against the paper and confirm the values are correct
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #358: check the values, units and location against the paper'
