@@ -38,12 +38,9 @@ reported:
       unit: K
     location: Table 2
   selected: author_fit
-  selection_note: >-
-    The Fig. 4b points sit up to 14% from the Table 2 law over 673-873 K. The points
-    agree with each other (S = P / D at each temperature within 10%), so the gap is between the
-    figure and the table of the paper; nothing says which is right. The law the paper prints is kept.
+  selection_note: The law the paper prints (Table 2) is kept; see the note on the gap with the points.
 note: >-
-  SIMP, deuterium, permeability, from the calibrated steady-state flux at about 100 kPa D2 (Eq. 3). Gas-driven permeation at 673 to 873 K in steps of 50 K, QMS calibrated with a D2 standard leak (10% uncertainty).
+  SIMP, deuterium, permeability, from the calibrated steady-state flux at about 100 kPa D2 (Eq. 3). Gas-driven permeation at 673 to 873 K in steps of 50 K, QMS calibrated with a D2 standard leak (10% uncertainty). There seems to be a discrepancy in the paper: the Fig. 4b points sit up to 14% from the Table 2 law over 673-873 K, at every temperature. The digitised points agree with each other (S = P / D within 10% at each temperature), so the gap is between the figure and the table; nothing in the paper says which is right.
 curation:
   status: draft
   contributed_by:
@@ -53,6 +50,3 @@ curation:
     Digitised from the embedded Fig. 4 raster (1900 x 521 px) with frame and log-grid calibration. Where
     another series hides a marker, its centre was read from the series' own line in the marker column
     (checked on the visible markers: within 2.5%).
-  - >-
-    Points and Table 2 law disagree by up to 14%: check Fig. 4b against Table 2
-    (author_fit is selected).
