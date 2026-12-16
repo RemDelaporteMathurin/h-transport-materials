@@ -1,5 +1,6 @@
 """Tests for the record format prototype (h_transport_materials.records)."""
 
+import json
 import shutil
 import typing
 
@@ -170,7 +171,9 @@ def test_json_schema_validates_yaml_records():
     record_schema = schema.json_schemas()["record"]
     validator = jsonschema.validators.validator_for(record_schema)(record_schema)
     for path in (build.DATA_DIR / "records").glob("*.yaml"):
-        validator.validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+        record = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # as JSON holds it: YAML reads the date of a verification as a date, JSON has strings
+        validator.validate(json.loads(json.dumps(record, default=str)))
 
     bad = yaml.safe_load(
         (build.DATA_DIR / "records" / "W-D-H-heinola2010.yaml").read_text(encoding="utf-8")
