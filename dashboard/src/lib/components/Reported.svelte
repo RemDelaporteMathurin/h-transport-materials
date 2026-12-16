@@ -4,7 +4,7 @@
   import { exact, unit } from '#lib/format.ts';
   import type { Axis, Quantity, Range } from '#lib/data/schema/record.d.ts';
 
-  let { entry }: { entry: Entry } = $props();
+  let { entry, link }: { entry: Entry; link: (id: string) => string } = $props();
   const reported = $derived(entry.record.reported);
   const discrepancy = $derived(
     entry.record.normalized.selected === 'constant' ? null : entry.record.normalized.fit_discrepancy
@@ -76,7 +76,7 @@
     <dt>Computed from</dt>
     <dd>
       {#each reported.factors as factor, k (factor.record)}
-        {#if k}<br />× {/if}<a href="#{factor.record}">{factor.record}</a>{#if (factor.power ?? 1) !== 1}<sup>{factor.power}</sup>{/if}
+        {#if k}<br />× {/if}<a href={link(factor.record)}>{factor.record}</a>{#if (factor.power ?? 1) !== 1}<sup>{factor.power}</sup>{/if}
       {/each}
     </dd>
     <dt>By</dt>

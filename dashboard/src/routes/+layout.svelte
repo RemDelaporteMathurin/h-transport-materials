@@ -1,6 +1,7 @@
 <script lang="ts">
   import '@fontsource-variable/source-sans-3';
   import '../app.css';
+  import { page } from '$app/state';
   import { asset, resolve } from '$app/paths';
   import { siteFile } from '#lib/links.ts';
   import ThemeButton from '#lib/components/ThemeButton.svelte';
@@ -20,7 +21,7 @@
 <header>
   <a class="name" href={resolve('/')}>H-Transport Materials</a>
   <nav aria-label="Site">
-    <a href={resolve('/')} aria-current="page">Explorer</a>
+    <a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Explorer</a>
     <a href={siteFile('docs/')} rel="external">Documentation</a>
   </nav>
   <div class="end">

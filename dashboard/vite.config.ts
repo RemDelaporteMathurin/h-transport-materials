@@ -49,7 +49,13 @@ export default defineConfig({
     sveltekit({
       compilerOptions: { runes: true },
       adapter: adapter(),
-      paths: { base: FOLDER ? `/${FOLDER}` : '' }
+      paths: { base: FOLDER ? `/${FOLDER}` : '' },
+      prerender: {
+        // /#htm:... names the record the explorer opens, not an element of the page
+        handleMissingId: ({ id, message }) => {
+          if (!id.startsWith('htm:')) throw new Error(message);
+        }
+      }
     })
   ],
   define: {

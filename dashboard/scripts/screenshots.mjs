@@ -30,5 +30,8 @@ for (const colour of ['author', 'year', 'isotope', 'status'])
   await shot(`colour-${colour}`, desktop, undefined, `?property=diffusivity&material=tungsten,iron&colour=${colour}&mean=yes`);
 await shot('year-dark', { ...desktop, colorScheme: 'dark' }, undefined, '?property=diffusivity&colour=year');
 await shot('panel', { viewport: { width: 1440, height: 1900 } }, undefined, '#htm:Fe-D-H-addach2005');
+await shot('record-page', { viewport: { width: 1440, height: 1300 } }, undefined, 'records/Fe-D-H-addach2005/');
+await shot('record-page-dark', { ...desktop, colorScheme: 'dark' }, undefined, 'records/W-D-H-frauenfelder1969/');
+await shot('record-page-phone', { viewport: { width: 375, height: 1400 } }, undefined, 'records/LiPb-D-H-fauvet1988/');
 await shot('phone', { viewport: { width: 375, height: 800 } });
 await browser.close();

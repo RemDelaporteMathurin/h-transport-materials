@@ -18,9 +18,11 @@
     showPoints: boolean;
     /** the record drawn in front of the others */
     focus: string | null;
-    onselect: (id: string) => void;
+    onselect?: (id: string) => void;
+    /** a table of the same records follows */
+    table?: boolean;
   }
-  let { entries, property, unit, colours, mean, inverse, showPoints, focus, onselect }: Props = $props();
+  let { entries, property, unit, colours, mean, inverse, showPoints, focus, onselect, table = true }: Props = $props();
 
   let element: HTMLDivElement;
   let Plotly = $state.raw<typeof import('plotly.js') | null>(null);
@@ -147,18 +149,18 @@
     if (first) {
       plot.on('plotly_click', (event) => {
         const id = event.points[0]?.customdata;
-        if (typeof id === 'string') onselect(id);
+        if (typeof id === 'string') onselect?.(id);
       });
     }
   });
 </script>
 
-{#if failed}<p class="quiet">The plot could not be loaded. The table below lists the same records.</p>{/if}
+{#if failed}<p class="quiet">The plot could not be loaded.{table ? ' The table below lists the same records.' : ''}</p>{/if}
 <div
   class="plot"
   bind:this={element}
   role="img"
-  aria-label="{property.label} against temperature. The table below lists the same records."
+  aria-label="{property.label} against temperature{table ? '. The table below lists the same records.' : ''}"
 ></div>
 
 <style>

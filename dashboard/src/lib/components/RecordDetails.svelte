@@ -8,8 +8,10 @@
     entry: Entry;
     /** loading the record in Python, when a release holds it */
     snippet: boolean;
+    /** address of another record */
+    link: (id: string) => string;
   }
-  let { entry, snippet }: Props = $props();
+  let { entry, snippet, link }: Props = $props();
   const record = $derived(entry.record);
   const curation = $derived(record.curation);
   const constant = $derived(record.normalized.selected === 'constant');
@@ -72,7 +74,7 @@
 
 <section>
   <h3>As published</h3>
-  <Reported {entry} />
+  <Reported {entry} {link} />
   {#if sample || (record.method && record.method !== 'unknown')}
     <dl class="more">
       {#if record.method && record.method !== 'unknown'}

@@ -230,3 +230,8 @@ dt {
 dd {
   margin: 0;
 }
+.difference {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--caution-wash);
+}

@@ -2,9 +2,11 @@
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
   import type { Difference } from '#lib/explorer.svelte.ts';
-  import { issueForm, type Prefill } from '#lib/contribute.ts';
+  import type { Prefill } from '#lib/contribute.ts';
   import { loadPrefill } from '#lib/data/load.ts';
-  import { siteFile } from '#lib/links.ts';
+  import { resolve } from '$app/paths';
+  import Citation from './Citation.svelte';
+  import ContributeLinks from './ContributeLinks.svelte';
   import RecordDetails from './RecordDetails.svelte';
 
   interface Props {
@@ -22,9 +24,6 @@
   }
   let { entry, property, difference, main, release, repository, ref, onswitch, onclose }: Props = $props();
   const record = $derived(entry.record);
-  const doi = $derived(record.source.doi ?? entry.source.doi);
-  const people = $derived((entry.source.authors?.length ? entry.source.authors : (entry.source.editors ?? [])).map((p) => p.family));
-  const authors = $derived(people.length > 4 ? `${people.slice(0, 3).join(', ')} and ${people.length - 3} others` : people.join(', '));
 
   // the buttons wait for what the forms start with
   let prefill = $state.raw<Prefill>({});
@@ -36,7 +35,6 @@
     );
     return () => (current = false);
   });
-  const forms = $derived(prefill[entry.id]);
 </script>
 
 <aside aria-label="Record">
@@ -48,15 +46,7 @@
     <button class="button" type="button" onclick={onclose}>Close</button>
   </div>
 
-  <p class="quiet">
-    {authors}. {entry.source.title}{entry.source.journal ? `. ${entry.source.journal}` : ''}.
-    {#if doi}<a href="https://doi.org/{doi}" rel="external">{doi}</a>{/if}
-    {#if record.source.location}({record.source.location}){/if}
-  </p>
-  <p>
-    <span class="tag {entry.status}">{entry.status}</span>
-    <code>{entry.id}</code>
-  </p>
+  <Citation {entry} />
 
   {#if difference}
     <p class="difference">
@@ -74,19 +64,12 @@
     </p>
   {/if}
 
-  <RecordDetails {entry} snippet={difference !== 'added'} />
+  <RecordDetails {entry} snippet={difference !== 'added'} link={(id) => `#${id}`} />
 
   <div class="actions">
-    {#if forms}
-      <a class="button" href={issueForm(repository, 'change-record.yml', `Change: ${entry.id}`, forms.change)} rel="external">
-        Propose a change
-      </a>
-      <a class="button" href={issueForm(repository, 'new-record.yml', 'New record: ', forms.new)} rel="external">
-        Add a record from this paper
-      </a>
-    {/if}
+    <ContributeLinks {entry} {repository} forms={prefill[entry.id]} />
     {#if difference !== 'added'}
-      <a class="button" href={siteFile(`records/${entry.file}/`)} rel="external">
+      <a class="button" href={resolve('/records/[id]', { id: entry.file })}>
         Record page{difference === 'changed' && main ? ` (release ${release})` : ''}
       </a>
     {/if}
@@ -111,11 +94,6 @@
     font-size: 21px;
     font-weight: 650;
     line-height: 1.2;
-  }
-  .difference {
-    padding: 8px 12px;
-    border-radius: 4px;
-    background: var(--caution-wash);
   }
   .actions {
     display: flex;
