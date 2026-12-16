@@ -7,6 +7,11 @@ a note saying how moves them into that entry, so the record keeps both the
 question and the answer. A verified record whose values change goes back to
 draft: ``htm curate check`` fails on a pull request until it is verified again.
 
+The maintainers listed under ``verify_own`` in ``.github/curation.yaml`` may
+verify a record they contributed themselves. The note is then required, and a
+sentence saying so is added to it, so the record shows that the check was not
+independent.
+
 On a pull request, someone with write access to the repository comments::
 
     /verify htm:W-D-H-frauenfelder1969
@@ -107,7 +112,21 @@ def _validate(record_id, text):
 # --- verify and dispute -----------------------------------------------------------
 
 
-def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None, excluded=()):
+OWN_NOTE = "Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml)."
+CONFIG = Path(".github") / "curation.yaml"
+
+
+def verify_own(path=CONFIG):
+    """The GitHub logins (lower case) that may verify records they contributed"""
+    path = Path(path)
+    if not path.exists():
+        return set()
+    with open(path, encoding="utf-8") as f:
+        config = yaml.safe_load(f) or {}
+    return {str(login).lower() for login in config.get("verify_own") or []}
+
+
+def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None, excluded=(), own=False):
     """Verifies a record given as YAML text
 
     Args:
@@ -117,6 +136,9 @@ def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None
         excluded (iterable of str): identities that may not verify this record
             (besides its contributors), e.g. the author of the pull request
             that changed it
+        own (bool): ``by`` may verify a record they contributed (a maintainer
+            listed in ``.github/curation.yaml``); the note is then required
+            and says so
 
     Returns:
         str: the new YAML text
@@ -125,14 +147,23 @@ def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None
     content = yaml.safe_load(text)
     curation = dict(content.get("curation") or {})
     contributors = set(curation.get("contributed_by") or [])
-    if by in contributors or by in set(excluded):
+    is_own = by in contributors or by in set(excluded)
+    if is_own and not own:
         raise CurationError(
             f"`{by}` contributed to `{record_id}` (or changed it in this pull request):"
-            " someone else has to verify it."
+            " someone else has to verify it. Only the maintainers listed under `verify_own` in"
+            " `.github/curation.yaml` may verify their own contributions."
         )
     if curation.get("status") == "verified" and any(v.get("by") == by for v in curation.get("verifications") or []):
         raise CurationError(f"`{record_id}` is already verified by `{by}`.")
     note = (note or "").strip() or None
+    if is_own:
+        if not note:
+            raise CurationError(
+                f"`{by}` contributed to `{record_id}`: verifying it yourself needs a note"
+                " (the lines after the command) saying what was checked against the paper."
+            )
+        note = f"{note}\n\n{OWN_NOTE}"
     flags = list(curation.get("flags") or [])
     if flags and not note:
         listed = "\n".join(f"  - {f}" for f in flags)
@@ -260,7 +291,7 @@ def parse_comment(body):
     return commands, note or None
 
 
-def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, today=None):
+def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, today=None, own=()):
     """Handles a ``/verify`` or ``/dispute`` comment on a pull request
 
     The workflow has already checked that the commenter has write access.
@@ -272,6 +303,8 @@ def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, tod
         base_dir (Path): ``data/`` at the merge base
         issue (dict, optional): the issue a contribution bot PR was opened
             from; its author cannot verify the records it adds or changes
+        own (iterable of str): the logins that may verify records they
+            contributed (see :func:`verify_own`), from the base branch
 
     Returns:
         dict: ``ok``, ``files`` (path relative to the repository -> text),
@@ -314,9 +347,13 @@ def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, tod
                     texts[path] = verify_text(
                         texts[path], record_id, by, note=note, pr=number, commit=commit, today=today,
                         excluded=excluded if record_id in changed else (),
+                        own=(login or "").lower() in {o.lower() for o in own},
                     )
+                    entry = yaml.safe_load(texts[path])["curation"]["verifications"][-1]
                     done.append(
-                        f"verified `{record_id}`" + (f" ({n_flags} flag{'s' * (n_flags > 1)} resolved)" if n_flags else "")
+                        f"verified `{record_id}`"
+                        + (f" ({n_flags} flag{'s' * (n_flags > 1)} resolved)" if n_flags else "")
+                        + (", your own contribution" if OWN_NOTE in (entry.get("note") or "") else "")
                     )
             else:
                 record_id, _, reason = args.partition(" ")
@@ -368,6 +405,7 @@ def main(argv=None):
     v.add_argument("--note", help="what was checked; required when the record has open flags")
     v.add_argument("--pr", type=int)
     v.add_argument("--commit")
+    v.add_argument("--own", action="store_true", help="the verifier contributed the record (maintainers only)")
     v.add_argument("--data", type=Path, default=build.DATA_DIR)
     d = sub.add_parser("dispute", help="mark a record as disputed")
     d.add_argument("record")
@@ -382,6 +420,9 @@ def main(argv=None):
     c.add_argument("--data", type=Path, required=True, help="data/ at the head of the pull request")
     c.add_argument("--base", type=Path, required=True, help="data/ at the merge base")
     c.add_argument("--result", type=Path, help="where to write the result JSON for the workflow")
+    c.add_argument(
+        "--config", type=Path, help="curation.yaml of the base branch: who may verify records they contributed"
+    )
     c.add_argument("--dry-run", action="store_true")
     k = sub.add_parser("check", help="fail if a verified record changed without being verified again")
     k.add_argument("--base", type=Path, required=True, help="data/ at the merge base")
@@ -391,7 +432,9 @@ def main(argv=None):
     try:
         if args.command == "verify":
             for record_id in args.record:
-                path = verify(record_id, args.by, args.data, note=args.note, pr=args.pr, commit=args.commit)
+                path = verify(
+                    record_id, args.by, args.data, note=args.note, pr=args.pr, commit=args.commit, own=args.own
+                )
                 print(f"verified {normalize_id(record_id)} ({path})")
         elif args.command == "dispute":
             path = dispute(args.record, args.by, args.reason, args.data, pr=args.pr)
@@ -409,7 +452,8 @@ def main(argv=None):
         load = lambda p: json.loads(p.read_text(encoding="utf-8")) if p else None  # noqa: E731
         comment, pr, issue = load(args.comment), load(args.pr), load(args.issue)
         comment = comment.get("comment", comment)  # the whole event payload works too
-        result = from_comment(comment, pr, args.data, args.base, issue=issue, dry_run=args.dry_run)
+        own = verify_own(args.config) if args.config else ()
+        result = from_comment(comment, pr, args.data, args.base, issue=issue, dry_run=args.dry_run, own=own)
         result["files_details"] = _yaml_details(result["files"])
         if args.result:
             args.result.write_text(json.dumps(result, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
