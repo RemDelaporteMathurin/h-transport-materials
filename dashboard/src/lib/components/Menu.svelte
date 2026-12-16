@@ -4,10 +4,12 @@
   interface Props {
     label: string;
     /** number of choices made in the menu, shown on its button */
-    chosen?: number;
+    count?: number;
+    /** the menu holds a choice, for those that do not count them */
+    active?: boolean;
     children: Snippet;
   }
-  let { label, chosen = 0, children }: Props = $props();
+  let { label, count = 0, active = count > 0, children }: Props = $props();
   let open = $state(false);
   let root: HTMLDivElement;
   let button: HTMLButtonElement;
@@ -32,9 +34,9 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions (only catches Escape from the controls inside) -->
 <div class="menu" bind:this={root} onkeydown={key}>
-  <button class="button" class:chosen type="button" aria-expanded={open} bind:this={button} onclick={() => (open = !open)}>
+  <button class="button" class:active type="button" aria-expanded={open} bind:this={button} onclick={() => (open = !open)}>
     {label}
-    {#if chosen}<b>{chosen}</b>{/if}
+    {#if count}<b>{count}</b>{/if}
     <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
       <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
     </svg>
@@ -46,7 +48,7 @@
   .menu {
     position: relative;
   }
-  .button.chosen {
+  .button.active {
     border-color: var(--accent);
   }
   b {

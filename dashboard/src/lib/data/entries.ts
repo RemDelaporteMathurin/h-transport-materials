@@ -10,6 +10,7 @@ export interface Entry {
   /** e.g. "Frauenfelder 1969" */
   label: string;
   material: string;
+  status: string;
   /** y = preExp exp(-energy / kB T), with a zero energy for a single value */
   preExp: number;
   /** eV */
@@ -40,6 +41,7 @@ export function entries(db: Database, site: SiteData): Entry[] {
       source,
       label: label(source),
       material: site.materials[record.material]?.name ?? record.material,
+      status: record.curation.status ?? 'draft',
       preExp: constant ? n.value.value : n.pre_exp.value,
       energy: constant ? 0 : n.act_energy.value,
       range: constant ? [n.temperature.value, n.temperature.value] : (n.range?.value ?? null),

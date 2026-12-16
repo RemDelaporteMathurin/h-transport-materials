@@ -6,11 +6,13 @@
     entries: Entry[];
     unit: string;
     slots: Map<string, number>;
+    /** how the record differs from the other database, if it does */
+    tag: (id: string) => string | null;
     selected: string | null;
     onselect: (id: string) => void;
     onhover: (id: string | null) => void;
   }
-  let { entries, unit, slots, selected, onselect, onhover }: Props = $props();
+  let { entries, unit, slots, tag, selected, onselect, onhover }: Props = $props();
 </script>
 
 <div class="scroll">
@@ -40,8 +42,9 @@
           <td class="n">{energy(e.energy)}</td>
           <td class="n">{range(e.range)}</td>
           <td>
-            <span class="tag {e.record.curation.status}">{e.record.curation.status}</span>
+            <span class="tag {e.status}">{e.status}</span>
             {#if e.points}<span class="tag">{e.points.T.length} points</span>{/if}
+            {#if tag(e.id)}<span class="tag changed">{tag(e.id)}</span>{/if}
           </td>
         </tr>
       {/each}

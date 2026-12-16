@@ -1,15 +1,21 @@
 <script lang="ts">
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
+  import type { Difference } from '#lib/explorer.svelte.ts';
   import { capital, energy, number, range } from '#lib/format.ts';
   import { siteFile } from '#lib/links.ts';
 
   interface Props {
     entry: Entry;
     property: PropertyInfo;
+    difference: Difference | null;
+    /** the main branch is shown, rather than the release */
+    main: boolean;
+    release: string;
+    onswitch: (main: boolean) => void;
     onclose: () => void;
   }
-  let { entry, property, onclose }: Props = $props();
+  let { entry, property, difference, main, release, onswitch, onclose }: Props = $props();
   const record = $derived(entry.record);
   const reported = $derived(record.reported);
   const doi = $derived(record.source.doi ?? entry.source.doi);
@@ -29,9 +35,25 @@
     {#if doi}<a href="https://doi.org/{doi}" rel="external">{doi}</a>{/if}
   </p>
   <p>
-    <span class="tag {record.curation.status}">{record.curation.status}</span>
+    <span class="tag {entry.status}">{entry.status}</span>
     <code>{entry.id}</code>
   </p>
+
+  {#if difference}
+    <p class="difference">
+      {#if difference === 'added'}
+        Added on main after release {release}: not released yet, and without a page of its own.
+      {:else if difference === 'removed'}
+        This record is in release {release} and no longer on main.
+      {:else if main}
+        Changed since release {release}. This is the record as it is on main, not released yet.
+        <button class="link" type="button" onclick={() => onswitch(false)}>Show the released record</button>
+      {:else}
+        Changed on main since release {release}. The change is not released yet.
+        <button class="link" type="button" onclick={() => onswitch(true)}>Show it as it is on main</button>
+      {/if}
+    </p>
+  {/if}
 
   <section>
     <h3>Normalised values</h3>
@@ -85,7 +107,11 @@
     </section>
   {/if}
 
-  <a class="button" href={siteFile(`records/${entry.file}/`)} rel="external">Record page</a>
+  {#if difference !== 'added'}
+    <a class="button" href={siteFile(`records/${entry.file}/`)} rel="external">
+      Record page{difference === 'changed' && main ? ` (release ${release})` : ''}
+    </a>
+  {/if}
 </aside>
 
 <style>
@@ -105,6 +131,11 @@
     font-size: 21px;
     font-weight: 650;
     line-height: 1.2;
+  }
+  .difference {
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--caution-wash);
   }
   h3 {
     margin-bottom: 6px;

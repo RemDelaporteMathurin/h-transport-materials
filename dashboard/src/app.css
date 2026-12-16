@@ -192,7 +192,8 @@ input[type='checkbox'] {
   background: var(--accent-wash);
   color: var(--accent);
 }
-.tag.disputed {
+.tag.disputed,
+.tag.changed {
   background: var(--caution-wash);
   color: var(--caution);
 }

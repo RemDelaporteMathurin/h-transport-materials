@@ -6,9 +6,9 @@ const folder = process.argv[2] ?? 'test-results/screenshots';
 const address = 'http://localhost:4173/h-transport-materials/next/';
 const browser = await chromium.launch();
 
-async function shot(name, options, act = async () => {}) {
+async function shot(name, options, act = async () => {}, view = '') {
   const page = await browser.newPage(options);
-  await page.goto(address);
+  await page.goto(address + view);
   await page.locator('.plot .main-svg').first().waitFor();
   await act(page);
   await page.evaluate(() => scrollTo(0, 0));
@@ -24,5 +24,7 @@ await shot('record', desktop, record);
 await shot('dark', { ...desktop, colorScheme: 'dark' }, record);
 await shot('menu', desktop, (page) => page.getByRole('button', { name: 'Steels' }).click());
 await shot('all', desktop, (page) => page.getByRole('button', { name: 'Clear all' }).click());
+await shot('filters', desktop, (page) => page.getByRole('button', { name: /^Published/ }).click(), '?property=diffusivity&status=draft&year=1960-2000');
+await shot('main', desktop, undefined, '?property=diffusivity&db=main');
 await shot('phone', { viewport: { width: 375, height: 800 } });
 await browser.close();

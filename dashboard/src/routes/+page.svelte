@@ -1,89 +1,61 @@
 <script lang="ts">
-  // A first version of the layout, with real data: the choices live in the page
-  // only. Status, release or main, the mean and the address come with the port.
-  import { onMount } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
-  import { assignSlots, DASHES } from '#lib/colours.ts';
-  import { entries as toEntries, type Entry } from '#lib/data/entries.ts';
-  import { loadDatabase, loadSite } from '#lib/data/load.ts';
-  import type { Isotope, Law, Property, SiteData } from '#lib/data/types.ts';
-  import Menu from '#lib/components/Menu.svelte';
+  import { untrack } from 'svelte';
+  import { afterNavigate, goto } from '$app/navigation';
+  import { DASHES } from '#lib/colours.ts';
+  import { loadSite } from '#lib/data/load.ts';
+  import { Explorer } from '#lib/explorer.svelte.ts';
+  import { ISOTOPES } from '#lib/filters.ts';
+  import FilterBar from '#lib/components/FilterBar.svelte';
   import Plot from '#lib/components/Plot.svelte';
   import RecordDrawer from '#lib/components/RecordDrawer.svelte';
   import RecordTable from '#lib/components/RecordTable.svelte';
+  import VersionBar from '#lib/components/VersionBar.svelte';
 
-  const ISOTOPES: Isotope[] = ['H', 'D', 'T'];
   const DASH_ARRAYS = { solid: '', dash: '8 5', dot: '2 3' };
 
-  let site = $state.raw<SiteData | null>(null);
-  let all = $state.raw<Entry[]>([]);
+  let explorer = $state.raw<Explorer | null>(null);
   let error = $state('');
-
-  let property = $state<Property>('diffusivity');
-  let law = $state<Law>(null);
-  const isotopes = new SvelteSet<Isotope>(ISOTOPES);
-  const materials = new SvelteSet<string>(['tungsten', '316l_steel']);
-  let inverse = $state(true);
-  let showPoints = $state(true);
-  let selected = $state<string | null>(null);
   let hovered = $state<string | null>(null);
+  /** the address this page wrote last: any other one comes from the reader */
+  let written: string | null = null;
 
-  onMount(async () => {
+  const here = () => location.search + location.hash;
+
+  function read() {
+    if (explorer && here() !== written) explorer.open(location.search, location.hash);
+  }
+
+  // on arrival, and when a link or the history leads to another view of this page
+  afterNavigate(async () => {
+    if (explorer) return read();
     try {
-      const [data, db] = await Promise.all([loadSite(), loadDatabase()]);
-      all = toEntries(db, data);
-      site = data;
+      const loaded = await Explorer.load(await loadSite());
+      loaded.open(location.search, location.hash);
+      explorer = loaded;
     } catch (e) {
       error = e instanceof Error ? e.message : String(e);
     }
   });
 
-  const info = $derived(site?.properties.find((p) => p.id === property));
-  const unit = $derived(info?.laws.find((l) => l.id === law)?.unit ?? '');
-  /** records of the property, law and isotopes chosen, whatever the material */
-  const candidates = $derived(
-    all.filter(
-      ({ record: r }) => r.property === property && (r.law ?? null) === law && isotopes.has(r.isotope)
-    )
-  );
-  const counts = $derived.by(() => {
-    const n = new Map<string, number>();
-    for (const { record } of candidates) n.set(record.material, (n.get(record.material) ?? 0) + 1);
-    return n;
+  // the address follows the view, so that it can be copied at any time
+  $effect(() => {
+    if (!explorer) return;
+    const address = explorer.address;
+    explorer.store();
+    untrack(() => {
+      written = address;
+      if (here() !== address) void goto(address, { shallow: true, replace: true });
+    });
   });
-  const shown = $derived(
-    candidates
-      .filter((e) => materials.size === 0 || materials.has(e.record.material))
-      .sort((a, b) => a.material.localeCompare(b.material) || a.source.year - b.source.year)
-  );
-  const current = $derived(shown.find((e) => e.id === selected));
 
-  let previous = new Map<string, number>();
-  const slots = $derived((previous = assignSlots([...materials], previous)));
+  const drafts = $derived(explorer?.shown.filter((e) => e.status === 'draft').length ?? 0);
 
-  const menus = $derived(
-    site?.material_groups.map((group) => {
-      const members = Object.entries(site!.materials)
-        .filter(([, m]) => m.group === group)
-        .map(([id, m]) => ({ id, name: m.name, n: counts.get(id) ?? 0 }))
-        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
-      return { group, members, chosen: members.filter((m) => materials.has(m.id)).length };
-    }) ?? []
-  );
-
-  function chooseProperty(id: Property) {
-    property = id;
-    law = site?.properties.find((p) => p.id === id)?.laws[0]?.id ?? null;
-  }
-  function toggleMaterial(id: string) {
-    if (!materials.delete(id)) materials.add(id);
-  }
-  function toggleIsotope(i: Isotope) {
-    if (!isotopes.has(i)) isotopes.add(i);
-    else if (isotopes.size > 1) isotopes.delete(i); // at least one stays on
-  }
-  function select(id: string) {
-    selected = selected === id ? null : id;
+  function tag(id: string): string | null {
+    const kind = explorer?.difference(id);
+    if (!kind || !explorer) return null;
+    if (kind === 'added') return 'not released';
+    if (kind === 'removed') return 'removed on main';
+    return explorer.filters.main ? `changed since ${explorer.site.shown.version}` : 'changed on main';
   }
 </script>
 
@@ -95,82 +67,65 @@
   />
 </svelte:head>
 
-<svelte:window onkeydown={(event) => event.key === 'Escape' && (selected = null)} />
+<svelte:window onhashchange={read} onkeydown={(event) => event.key === 'Escape' && explorer?.select(null)} />
 
 <h1 class="hidden">Explorer</h1>
 
 {#if error}
   <p class="message" role="alert">The database could not be loaded ({error}). Reload the page to try again.</p>
-{:else if !site || !info}
+{:else if !explorer}
   <p class="message quiet">Loading the database…</p>
 {:else}
-  <div class="filters">
-    <div class="tabs" role="group" aria-label="Property">
-      {#each site.properties as p (p.id)}
-        <button type="button" aria-pressed={p.id === property} onclick={() => chooseProperty(p.id)}>{p.label}</button>
-      {/each}
-    </div>
-    <div class="row">
-      {#if info.laws.length > 1}
-        <div class="switch" role="group" aria-label="Law">
-          {#each info.laws as l (l.id)}
-            <button type="button" aria-pressed={l.id === law} onclick={() => (law = l.id)}>{l.label}</button>
-          {/each}
-        </div>
+  {@const { filters, shown, current, site, slots, property, unit } = explorer}
+  <VersionBar {explorer} />
+  <FilterBar {explorer} />
+
+  {#if explorer.missing}
+    <p class="notice" role="status">
+      {#if explorer.missing.onMain}
+        <code>{explorer.missing.id}</code> is on the main branch and not released yet.
+        <button class="link" type="button" onclick={() => explorer?.showMain(true)}>Show main</button>
+      {:else}
+        There is no record <code>{explorer.missing.id}</code> in this database.
       {/if}
-      <div class="switch" role="group" aria-label="Isotope">
-        {#each ISOTOPES as i (i)}
-          <button type="button" aria-pressed={isotopes.has(i)} onclick={() => toggleIsotope(i)}>{i}</button>
-        {/each}
-      </div>
-      {#each menus as { group, members, chosen } (group)}
-        <Menu label={group} {chosen}>
-          {#each members as m (m.id)}
-            <label class="option" class:quiet={!m.n}>
-              <input type="checkbox" checked={materials.has(m.id)} onchange={() => toggleMaterial(m.id)} />
-              {m.name}<span>{m.n}</span>
-            </label>
-          {/each}
-        </Menu>
-      {/each}
-    </div>
-  </div>
+    </p>
+  {/if}
 
   <div class="layout" class:open={current}>
     <div class="work">
       <div class="above">
         <div class="legend">
-          {#each [...materials] as id (id)}
-            {@const name = site.materials[id]?.name}
-            <button class="chip" type="button" onclick={() => materials.delete(id)} aria-label="Remove {name}">
+          {#each filters.materials as id (id)}
+            {@const name = site.materials[id]?.name ?? id}
+            <button class="chip" type="button" onclick={() => explorer?.toggleMaterial(id)} aria-label="Remove {name}">
               <span class="line" style:background="var(--series-{slots.get(id) ?? 0})"></span>
               {name} <span class="quiet">×</span>
             </button>
           {:else}
             <span class="quiet">All materials. Choose some above to give each a colour.</span>
           {/each}
-          {#if materials.size > 1}
-            <button class="link" type="button" onclick={() => materials.clear()}>Clear all</button>
+          {#if filters.materials.length > 1}
+            <button class="link" type="button" onclick={() => (filters.materials = [])}>Clear all</button>
           {/if}
         </div>
         <div class="tools">
-          <label><input type="checkbox" bind:checked={showPoints} /> Data points</label>
+          <label><input type="checkbox" bind:checked={filters.points} /> Data points</label>
           <div class="switch" role="group" aria-label="Horizontal axis">
-            <button type="button" aria-pressed={inverse} onclick={() => (inverse = true)}>1000/T</button>
-            <button type="button" aria-pressed={!inverse} onclick={() => (inverse = false)}>T</button>
+            <button type="button" aria-pressed={filters.inverse} onclick={() => (filters.inverse = true)}>1000/T</button>
+            <button type="button" aria-pressed={!filters.inverse} onclick={() => (filters.inverse = false)}>T</button>
           </div>
         </div>
       </div>
 
       <Plot
         entries={shown}
-        property={info}
+        {property}
         {unit}
         {slots}
-        {inverse}
-        {showPoints}
+        inverse={filters.inverse}
+        showPoints={filters.points}
         focus={hovered ?? current?.id ?? null}
-        onselect={select}
+        onselect={(id) => explorer?.select(id)}
       />
 
       <p class="key">
@@ -189,29 +144,50 @@
             {i}
           </span>
         {/each}
-        {#if showPoints && shown.some((e) => e.points)}<span>○ measured</span>{/if}
+        {#if filters.points && shown.some((e) => e.points)}<span>○ measured</span>{/if}
         <span>Each curve covers the temperature range of its source.</span>
       </p>
 
-      <h2>{shown.length} {shown.length === 1 ? 'record' : 'records'}</h2>
+      <div class="heading">
+        <h2>{shown.length} {shown.length === 1 ? 'record' : 'records'}</h2>
+        {#if drafts}
+          <span class="quiet">
+            {drafts === shown.length ? (drafts === 1 ? 'A draft' : 'All drafts') : drafts === 1 ? '1 draft' : `${drafts} drafts`}:
+            not yet checked against the paper.
+          </span>
+        {/if}
+      </div>
       {#if shown.length}
         <RecordTable
           entries={shown}
           {unit}
           {slots}
+          {tag}
           selected={current?.id ?? null}
-          onselect={select}
+          onselect={(id) => explorer?.select(id)}
           onhover={(id) => (hovered = id)}
         />
       {:else}
         <p class="quiet">
-          No {info.label.toLowerCase()} for these choices.
-          <button class="link" type="button" onclick={() => materials.clear()}>Show every material</button>
+          No {property.label.toLowerCase()} record for these choices.
+          <button class="link" type="button" onclick={() => explorer?.widen()}>
+            Show every {property.label.toLowerCase()} record
+          </button>
         </p>
       {/if}
     </div>
     {#if current}
-      <div class="drawer"><RecordDrawer entry={current} property={info} onclose={() => (selected = null)} /></div>
+      <div class="drawer">
+        <RecordDrawer
+          entry={current}
+          {property}
+          difference={explorer.difference(current.id)}
+          main={filters.main}
+          release={site.shown.version}
+          onswitch={(main) => explorer?.showMain(main)}
+          onclose={() => explorer?.select(null)}
+        />
+      </div>
     {/if}
   </div>
 {/if}
@@ -221,52 +197,11 @@
     min-height: 60vh;
     padding: 32px var(--gutter);
   }
-  .filters {
-    padding: 0 var(--gutter);
-  }
-  .tabs {
-    display: flex;
-    gap: 24px;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--rule);
-  }
-  .tabs button {
-    padding: 14px 0 10px;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    color: var(--ink-2);
-    font-size: 17px;
-  }
-  .tabs button:focus-visible {
-    outline-offset: -2px;
-  }
-  .tabs button[aria-pressed='true'] {
-    border-color: var(--accent);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 12px 0;
-  }
-  .option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    cursor: pointer;
-  }
-  .option:hover {
-    background: var(--sunken);
-  }
-  .option span {
-    margin-left: auto;
-    padding-left: 24px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
+  .notice {
+    margin: 0 var(--gutter) 12px;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--caution-wash);
   }
   .layout {
     padding: 4px var(--gutter) 0;
@@ -310,8 +245,14 @@
   .key svg {
     vertical-align: 3px;
   }
-  h2 {
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 14px;
     margin: 28px 0 8px;
+  }
+  h2 {
     font-size: 18px;
     font-weight: 600;
   }
