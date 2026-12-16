@@ -4,6 +4,7 @@
   import { page } from '$app/state';
   import { asset, resolve } from '$app/paths';
   import { siteFile } from '#lib/links.ts';
+  import Search from '#lib/components/Search.svelte';
   import ThemeButton from '#lib/components/ThemeButton.svelte';
   import type { LayoutProps } from './$types';
 
@@ -22,6 +23,7 @@
     <a href={siteFile('docs/')} rel="external">Documentation</a>
   </nav>
   <div class="end">
+    <Search />
     <ThemeButton />
     <a class="button" href="{data.repository}/issues/new?template=new-record.yml" rel="external">Contribute a record</a>
   </div>
@@ -75,11 +77,13 @@
   }
   .end {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-left: auto;
   }
   @media (max-width: 640px) {
     .end {
+      flex: 1 0 100%;
       margin-left: 0;
     }
   }

@@ -178,6 +178,8 @@ the implementation plan).
 - The text of the help page is `dashboard/src/lib/help.md`. A new feature of the
   dashboard adds its question there. Keep the `{#...}` addresses: pages link to
   them.
+- The search (`src/lib/search.ts`) only looks in texts the record panel shows:
+  add a new field of the records to both.
 - Records are shown without their status (decided on 16 December 2026).
 
 ## Versions and releases
