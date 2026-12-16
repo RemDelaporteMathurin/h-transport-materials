@@ -14,6 +14,9 @@ Writes:
     data/dev/htm-data.json         data/ as it is on the branch built, not released
     data/dev/explorer.json         the same, in the explorer's compact form (loaded on demand)
     data/versions.json             the list of releases
+    data/dashboard.json            what the Svelte dashboard (dashboard/) needs besides the database
+    data/prefill.json              texts that prefill the contribution forms, per record
+    data/dev/prefill.json          the same for the development build
     schema/*.schema.json        JSON Schemas (data/ files and compiled files)
 
 DIR holds the htm-data-<version>.json files attached to the database releases
@@ -36,6 +39,7 @@ import math
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -62,6 +66,33 @@ UNITS = {
     ("dissociation_coeff", None): "m⁻² s⁻¹ Pa⁻¹",
 }
 LAWS = {"sieverts": "sievert", "henry": "henry", None: None}
+
+# How the dashboard presents the properties, in the order of its menus.
+# "python" is the group of the package holding these records (htm.diffusivities)
+PROPERTIES = [
+    {"id": "diffusivity", "label": "Diffusivity", "symbol": "D", "subscript": "", "python": "diffusivities"},
+    {"id": "solubility", "label": "Solubility", "symbol": "S", "subscript": "", "python": "solubilities"},
+    {"id": "permeability", "label": "Permeability", "symbol": "Φ", "subscript": "", "python": "permeabilities"},
+    {"id": "recombination_coeff", "label": "Recombination", "symbol": "K", "subscript": "r",
+     "python": "recombination_coeffs"},
+    {"id": "dissociation_coeff", "label": "Dissociation", "symbol": "K", "subscript": "d",
+     "python": "dissociation_coeffs"},
+]
+LAW_LABELS = {"sieverts": "Sieverts", "henry": "Henry"}
+
+# Names shown for the materials whose registry name is only an identifier. The
+# others are shown as their id, with a capital and without underscores
+MATERIAL_NAMES = {
+    "316l_steel": "316L steel", "304_steel": "304 steel", "series_300_steel": "300-series steel",
+    "rafm_steel": "RAFM steel", "eurofer_97": "EUROFER97", "lipb": "Pb-17Li", "li50pb50": "Li50Pb50",
+    "flibe": "FLiBe", "flinak": "FLiNaK", "cucrzr": "CuCrZr", "pdag": "PdAg", "v4cr4ti": "V-4Cr-4Ti",
+    "tzm": "TZM", "sic": "SiC", "apmt": "Kanthal APMT", "fe22cr5al": "Fe-22Cr-5Al", "60pd40cu": "Pd-40Cu",
+    "pd52cu": "Pd-52Cu", "hastelloy_x": "Hastelloy X", "hastelloy_n": "Hastelloy N",
+    "inconel_600": "Inconel 600", "inconel_625": "Inconel 625", "inconel_750": "Inconel 750",
+    "nimonic_80a": "Nimonic 80A", "incoloy_800": "Incoloy 800", "t35y": "T35Y", "t54y": "T54Y",
+    "oxidized_1605": "1605 (oxidised)", "thermacore": "Thermacore", "thermacore_oxidized": "Thermacore (oxidised)",
+}
+MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"]
 
 
 def _people(source):
@@ -130,6 +161,112 @@ def compact(db):
             entry["fd"] = n["fit_discrepancy"]["max_relative"]
         out.append({k: v for k, v in entry.items() if v is not None})
     return out
+
+
+def material_name(material_id):
+    """The name shown for a material, e.g. EUROFER97 for eurofer_97"""
+    plain = material_id.replace("_", " ")
+    return MATERIAL_NAMES.get(material_id, plain[:1].upper() + plain[1:])
+
+
+def material_group(families):
+    """The menu a material is listed in (one of MATERIAL_GROUPS), from its families"""
+    families = set(families)
+    if "molten salt" in families:
+        return "Molten salts"
+    if "liquid metal" in families and "pure metal" not in families:
+        return "Liquid metals"
+    if families & {"ceramic", "compound", "carbon"}:
+        return "Ceramics and carbon"
+    if "pure metal" in families:
+        return "Pure metals"
+    if "steel" in families:
+        return "Steels"
+    return "Alloys"
+
+
+def counts(db):
+    """Size of a compiled database: what its records use, not what the registries hold"""
+    records = db["records"]
+    tally = lambda values: dict(sorted(Counter(values).items()))  # noqa: E731
+    return {
+        "records": len(records),
+        "materials": len({r["material"] for r in records}),
+        "sources": len({r["source"]["key"] for r in records}),
+        "with_points": sum("points" in r["normalized"] for r in records),
+        "status": tally(r["curation"]["status"] for r in records),
+        "property": tally(r["property"] for r in records),
+    }
+
+
+def dashboard_data(shown, ref, dev, dev_ref, released, site):
+    """What the dashboard needs and the compiled databases do not hold
+
+    Args:
+        shown (dict): the compiled database the site shows by default
+        ref (str): git ref of its YAML files
+        dev (dict): the compiled database of the branch built
+        dev_ref (str): that branch
+        released (dict): version -> compiled database, oldest first
+        site (str): the branch and commit the site is built from
+    """
+    difference = None
+    if released:
+        d = report.diff(shown, dev)
+        difference = {
+            "version": dev["data_version"],
+            "ref": dev_ref,
+            "added": [r["id"] for r in d["added"]],
+            "changed": [after["id"] for _, after in d["changed"]],
+            "removed": [r["id"] for r in d["removed"]],
+        }
+    materials = {m["id"]: m for db in (shown, dev) for m in db["materials"]}
+    return {
+        "site": site,
+        "repository": REPO,
+        "shown": {"version": str(shown["data_version"]), "ref": ref, "counts": counts(shown)},
+        "dev": difference,
+        "versions": [{"version": v, "counts": counts(db)} for v, db in released.items()],
+        "properties": [
+            {
+                **p,
+                "form_label": next(label for label, id in contribute.PROPERTIES.items() if id == p["id"]),
+                # one entry per law, since the law sets the unit; a null law when there is none
+                "laws": [
+                    {
+                        "id": law,
+                        "label": LAW_LABELS.get(law),
+                        "unit": unit,
+                        "form_label": next(label for label, id in contribute.LAWS.items() if id == law),
+                    }
+                    for (prop, law), unit in UNITS.items()
+                    if prop == p["id"]
+                ],
+            }
+            for p in PROPERTIES
+        ],
+        "material_groups": MATERIAL_GROUPS,
+        "materials": {
+            i: {"name": material_name(i), "group": material_group(m.get("families", []))}
+            for i, m in sorted(materials.items())
+        },
+    }
+
+
+def prefill(db):
+    """Record id -> texts that prefill the two contribution forms from it"""
+    return {
+        r["id"]: {"new": contribute.prefill_new(r), "change": contribute.prefill_change(r)}
+        for r in db["records"]
+    }
+
+
+def _write_json(path, content):
+    """Compact strict JSON: a NaN fails the build, since browsers reject it"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(content, separators=(",", ":"), ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    )
 
 
 def _without_nan_points(record):
@@ -327,6 +464,14 @@ def main(argv=None):
                        ("__SITE__", f"{branch}@{commit}"), ("__VERSION__", str(db["data_version"]))):
         page = page.replace(key, value)
     (args.out / "index.html").write_text(page, encoding="utf-8")
+
+    released = {
+        v: json.loads((args.out / "data" / v / "htm-data.json").read_text(encoding="utf-8")) for v in versions
+    }
+    _write_json(args.out / "data" / "dashboard.json",
+                dashboard_data(db, ref, dev, branch, released, f"{branch}@{commit}"))
+    _write_json(args.out / "data" / "prefill.json", prefill(db))
+    _write_json(args.out / "data" / "dev" / "prefill.json", prefill(dev))
 
     by_id = {r["id"]: r for r in db["records"]}
     for rec in records:

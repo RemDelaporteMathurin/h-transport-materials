@@ -143,6 +143,50 @@ def test_without_a_release_there_is_nothing_to_compare(dev_site):
     assert _meta(dev_site) == {"version": "main@0123456", "ref": "main", "dev": None}
 
 
+def _dashboard(site_dir):
+    return _strict((site_dir / "data" / "dashboard.json").read_text(encoding="utf-8"))
+
+
+def test_dashboard_data_agrees_with_the_database_shown(site):
+    data = _dashboard(site)
+    db = json.loads((site / "htm-data.json").read_text(encoding="utf-8"))
+    assert data["shown"]["version"] == "2026.10" and data["shown"]["ref"] == "data-2026.10"
+    assert data["shown"]["counts"]["records"] == len(db["records"]) == 5
+    assert data["shown"]["counts"]["with_points"] == 5
+    sizes = {v["version"]: v["counts"]["records"] for v in data["versions"]}
+    assert list(sizes.items()) == [("2026.1", 3), ("2026.2", 4), ("2026.10", 5)]
+    meta = _meta(site)["dev"]  # the difference with main is the one the current explorer shows
+    for kind in ("added", "changed", "removed"):
+        assert data["dev"][kind] == meta[kind]
+
+
+def test_dashboard_data_without_a_release(dev_site):
+    data = _dashboard(dev_site)
+    assert data["dev"] is None and data["versions"] == []
+    assert data["shown"]["version"] == data["site"] == "main@0123456"
+
+
+def test_dashboard_data_covers_every_record(pages_build, dev_site):
+    """Every record has a unit, a named material and the texts of its forms"""
+    data = _dashboard(dev_site)
+    db = json.loads((dev_site / "htm-data.json").read_text(encoding="utf-8"))
+    units = {(p["id"], law["id"]): law["unit"] for p in data["properties"] for law in p["laws"]}
+    assert units == pages_build.UNITS
+    texts = _strict((dev_site / "data" / "prefill.json").read_text(encoding="utf-8"))
+    assert set(texts) == {r["id"] for r in db["records"]}
+    for r in db["records"]:
+        assert (r["property"], r["law"]) in units
+        assert data["materials"][r["material"]]["group"] in data["material_groups"]
+        assert texts[r["id"]]["change"]["record"] == r["id"]
+
+
+def test_material_names_are_for_existing_materials(pages_build, dev_site):
+    db = json.loads((dev_site / "htm-data.json").read_text(encoding="utf-8"))
+    assert set(pages_build.MATERIAL_NAMES) <= {m["id"] for m in db["materials"]}
+    assert pages_build.material_name("1020_steel") == "1020 steel"
+    assert pages_build.material_name("tungsten") == "Tungsten"
+
+
 def test_released_versions_are_served_unchanged(site):
     index = json.loads((site / "data" / "versions.json").read_text(encoding="utf-8"))
     # 2026.10 is after 2026.2: versions are ordered by number, not as text
