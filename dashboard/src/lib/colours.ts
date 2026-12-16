@@ -1,14 +1,13 @@
 import type { Entry } from './data/entries.ts';
 
 /** What colour means in the plot and the table */
-export type Colouring = 'material' | 'isotope' | 'author' | 'year' | 'status' | 'method';
+export type Colouring = 'material' | 'isotope' | 'author' | 'year' | 'method';
 
 export const COLOURINGS: { id: Colouring; label: string }[] = [
   { id: 'material', label: 'Material' },
   { id: 'isotope', label: 'Isotope' },
   { id: 'author', label: 'First author' },
   { id: 'year', label: 'Publication year' },
-  { id: 'status', label: 'Status' },
   { id: 'method', label: 'Method' }
 ];
 
@@ -61,17 +60,11 @@ const FIXED: { [colouring: string]: [string, number][] } = {
     ['H', 1],
     ['D', 2],
     ['T', 3]
-  ],
-  status: [
-    ['draft', 0],
-    ['verified', 1],
-    ['disputed', 2]
   ]
 };
 
-function named(entry: Entry, by: 'isotope' | 'author' | 'status' | 'method'): string {
+function named(entry: Entry, by: 'isotope' | 'author' | 'method'): string {
   if (by === 'isotope') return entry.record.isotope;
-  if (by === 'status') return entry.status;
   if (by === 'method') return (entry.record.method ?? 'unknown').replaceAll('-', ' ');
   return entry.label.replace(/ \d+$/, '');
 }
@@ -79,7 +72,7 @@ function named(entry: Entry, by: 'isotope' | 'author' | 'status' | 'method'): st
 /** The groups of the records shown, for every meaning of colour but the
  * material: the materials chosen are their own legend.
  *
- * Isotopes, statuses and periods have fixed colours. Of the authors and the
+ * Isotopes and periods have fixed colours. Of the authors and the
  * methods, the eight with most records have one, the others are grey. */
 export function groups(
   shown: Entry[],

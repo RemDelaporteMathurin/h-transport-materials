@@ -50,7 +50,6 @@
     });
   });
 
-  const drafts = $derived(explorer?.shown.filter((e) => e.status === 'draft').length ?? 0);
 
   function tag(id: string): string | null {
     const kind = explorer?.difference(id);
@@ -177,12 +176,6 @@
 
       <div class="heading">
         <h2>{shown.length} {shown.length === 1 ? 'record' : 'records'}</h2>
-        {#if drafts}
-          <span class="quiet">
-            {drafts === shown.length ? (drafts === 1 ? 'A draft' : 'All drafts') : drafts === 1 ? '1 draft' : `${drafts} drafts`}:
-            not yet checked against the paper.
-          </span>
-        {/if}
         <a class="add" href={newRecord(site.repository, filters, property)} rel="external">Add a missing paper</a>
       </div>
       {#if shown.length}

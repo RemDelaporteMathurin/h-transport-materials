@@ -13,8 +13,6 @@ export interface Filters {
   /** material ids, in the order they were chosen; empty for every material */
   materials: string[];
   isotopes: Isotope[];
-  /** null for every status */
-  statuses: string[] | null;
   /** first and last publication year, both included; null when open */
   years: [number | null, number | null];
   /** 1000/T on the horizontal axis, rather than T */
@@ -35,7 +33,6 @@ export function everything(property: Property, properties: PropertyInfo[]): Filt
     law: properties.find((p) => p.id === property)?.laws[0]?.id ?? null,
     materials: [],
     isotopes: [...ISOTOPES],
-    statuses: null,
     years: [null, null],
     inverse: true,
     points: true,
@@ -47,7 +44,7 @@ export function everything(property: Property, properties: PropertyInfo[]): Filt
 }
 
 /** Reads an address. A value it does not know falls back to the default,
- * except for materials and statuses: a link to a material that no longer
+ * except for materials: a link to a material that no longer
  * exists has to show nothing, not everything. */
 export function parse(search: string, hash: string, properties: PropertyInfo[]): Filters {
   const query = new URLSearchParams(search);
@@ -67,8 +64,6 @@ export function parse(search: string, hash: string, properties: PropertyInfo[]):
   filters.materials = list('material');
   const isotopes = list('isotope').map((i) => i.toUpperCase());
   if (ISOTOPES.some((i) => isotopes.includes(i))) filters.isotopes = ISOTOPES.filter((i) => isotopes.includes(i));
-  const statuses = list('status');
-  if (statuses.length) filters.statuses = statuses;
   const years = (query.get('year') ?? '').match(/^(\d{4})?(-)?(\d{4})?$/);
   if (years) {
     const [, first, dash, last] = years;
@@ -101,7 +96,6 @@ export function format(filters: Filters, properties: PropertyInfo[]): string {
   if (filters.law && (properties.find((p) => p.id === filters.property)?.laws.length ?? 0) > 1) add('law', filters.law);
   if (filters.materials.length) add('material', filters.materials.join(','));
   if (filters.isotopes.length < ISOTOPES.length) add('isotope', filters.isotopes.join(','));
-  if (filters.statuses) add('status', filters.statuses.join(','));
   const [from, to] = filters.years;
   if (from !== null || to !== null) add('year', from === to ? String(from) : `${from ?? ''}-${to ?? ''}`);
   if (!filters.inverse) add('x', 'T');
@@ -114,11 +108,9 @@ export function format(filters: Filters, properties: PropertyInfo[]): string {
   return `?${search}${filters.record ? `#${filters.record}` : ''}`;
 }
 
-type Choice = 'materials' | 'statuses';
-
-/** Whether a record is shown; "except" leaves one choice out, to count what
+/** Whether a record is shown; "except" leaves the materials out, to count what
  * each of its options would show */
-export function matches(entry: Entry, f: Filters, except?: Choice): boolean {
+export function matches(entry: Entry, f: Filters, except?: 'materials'): boolean {
   const r = entry.record;
   const [from, to] = f.years;
   return (
@@ -127,7 +119,6 @@ export function matches(entry: Entry, f: Filters, except?: Choice): boolean {
     f.isotopes.includes(r.isotope) &&
     (from === null || entry.source.year >= from) &&
     (to === null || entry.source.year <= to) &&
-    (except === 'statuses' || f.statuses === null || f.statuses.includes(entry.status)) &&
     (except === 'materials' || f.materials.length === 0 || f.materials.includes(r.material))
   );
 }
@@ -144,7 +135,6 @@ export function reveal(f: Filters, entry: Entry): Filters {
     law: r.law ?? null,
     materials: f.materials.length ? add(f.materials, r.material) : [],
     isotopes: ISOTOPES.filter((i) => i === r.isotope || f.isotopes.includes(i)),
-    statuses: f.statuses && add(f.statuses, entry.status),
     years: [from === null ? null : Math.min(from, year), to === null ? null : Math.max(to, year)],
     record: entry.id
   };

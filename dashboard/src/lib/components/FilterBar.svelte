@@ -60,22 +60,6 @@
 
     <span class="rule"></span>
 
-    <Menu label="Status" count={filters.statuses?.length}>
-      {#each explorer.statuses as s (s.id)}
-        <label class="option" class:quiet={!s.n}>
-          <input
-            type="checkbox"
-            checked={s.on}
-            onchange={(event) => {
-              explorer.toggleStatus(s.id);
-              // the last status stays on
-              event.currentTarget.checked = filters.statuses?.includes(s.id) ?? true;
-            }}
-          />
-          {capital(s.id)}<span>{s.n}</span>
-        </label>
-      {/each}
-    </Menu>
     <Menu label={yearLabel} active={years[0] !== null || years[1] !== null}>
       <div class="years">
         <label>

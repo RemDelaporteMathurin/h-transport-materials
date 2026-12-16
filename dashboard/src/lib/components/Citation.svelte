@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The paper of a record, then its status and identifier
+  // The paper of a record, then its identifier
   import type { Entry } from '#lib/data/entries.ts';
 
   interface Props {
@@ -21,7 +21,4 @@
   {#if doi}<a href="https://doi.org/{doi}" rel="external">{doi}</a>{/if}
   {#if record.source.location}({record.source.location}){/if}
 </p>
-<p>
-  <span class="tag {entry.status}">{entry.status}</span>
-  <code>{entry.id}</code>
-</p>
+<p><code>{entry.id}</code></p>

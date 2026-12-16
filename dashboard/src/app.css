@@ -207,11 +207,6 @@ input[type='checkbox'] {
   line-height: 20px;
   white-space: nowrap;
 }
-.tag.verified {
-  background: var(--accent-wash);
-  color: var(--accent);
-}
-.tag.disputed,
 .tag.changed {
   background: var(--caution-wash);
   color: var(--caution);

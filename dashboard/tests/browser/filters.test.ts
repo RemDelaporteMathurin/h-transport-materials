@@ -56,23 +56,12 @@ test('the publication years limit the records', async ({ page }) => {
   await expect.poll(() => count(page)).toBe(all);
 });
 
-test('the status limits the records, and one status stays on', async ({ page }) => {
-  await open(page, '?property=diffusivity');
-  await page.getByRole('button', { name: 'Status' }).click();
-  await page.getByRole('checkbox', { name: /^Draft/ }).uncheck();
-  await expect.poll(() => address(page)).toBe('?property=diffusivity&status=verified,disputed');
-  await page.getByRole('checkbox', { name: /^Verified/ }).uncheck();
-  await page.getByRole('checkbox', { name: /^Disputed/ }).click();
-  await expect(page.getByRole('checkbox', { name: /^Disputed/ })).toBeChecked();
-  await expect.poll(() => address(page)).toBe('?property=diffusivity&status=disputed');
-});
-
 test('the links of the current explorer work', async ({ page }) => {
   await open(page, '#htm:W-D-H-frauenfelder1969');
   await expect(drawer(page)).toContainText('htm:W-D-H-frauenfelder1969');
   expect(new Set(await column(page, 2))).toEqual(new Set(['Tungsten']));
-  await open(page, '?status=disputed');
-  await expect.poll(() => address(page)).toBe('?property=diffusivity&status=disputed');
+  await open(page, '?status=verified'); // there is no status any more
+  await expect.poll(() => address(page)).toBe('?property=diffusivity');
   await open(page, '?db=main');
   await expect(page.getByText('Not released.')).toBeVisible();
 });

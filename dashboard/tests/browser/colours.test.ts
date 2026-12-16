@@ -21,7 +21,7 @@ test('colour can mean something else than the material', async ({ page }) => {
   await expect(page.getByLabel('Colour by')).toHaveValue('author');
 });
 
-for (const colour of ['isotope', 'year', 'status', 'method']) {
+for (const colour of ['isotope', 'year', 'method']) {
   test(`colour by ${colour}: the legend covers every record`, async ({ page }) => {
     await open(page, `?property=diffusivity&colour=${colour}`);
     const n = (await legend(page).locator('.quiet').allTextContents()).map(Number);

@@ -19,7 +19,6 @@ describe('addresses', () => {
     ['?property=diffusivity', {}],
     ['?property=diffusivity&material=tungsten,316l_steel&isotope=H', { materials: ['tungsten', '316l_steel'], isotopes: ['H'] }],
     ['?property=solubility&law=henry', { property: 'solubility', law: 'henry' }],
-    ['?property=diffusivity&status=verified,disputed', { statuses: ['verified', 'disputed'] }],
     ['?property=diffusivity&year=1990-2010', { years: [1990, 2010] }],
     ['?property=diffusivity&year=1990-', { years: [1990, null] }],
     ['?property=diffusivity&year=-2010', { years: [null, 2010] }],
@@ -33,7 +32,7 @@ describe('addresses', () => {
   });
 
   test('addresses of the former explorer still work', () => {
-    expect(read('?status=verified')).toEqual({ ...all, statuses: ['verified'] });
+    expect(read('?status=verified')).toEqual(all); // there is no status any more
     expect(read('?db=main')).toEqual({ ...all, main: true });
     expect(read('#htm:W-D-H-frauenfelder1969').record).toBe('htm:W-D-H-frauenfelder1969');
     expect(read('#htm%3AW-D-H-frauenfelder1969').record).toBe('htm:W-D-H-frauenfelder1969');
@@ -45,16 +44,15 @@ describe('addresses', () => {
   });
 
   test('values that mean nothing are ignored', () => {
-    expect(read('?property=colour&law=henry&isotope=X&year=soon&x=2&status=,&material=#%E0%A4%A')).toEqual(all);
+    expect(read('?property=colour&law=henry&isotope=X&year=soon&x=2&material=#%E0%A4%A')).toEqual(all);
   });
 
-  test('an unknown material or status shows nothing rather than everything', () => {
+  test('an unknown material shows nothing rather than everything', () => {
     expect(read('?material=unobtainium').materials).toEqual(['unobtainium']);
-    expect(read('?status=golden').statuses).toEqual(['golden']);
   });
 });
 
-const entry = (over: { isotope?: string; material?: string; status?: string; year?: number; property?: string; law?: string } = {}) =>
+const entry = (over: { isotope?: string; material?: string; year?: number; property?: string; law?: string } = {}) =>
   ({
     id: 'htm:W-D-H-a1980',
     record: {
@@ -63,7 +61,6 @@ const entry = (over: { isotope?: string; material?: string; status?: string; yea
       isotope: over.isotope ?? 'H',
       material: over.material ?? 'tungsten'
     },
-    status: over.status ?? 'draft',
     source: { year: over.year ?? 1980 }
   }) as unknown as Entry;
 
@@ -76,8 +73,6 @@ describe('records shown', () => {
   test('each choice restricts', () => {
     expect(matches(entry(), { ...all, materials: ['iron'] })).toBe(false);
     expect(matches(entry(), { ...all, materials: ['iron'] }, 'materials')).toBe(true);
-    expect(matches(entry(), { ...all, statuses: ['verified'] })).toBe(false);
-    expect(matches(entry(), { ...all, statuses: ['verified'] }, 'statuses')).toBe(true);
     expect(matches(entry({ isotope: 'T' }), { ...all, isotopes: ['H'] })).toBe(false);
     expect(matches(entry({ property: 'solubility', law: 'henry' }), everything('solubility', properties))).toBe(false);
   });
@@ -87,7 +82,6 @@ describe('records shown', () => {
       ...all,
       materials: ['iron'],
       isotopes: ['D'],
-      statuses: ['verified'],
       years: [2000, 2010],
       inverse: false
     };

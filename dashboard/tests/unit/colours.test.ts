@@ -8,11 +8,10 @@ import { everything } from '#lib/filters.ts';
 import python from './python-mean.json';
 
 let n = 0;
-const entry = (author: string, year = 2000, over: { isotope?: string; status?: string; method?: string } = {}) =>
+const entry = (author: string, year = 2000, over: { isotope?: string; method?: string } = {}) =>
   ({
     id: `htm:${n++}`,
     label: `${author} ${year}`,
-    status: over.status ?? 'draft',
     source: { year },
     record: { isotope: over.isotope ?? 'H', method: over.method ?? 'unknown' }
   }) as unknown as Entry;
@@ -42,8 +41,8 @@ test('an author keeps the same colour when the records shown change', () => {
   expect(then.colours.get(c!.id)).toBe(first.colours.get(c!.id));
 });
 
-test('periods, isotopes and statuses have fixed colours, in order', () => {
-  const shown = [entry('a', 2024, { isotope: 'T' }), entry('b', 1979), entry('c', 1980, { status: 'verified' })];
+test('periods and isotopes have fixed colours, in order', () => {
+  const shown = [entry('a', 2024, { isotope: 'T' }), entry('b', 1979), entry('c', 1980)];
   expect(groups(shown, 'year').legend).toEqual([
     { label: 'before 1980', colour: 'var(--year-1)', n: 1 },
     { label: '1980–1989', colour: 'var(--year-2)', n: 1 },
@@ -53,7 +52,6 @@ test('periods, isotopes and statuses have fixed colours, in order', () => {
     ['H', 'var(--series-1)'],
     ['T', 'var(--series-3)']
   ]);
-  expect(groups(shown, 'status').legend.map((g) => g.label)).toEqual(['draft', 'verified']);
 });
 
 test('an unknown method is grey, whatever the number of records', () => {

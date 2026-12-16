@@ -6,7 +6,6 @@ export type { Material, Source, StoredRecord };
 export type Property = StoredRecord['property'];
 export type Law = NonNullable<StoredRecord['law']> | null;
 export type Isotope = StoredRecord['isotope'];
-export type Status = StoredRecord['curation']['status'];
 
 interface Value<T = number> {
   value: T;

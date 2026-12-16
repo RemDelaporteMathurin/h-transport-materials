@@ -26,7 +26,8 @@
         <th class="n">Pre-exponential ({unit})</th>
         <th class="n">Energy (eV)</th>
         <th class="n">Range (K)</th>
-        <th>Status</th>
+        <th class="n">Data points</th>
+        <th></th>
       </tr>
     </thead>
     <tbody onpointerleave={() => onhover(null)}>
@@ -42,9 +43,8 @@
           <td class="n">{number(e.preExp)}</td>
           <td class="n">{energy(e.energy)}</td>
           <td class="n">{range(e.range)}</td>
+          <td class="n">{e.points?.T.length ?? ''}</td>
           <td>
-            <span class="tag {e.status}">{e.status}</span>
-            {#if e.points}<span class="tag">{e.points.T.length} points</span>{/if}
             {#if tag(e.id)}<span class="tag changed">{tag(e.id)}</span>{/if}
           </td>
         </tr>

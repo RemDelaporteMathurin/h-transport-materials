@@ -5,7 +5,6 @@ import { loadDatabase, loadMain } from './data/load.ts';
 import type { Property, SiteData } from './data/types.ts';
 import { everything, format, matches, parse, reveal, type Filters } from './filters.ts';
 
-const STATUSES = ['draft', 'verified', 'disputed'];
 const STORED = 'htm-explorer';
 
 /** How a record of the database shown compares with the other one */
@@ -83,15 +82,6 @@ export class Explorer {
       return { group, members, chosen: members.filter((m) => this.filters.materials.includes(m.id)).length };
     });
   });
-  statuses = $derived.by(() => {
-    const n = tally(this.entries.filter((e) => matches(e, this.filters, 'statuses')).map((e) => e.status));
-    const others = new Set(this.entries.map((e) => e.status).filter((s) => !STATUSES.includes(s)));
-    return [...STATUSES, ...[...others].sort()].map((id) => ({
-      id,
-      n: n.get(id) ?? 0,
-      on: this.filters.statuses === null || this.filters.statuses.includes(id)
-    }));
-  });
   /** publication years of the whole database */
   years = $derived.by(() => {
     const years = this.entries.map((e) => e.source.year);
@@ -151,15 +141,10 @@ export class Explorer {
     if (!on.delete(isotope)) on.add(isotope);
     if (on.size) this.filters.isotopes = (['H', 'D', 'T'] as const).filter((i) => on.has(i)); // one stays on
   }
-  toggleStatus(status: string) {
-    const all = this.statuses;
-    const on = all.filter((s) => (s.id === status ? !s.on : s.on)).map((s) => s.id);
-    if (on.length) this.filters.statuses = on.length === all.length ? null : on;
-  }
   /** Shows every record of the property again */
   widen() {
-    const { isotopes, statuses, years } = everything(this.filters.property, this.site.properties);
-    Object.assign(this.filters, { isotopes, statuses, years, materials: [] });
+    const { isotopes, years } = everything(this.filters.property, this.site.properties);
+    Object.assign(this.filters, { isotopes, years, materials: [] });
   }
   select(id: string | null) {
     this.filters.record = this.filters.record === id ? null : id;
