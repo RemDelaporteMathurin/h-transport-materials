@@ -38,7 +38,7 @@ The overhauled HTM works as a prototype but is not on `main` yet: it lives on th
 | Overhaul | Branch `feat/records-database`, 41 commits ahead of `main` |
 | Records | 482: 208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation |
 | Materials and sources | 50 materials, 168 sources; 134 records carry digitised data points |
-| Record statuses | 475 draft, 1 disputed, 6 with no curation entry, none verified |
+| Record statuses | None of the 482 records is verified; 6 have no curation entry |
 | Website | Static explorer on GitHub Pages, built from the overhaul branch, with one page per record |
 | Downloads | The whole database as `htm-data.json`, with JSON Schemas; no per-record JSON file |
 | Contribution | Web forms prefilled from the website; a bot turns each form into a pull request and posts a report with plots and checks |
@@ -232,7 +232,7 @@ To define for the new status:
 - [ ] What happens to the status when the record changes (proposed: it is withdrawn, as for verified)
 - [ ] How it shows on the website, in the JSON files and in the statistics cards
 
-The disputed status was dropped on 16 December 2026 (decided by Rémi). A problem raised on a record is an open question on the record. The change form adds one with *Only flag it for a verifier*, and a verified record then goes back to draft.
+A problem raised on a record is an open question on the record, with no status of its own (decided by Rémi on 16 December 2026). The change form adds one with *Only flag it for a verifier*, and a verified record then goes back to draft.
 
 ## WP4. Workflow: from a new record to a citable release
 

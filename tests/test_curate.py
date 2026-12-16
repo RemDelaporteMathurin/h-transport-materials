@@ -115,9 +115,9 @@ def test_a_question_on_a_verified_record(data):
     assert _read(data, W)["curation"]["status"] == "verified"
 
 
-def test_there_is_no_disputed_status():
+def test_unknown_status():
     with pytest.raises(ValidationError):
-        Curation(status="disputed")
+        Curation(status="rejected")
 
 
 def test_unknown_record(data):

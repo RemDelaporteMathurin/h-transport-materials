@@ -353,8 +353,7 @@ passes on all of them.
 
 - A record starts as `draft`. It becomes `verified` when a second person
   has checked it against the PDF and cleared its flags. An unresolved
-  conflict (Fauvet) is an open flag; the `disputed` status that marked it
-  was dropped on 16 December 2026.
+  conflict (Fauvet) is an open flag.
 - Recommended or averaged values are a separate evaluations layer with its
   own authors. They never overwrite records.
 - Contribution tiers: an issue form that a GitHub Action turns into a

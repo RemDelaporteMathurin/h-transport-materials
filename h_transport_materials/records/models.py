@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # Before 1.0.0 a breaking change bumps the minor number instead.
 # Adding or correcting records never changes it: that is the database version.
 # 0.2.0: a record must have a curation block
-# 0.3.0: no disputed status: a problem is an open flag of the record
+# 0.3.0: a record is a draft or verified; a problem is an open flag of the record
 SCHEMA_VERSION = "0.3.0"
 
 PropertyName = Literal[

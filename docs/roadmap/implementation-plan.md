@@ -46,7 +46,7 @@ flake8 h_transport_materials/records --max-line-length=127
 - `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` and package `1.0.0`, then database `2026.2` and package `1.0.1` the same day (2026.2 is the first compiled file that is strict JSON, without NaN). Tags `data-2026.1`, `data-2026.2`, `v1.0.0`, `v1.0.1`; the packages are on PyPI.
 - Branches: only `main` and `bot-assets` (the plots of the record report) remain.
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
-- Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
+- Statuses: none of the 482 records is verified. Every record has a `curation` block (task 1.4).
 - Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the explorer (one `index.html` with the data of the latest release inlined), one page per record, the JSON files of every release and of `main`, and the JSON Schemas. The documentation pages are under `docs/`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
 - Record format version: `SCHEMA_VERSION = "0.2.0"` in `records/models.py`, stamped in the JSON with `data_version`.
@@ -67,7 +67,7 @@ All three live in one repository, with the documentation pages and the automated
 - The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
 - The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026). The IAEA leaves the choice of framework to the project; its team has worked with Angular in the past (reported by Rémi on 16 December 2026).
 - Zenodo is not used. DOIs come from the IAEA DOI service.
-- Record statuses: `draft`, `verified`, plus a new one: recommended by the IAEA. `disputed` was dropped on 16 December 2026 (task 2.3b).
+- Record statuses: `draft`, `verified`, plus a new one: recommended by the IAEA.
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
 - URL access: fixed download addresses plus shareable filter links. No server-side API.
 - Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
@@ -215,7 +215,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 - [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
   Touch points: `Curation.status` in `records/models.py` (a `Literal` of two values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
 
-- [x] **2.3b Drop the disputed status.** Decided by Rémi on 16 December 2026. A problem raised on a record is an open flag, and the flags are the only place for it: no separate kind of flag, no tag on the website. `/dispute` is removed without a replacement, since the change form already adds a flag and makes a verified record a draft again. Record format 0.3.0. `htm:LiPb-D-H-fauvet1988` is a draft with its question kept.
+- [x] **2.3b Problems are open flags.** Decided by Rémi on 16 December 2026. A problem raised on a record is an open flag, and the flags are the only place for it: no status, no separate kind of flag, no tag on the website. The change form adds a flag and makes a verified record a draft again. Record format 0.3.0. `htm:LiPb-D-H-fauvet1988` is a draft with its question kept.
 
 - [ ] **2.4 Pipeline to add a material.**
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
