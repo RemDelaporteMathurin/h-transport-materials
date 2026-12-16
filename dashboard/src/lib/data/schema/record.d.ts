@@ -246,7 +246,7 @@ export interface Transformation {
  * required, even if only `status: draft`
  */
 export interface Curation {
-  status?: "draft" | "verified" | "disputed";
+  status?: "draft" | "verified";
   contributed_by?: string[];
   /**
    * oldest first; `htm curate verify` or `/verify` on a pull request adds one
