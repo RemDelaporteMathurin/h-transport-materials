@@ -65,7 +65,7 @@ All three live in one repository, with the documentation pages and the automated
 - The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026). It marks the records that differ on `main` and can switch to `main`.
 - The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. Done on 15 December 2026: all the pages moved as they were, under `docs/` of the website. Read the Docs is abandoned (decided by Rémi the same day): its configuration is removed from the repository and old links to it are not kept alive. **HUMAN**: delete the project on Read the Docs, which otherwise keeps serving its last build. Most of the user guide still describes the former library: rewriting it is 4.1.
 - The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
-- The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026, for the IAEA to confirm). Task 2.2 is no longer blocked.
+- The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026). The IAEA leaves the choice of framework to the project; its team has worked with Angular in the past (reported by Rémi on 16 December 2026).
 - Zenodo is not used. DOIs come from the IAEA DOI service.
 - Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA. Dropping `disputed` is proposed (task 2.3b).
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
@@ -188,12 +188,22 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   Done when: every address in the guide answers with JSON that validates against the published schema.
 
 - [ ] **2.2 Dashboard on a proper site architecture.** Framework: Svelte (decided on 15 December 2026). Port the current explorer like for like first, checked page by page, then add the new features.
+  Choices made by Rémi on 16 December 2026:
+  - the new dashboard is a preview under `next/` of the website, and replaces the explorer once the comparison passes; the features below come after;
+  - new layout and style from the start: filters on top, plot over the full width, table below, record in a side panel. No IAEA logo or name for now, so that requirement waits;
+  - TypeScript;
+  - with the explorer (step 2): a choice of what colour means (material, author, isotope and others) and a filter on the publication year;
+  - a help page (FAQ) that links to the documentation;
+  - features after the swap: search in the whole database (notes included), statistics (with the share of each journal), how to cite, export of the selection and of the figure, HTM and FESTIM 2 snippets, spread of the selection, comparison of records, coverage map, overlay of one's own data.
+
+  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). So is the help page (step 4; its text is `dashboard/src/lib/help.md`). Next: the comparison with the current explorer and the swap (step 5). The address parameters go in `docs/user/dashboard.rst` at the swap.
+
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
-  - status shown on every record, and a filter on status (the current explorer has it since 15 December 2026: a Status group in the filters, written in the address as `?status=verified,disputed`; keep both);
+  - no status on the records and no filter on it (decided by Rémi on 16 December 2026, in place of the earlier requirement). Nearly every record is a draft, so the status says little: the help page says once that most records have not been checked again, and each record keeps its open questions. How a recommended record shows is decided with 2.3;
   - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;

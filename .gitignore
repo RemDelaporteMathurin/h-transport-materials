@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!dashboard/src/lib/
 lib64/
 parts/
 sdist/
@@ -136,6 +137,12 @@ h_transport_materials/_data/
 
 # static site built by pages/build.py
 _site/
+
+# Svelte dashboard
+dashboard/node_modules/
+dashboard/.svelte-kit/
+dashboard/test-results/
+dashboard/playwright-report/
 
 # written by setuptools_scm at install time
 h_transport_materials/_version.py

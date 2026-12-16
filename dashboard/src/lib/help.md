@@ -1,0 +1,94 @@
+<!--
+The text of the help page. "# " starts a group and "## " a question, which
+ends with its address on the page: {#mean} gives /help/#mean. Keep these
+addresses: the explorer and other pages link to them.
+
+Links: site:... is a file of the website (documentation, data). A test checks
+that the documentation pages exist.
+-->
+
+# Reading the data
+
+## What is a record? {#record}
+
+A record is one property (a diffusivity, a solubility, a permeability, a recombination or a dissociation coefficient) of one hydrogen isotope in one material, from one source. It keeps the values as the paper prints them, the steps HTM applied, and the values that result, in the same units for every record.
+
+Each record has a permanent identifier, such as `htm:W-D-H-frauenfelder1969`, and a page of its own. See [The record database](site:docs/user/records.html).
+
+## Have the records been checked against their paper? {#checked}
+
+A maintainer reviews each new record before it enters the database. Most of the current records come from an earlier version of HTM, however: they were converted automatically and have not yet been compared again with their paper.
+
+What remains to be checked is listed under "Open questions" in each record. Before relying on a value, compare it with the paper: each record gives its reference.
+
+## Why do two papers disagree? {#disagree}
+
+Measured values of the same property often differ by one or more orders of magnitude. Common reasons are the purity and microstructure of the sample, the state of its surface, hydrogen trapped at defects (mostly at low temperature), the method, and the temperature range.
+
+HTM reports what each paper gives and does not choose between them. The record gives the method and the sample when they have been entered, which is still rare: the paper says more.
+
+## What does "HTM's choice" mean? {#choices}
+
+Some values need more than a unit conversion to be compared: a density to convert a concentration, a temperature range when the paper gives none, or a fit when it only gives data points. When the paper does not give what is needed, HTM chooses, and the record says what was chosen and why.
+
+Steps marked "from the paper" use what the paper itself gives.
+
+## Sieverts or Henry? {#laws}
+
+The two laws describe how the amount of dissolved hydrogen depends on the pressure. In metals, hydrogen molecules split into atoms and the solubility follows Sieverts' law, with the square root of the pressure. In many molten salts, hydrogen stays molecular and follows Henry's law, in proportion to the pressure.
+
+The units differ (Pa⁻⁰·⁵ or Pa⁻¹), so the values cannot be plotted together. Permeabilities are split in the same way.
+
+## Where does the curve come from when the paper gives data points? {#fits}
+
+HTM fits an Arrhenius law to the points. If the paper also gives its own fit, the record keeps both and the plot shows the paper's, unless the two differ by more than 10% over the measured range. A curator then chooses one and writes why in the record.
+
+The points are drawn as circles, and the curve covers the temperature range of the source. See [Data points and fits](site:docs/user/records.html#data-points-and-fits).
+
+# Using the explorer
+
+## How do I share what I see? {#share}
+
+Copy the address of the page: it holds the property, the materials, the other filters and the record that is open. Opening it gives the same view.
+
+After a new release, the same address shows the new values.
+
+## What is the difference between a release and main? {#main}
+
+The database is released in versions named by year, such as 2026.2. The explorer shows the latest one. Records added or corrected since then are on the `main` branch of the repository and wait for the next release; "Show main" displays them, and marks those that differ.
+
+`main` changes with each correction, so cite a release.
+
+## What does the mean show? {#mean}
+
+It is the geometric mean of the pre-exponential factors and the arithmetic mean of the energies of the records shown, as computed by the Python package. Every record has the same weight, whatever its method, its age or its temperature range.
+
+The mean law is drawn from the lowest to the highest temperature of all the records, so it can run far from the curves where few of them have data. It is a summary of the selection and not a recommended value.
+
+## How do I download the data? {#download}
+
+- The whole database: [htm-data.json](site:htm-data.json), the latest release.
+- One record: "Download as JSON" on its page.
+- In Python: `pip install h-transport-materials`. Each record gives the lines that load it.
+
+The addresses of all the releases are in [Downloading the database](site:docs/user/data_access.html).
+
+# Taking part
+
+## How do I report an error? {#error}
+
+Open the record and choose "Propose a change". The form is already filled in with the record: correct what is wrong and say where the right value is in the paper. To report a doubt without giving a value, choose "Only flag it for a verifier" in the form.
+
+A GitHub account is needed. See [Contributing to HTM](site:docs/dev/contributing.html).
+
+## How do I add a paper? {#add}
+
+Choose "Contribute a record" at the top of the page and give the values as the paper prints them: HTM does the conversions. An automated program turns the form into a proposed record, with a plot against the existing ones, and a maintainer reviews it.
+
+The record appears on the website at the next release of the database.
+
+## How do I cite HTM? {#cite}
+
+Cite the [DOI of the project](https://doi.org/10.5281/zenodo.7888448) with the version of the database, which is at the bottom of each page. Please also cite the paper each value comes from.
+
+The records are published under the [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) licence.

@@ -108,7 +108,7 @@ Five kinds of user appear:
 | DASH-3 | As a data user, I want a page per record at a permanent address, with its source and status, so that I can refer to it. | In place |
 | DASH-4 | As a data user, I want to send a link that opens the dashboard with my filters applied, so that a colleague sees the same view. | To build |
 | DASH-5 | As a data user, I want download buttons for the whole database and for the record I am viewing, so that I do not have to look for the files. | Partly |
-| DASH-6 | As a data user, I want to see the status of each record and filter on it, so that I can keep only verified or recommended values. The explorer filters on the three existing statuses (`?status=verified` in the address); recommended follows with the status itself. | Partly |
+| DASH-6 | As a data user, I want to see which records the IAEA recommends, so that I can keep only those. The draft and verified statuses are not shown in the new dashboard (decided on 16 December 2026). | To build, with the recommended status |
 | DASH-7 | As a visitor, I want statistics cards (records, materials, sources, records per status), so that I see the size and maturity of the database at a glance. | To build |
 | DASH-8 | As the IAEA, I want the dashboard to carry the IAEA logo and name at an IAEA address, so that users recognise it as an IAEA service. | To build |
 | DASH-9 | As a contributor, I want buttons that open the contribution form prefilled from what I am viewing, so that proposing a record or a correction takes minutes. | In place |
@@ -205,9 +205,9 @@ The dashboard moves from one HTML file to a proper site architecture that still 
 | React with Vite | The most widespread component framework | Largest pool of developers and libraries | More code and more concepts for a site of this size |
 | Astro | Static site generator; the interactive parts are Svelte or React components | Content pages stay simple; the documentation could live in the same site | One more tool to learn |
 
-Decided by Rémi on 15 December 2026, for the IAEA to confirm: Svelte. It was the proposal, unless the IAEA already maintains sites with another framework. What decides is who maintains the dashboard after the handover.
+Decided by Rémi on 15 December 2026: Svelte. The IAEA leaves the choice to the project; its team has worked with Angular in the past. Who maintains the dashboard after the handover is still to settle.
 
-- [ ] Ask the IAEA which front-end tools its web team already uses
+- [x] Ask the IAEA which front-end tools its web team already uses: Angular in the past, no requirement for this project
 - [x] Choose the framework at the start of phase 2: Svelte
 - [ ] Keep the Python build as the only source of the data shown, so the dashboard and the package never differ
 - [ ] Re-estimate the effort of WP2 once the framework is chosen: the rewrite is not counted in it
