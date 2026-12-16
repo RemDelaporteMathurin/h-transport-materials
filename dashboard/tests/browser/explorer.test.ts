@@ -13,17 +13,16 @@ async function open(page: Page) {
 
 const rows = (page: Page) => page.locator('tbody tr');
 
-test('everything comes from the site itself', async ({ page }) => {
+test('everything comes from the site itself', async ({ page, baseURL }) => {
   const hosts = new Set<string>();
   page.on('request', (r) => hosts.add(new URL(r.url()).host));
   await open(page);
-  expect([...hosts]).toEqual(['localhost:4173']);
-  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex');
+  expect([...hosts]).toEqual([new URL(baseURL!).host]);
 });
 
 test('the links to the rest of the site answer', async ({ page, request }) => {
   await open(page);
-  for (const name of ['Go to the current one', 'Database as JSON', 'Schema']) {
+  for (const name of ['Database as JSON', 'Schema']) {
     const address = await page.getByRole('link', { name }).evaluate((a: HTMLAnchorElement) => a.href);
     expect((await request.get(address)).status(), address).toBe(200);
   }

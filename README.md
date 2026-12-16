@@ -33,7 +33,7 @@ The design of the record format is described in [docs/rfc/0001-data-records.md](
 
 # The interactive dashboard
 
-The [dashboard](https://iaea-nds.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source and status. It shows the latest database release, and is rebuilt after each merge and each release.
+The [dashboard](https://iaea-nds.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source. It shows the latest database release, and is rebuilt after each merge and each release.
 
 # The Python interface
 

@@ -57,7 +57,7 @@ jobs:
       # to look at a change before it is merged: unzip it in _site/ and run
       # "npm run serve" in dashboard/
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('_site/next/index.html') != ''
+        if: always() && hashFiles('_site/index.html') != ''
         with:
           name: site
           path: _site

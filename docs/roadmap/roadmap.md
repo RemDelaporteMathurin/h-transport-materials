@@ -39,7 +39,7 @@ The overhauled HTM works as a prototype but is not on `main` yet: it lives on th
 | Records | 482: 208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation |
 | Materials and sources | 50 materials, 168 sources; 134 records carry digitised data points |
 | Record statuses | None of the 482 records is verified; 6 have no curation entry |
-| Website | Static explorer on GitHub Pages, built from the overhaul branch, with one page per record |
+| Website | Static dashboard on GitHub Pages (explorer, one page per record, help), built from `main` |
 | Downloads | The whole database as `htm-data.json`, with JSON Schemas; no per-record JSON file |
 | Contribution | Web forms prefilled from the website; a bot turns each form into a pull request and posts a report with plots and checks |
 | Curation | `/verify` comments on a pull request, by someone with write access who did not contribute the record |
@@ -105,16 +105,16 @@ Five kinds of user appear:
 | --- | --- | --- |
 | DASH-1 | As a data user, I want to plot and compare a property across materials and isotopes in my browser, so that I need nothing installed. | In place |
 | DASH-2 | As a data user, I want to see the experimental points behind a fitted law, so that I can judge the fit. | In place |
-| DASH-3 | As a data user, I want a page per record at a permanent address, with its source and status, so that I can refer to it. | In place |
-| DASH-4 | As a data user, I want to send a link that opens the dashboard with my filters applied, so that a colleague sees the same view. | To build |
+| DASH-3 | As a data user, I want a page per record at a permanent address, with its source, so that I can refer to it. | In place |
+| DASH-4 | As a data user, I want to send a link that opens the dashboard with my filters applied, so that a colleague sees the same view. | In place |
 | DASH-5 | As a data user, I want download buttons for the whole database and for the record I am viewing, so that I do not have to look for the files. | Partly |
-| DASH-6 | As a data user, I want to see which records the IAEA recommends, so that I can keep only those. The draft and verified statuses are not shown in the new dashboard (decided on 16 December 2026). | To build, with the recommended status |
+| DASH-6 | As a data user, I want to see which records the IAEA recommends, so that I can keep only those. The draft and verified statuses are not shown in the dashboard (decided on 16 December 2026). | To build, with the recommended status |
 | DASH-7 | As a visitor, I want statistics cards (records, materials, sources, records per status), so that I see the size and maturity of the database at a glance. | To build |
 | DASH-8 | As the IAEA, I want the dashboard to carry the IAEA logo and name at an IAEA address, so that users recognise it as an IAEA service. | To build |
 | DASH-9 | As a contributor, I want buttons that open the contribution form prefilled from what I am viewing, so that proposing a record or a correction takes minutes. | In place |
 | DASH-10 | As the IAEA maintainer, I want the dashboard to rebuild itself after each merge, so that there is no server to run. | In place |
 | DASH-11 | As a data user, I want a "How to cite" text on the dashboard and on each record page, so that I cite the database and the original paper correctly. | To build |
-| DASH-12 | As a data user, I want one dropdown per material family instead of one long scroll list, so that I find a material quickly. | To build |
+| DASH-12 | As a data user, I want one dropdown per material family instead of one long scroll list, so that I find a material quickly. | In place |
 | DASH-13 | As a data user, I want the dashboard to show the latest released database and to say which version it is, and to tell me when a record has changed since, so that I cite a released value knowingly. | In place |
 | DASH-14 | As a contributor or curator, I want to switch the dashboard to the state of `main`, so that I can see a merged record or correction before the next release. | In place |
 

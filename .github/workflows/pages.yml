@@ -1,5 +1,6 @@
-# Builds the static HTM site from the YAML records, adds the documentation
-# pages under docs/, and deploys the whole to GitHub Pages.
+# Builds the static HTM site: its data from the YAML records, its pages from
+# the dashboard (dashboard/), and the documentation pages under docs/.
+# Deploys the whole to GitHub Pages.
 #
 # Deploys from main. One-time repository settings:
 #   Settings > Pages > Source: GitHub Actions
@@ -79,9 +80,9 @@ jobs:
             gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "htm-data-${tag#data-}.json" --dir "$RUNNER_TEMP/releases"
           done
           ls -l "$RUNNER_TEMP/releases"
-      - name: Build the site
+      - name: Build the data of the site
         run: python pages/build.py --out _site --branch "${{ github.ref_name }}" --commit "${{ github.sha }}" --releases "$RUNNER_TEMP/releases"
-      # the Svelte dashboard, under next/ until it replaces the explorer
+      # the pages: the Svelte dashboard
       - uses: actions/setup-node@v6
         with:
           node-version: "24"

@@ -12,10 +12,6 @@
 
 <svelte:head>
   <link rel="icon" href={asset('favicon.svg')} />
-  {#if __FOLDER__}
-    <!-- a preview: search engines keep the main address -->
-    <meta name="robots" content="noindex" />
-  {/if}
 </svelte:head>
 
 <header>
@@ -30,12 +26,6 @@
     <a class="button" href="{data.repository}/issues/new?template=new-record.yml" rel="external">Contribute a record</a>
   </div>
 </header>
-
-{#if __FOLDER__}
-  <p class="preview">
-    Preview of the next dashboard. <a href={siteFile('')} rel="external">Go to the current one</a>
-  </p>
-{/if}
 
 <main>{@render children()}</main>
 
@@ -92,12 +82,6 @@
     .end {
       margin-left: 0;
     }
-  }
-  .preview {
-    padding: 6px var(--gutter);
-    background: var(--sunken);
-    color: var(--ink-2);
-    font-size: 15px;
   }
   footer {
     display: flex;
