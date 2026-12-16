@@ -1,0 +1,9 @@
+# Curation settings, read by the curation bot (.github/workflows/curate.yml)
+# from the base branch of the pull request.
+
+# GitHub logins of the maintainers who may verify a record they contributed
+# themselves, or changed in the pull request. Everyone else needs a second
+# person. Such a verification needs a note, and the record says that it was
+# made by a contributor.
+verify_own:
+- RemDelaporteMathurin

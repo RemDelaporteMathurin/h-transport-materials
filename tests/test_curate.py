@@ -195,6 +195,33 @@ def test_the_author_of_a_change_cannot_verify_it(data, base):
     assert result["ok"], result["comment"]
 
 
+def test_a_listed_maintainer_can_verify_their_own_contribution(data, base, tmp_path):
+    _change_W(data)
+    issue = {"user": {"login": "Jane"}}
+    bot_pr = _pr("htm-bot[bot]", bot=True)
+    config = tmp_path / "curation.yaml"
+    config.write_text("verify_own:\n- Jane\n", encoding="utf-8")
+    own = curate.verify_own(config)
+    assert own == {"jane"} and curate.verify_own(tmp_path / "missing.yaml") == set()
+    # the note is required, also without open flags
+    result = curate.from_comment(_comment("/verify all", login="Jane"), bot_pr, data, base, issue=issue, own=own)
+    assert not result["ok"] and "needs a note" in result["comment"]
+    result = curate.from_comment(
+        _comment("/verify all\nTable 1, eq. 2", login="Jane"), bot_pr, data, base, issue=issue, own=own, today=TODAY
+    )
+    assert result["ok"], result["comment"]
+    assert result["done"] == [f"verified `{W}` (1 flag resolved), your own contribution"]
+    v = _read(data, W)["curation"]["verifications"][0]
+    assert v["by"] == "github:Jane" and v["note"] == f"Table 1, eq. 2\n\n{curate.OWN_NOTE}"
+    # someone not listed still needs a second person, and a normal verification says nothing more
+    result = curate.from_comment(_comment(f"/verify {AG}\nok", login="Jane"), _pr("bob"), data, base, own=own)
+    assert result["ok"] and curate.OWN_NOTE not in _read(data, AG)["curation"]["verifications"][-1]["note"]
+
+
+def test_the_repository_lists_who_verifies_their_own():
+    assert curate.verify_own(Path(__file__).parent.parent / curate.CONFIG)
+
+
 def test_a_comment_changes_all_or_nothing(data, base):
     before = _text(data, AG)
     result = curate.from_comment(_comment(f"/verify {AG}\n/verify htm:nope"), _pr(), data, base)
