@@ -29,7 +29,7 @@ The README used to link `releases/latest/download/database.json`, which follows 
 >
 > The database is attached as one JSON file, `htm-data-2026.1.json`, with its JSON Schemas (`htm-schema-2026.1.zip`). Record format: 0.2.0.
 >
-> Every record is a draft, except one that is disputed (`htm:LiPb-D-H-fauvet1988`): none has been verified against its source yet. Each record keeps the values as its paper prints them, cites its source, and lists every conversion HTM applies.
+> No record has been verified against its source yet. Each record keeps the values as its paper prints them, cites its source, and lists every conversion HTM applies.
 >
 > Compared with the database shipped in the package 0.18.4:
 >
@@ -60,7 +60,7 @@ The README used to link `releases/latest/download/database.json`, which follows 
 > - Each property carries its record: `.record_id`, and `.record` with the values as printed, the conversions applied and the curation status.
 > - `htm.database_version` gives the database release shipped with the package (`"2026.1"`).
 > - `htm.load(path)` and `htm.get(id, path)` read another compiled database file, for example one attached to a database release.
-> - A command line tool, `htm`: build the database, add a source from its DOI, verify or dispute a record. It needs the new `build` extra: `pip install h-transport-materials[build]`.
+> - A command line tool, `htm`: build the database, add a source from its DOI, verify a record. It needs the new `build` extra: `pip install h-transport-materials[build]`.
 >
 > Changed:
 >

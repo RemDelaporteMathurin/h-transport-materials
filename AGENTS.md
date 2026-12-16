@@ -266,9 +266,9 @@ is `dev`.
   the record comments `/verify <id>` (or `/verify all`), then a note on what
   was checked. Open flags must be resolved: the note is required when there
   are any, and they move into the new `curation.verifications` entry.
-  There is no disputed status (dropped on 16 December 2026): a problem is an
-  open flag, which the change form adds with *Only flag it for a verifier*; a
-  verified record then goes back to draft.
+  A problem raised on a record is an open flag, which the change form adds
+  with *Only flag it for a verifier*; a verified record then goes back to
+  draft.
   The maintainers listed under `verify_own` in `.github/curation.yaml` may
   verify their own contributions (decided on 16 December 2026): the note is
   then always required and a sentence saying so is added to it. The bot reads
