@@ -13,7 +13,10 @@ const address = (page: Page) => page.evaluate(() => location.search + location.h
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Record' });
 /** what the release and main differ by, so that the tests follow the database */
 const differences = async (page: Page) =>
-  (await (await page.request.get('../data/dashboard.json')).json()).dev as Record<'added' | 'changed', string[]>;
+  (await (await page.request.get('../data/dashboard.json')).json()).dev as Record<
+    'added' | 'changed' | 'removed',
+    string[]
+  >;
 
 test('every choice is in the address, and the address gives the same view', async ({ page, context }) => {
   await open(page);
@@ -95,7 +98,8 @@ test('a record that does not exist is said to be missing', async ({ page }) => {
 
 test('the main branch can be shown, with what it changes', async ({ page }) => {
   const { added, changed } = await differences(page);
-  test.skip(!added.length || !changed.length, 'main has no added and changed record');
+  // CI makes a release that differs (scripts/test_release.py)
+  test.skip(!process.env.CI && !(added.length && changed.length), 'main has no added and changed record');
   await open(page, `#${added[0]}`);
   await page.getByRole('status').getByRole('button', { name: 'Show main' }).click();
   await expect(drawer(page)).toContainText('not released yet');
@@ -106,6 +110,24 @@ test('the main branch can be shown, with what it changes', async ({ page }) => {
   await drawer(page).getByRole('button', { name: 'Show the released record' }).click();
   await expect(drawer(page)).toContainText('The change is not released yet.');
   await expect.poll(() => address(page)).not.toContain('db=main');
+});
+
+test('a record that main no longer has is tagged', async ({ page }) => {
+  const { removed } = await differences(page);
+  test.skip(!process.env.CI && !removed.length, 'main has lost no record');
+  await open(page, `#${removed[0]}`);
+  await expect(drawer(page)).toContainText('no longer on main');
+  await expect(page.locator('tbody').getByText('removed on main').first()).toBeVisible();
+});
+
+test('a site without a release says that it is a development build', async ({ page }) => {
+  await page.route('**/data/dashboard.json', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), dev: null } });
+  });
+  await open(page, '?property=diffusivity&db=main');
+  await expect(page.getByText('Development build')).toBeVisible();
+  await expect.poll(() => address(page)).toBe('?property=diffusivity');
 });
 
 test('a failure to load the main branch is said, and the release stays', async ({ page }) => {

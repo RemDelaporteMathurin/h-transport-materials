@@ -88,6 +88,8 @@ export class Explorer {
     } else {
       this.filters = parse(stored() ?? '?material=tungsten,316l_steel', '', properties);
     }
+    // without a release, the site already shows the branch it is built from
+    if (!this.site.dev) this.filters.main = false;
     if (this.filters.main) void this.#loadMain();
   }
 
