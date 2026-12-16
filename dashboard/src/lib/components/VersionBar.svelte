@@ -1,6 +1,7 @@
 <script lang="ts">
   // Which database is shown: the latest release, or the main branch
   import type { Explorer } from '#lib/explorer.svelte.ts';
+  import HelpLink from './HelpLink.svelte';
 
   let { explorer }: { explorer: Explorer } = $props();
   const { dev, shown } = $derived(explorer.site);
@@ -33,6 +34,7 @@
       <span>Release <b>{shown.version}</b>{changes ? `. On main since then: ${changes}.` : ', identical to main.'}</span>
       {#if changes}<button class="link" type="button" onclick={() => explorer.showMain(true)}>Show main</button>{/if}
     {/if}
+    <HelpLink to="main" about="a release or main" />
     {#if explorer.mainError}
       <span role="alert">The main branch could not be loaded. Try again later.</span>
     {/if}
@@ -45,6 +47,7 @@
   .bar {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 2px 12px;
     padding: 8px var(--gutter);
     color: var(--ink-2);

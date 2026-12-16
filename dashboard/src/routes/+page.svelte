@@ -7,6 +7,7 @@
   import { Explorer } from '#lib/explorer.svelte.ts';
   import { ISOTOPES } from '#lib/filters.ts';
   import { energy, number } from '#lib/format.ts';
+  import HelpLink from '#lib/components/HelpLink.svelte';
   import FilterBar from '#lib/components/FilterBar.svelte';
   import Plot from '#lib/components/Plot.svelte';
   import RecordDrawer from '#lib/components/RecordDrawer.svelte';
@@ -169,6 +170,7 @@
               <line x2="30" y1="2" y2="2" stroke="currentColor" stroke-width="3" stroke-dasharray="9 3 3 3" />
             </svg>
             mean law of {explorer.mean.n} records, over all their temperatures: {number(explorer.mean.preExp)} {unit}, {energy(explorer.mean.energy)} eV
+            <HelpLink to="mean" about="what the mean shows" />
           </span>
         {/if}
         <span>Each curve covers the temperature range of its source.</span>

@@ -2,6 +2,7 @@
   // Everything HTM knows of a record, below its title
   import type { Entry } from '#lib/data/entries.ts';
   import { capital, energy, number, range } from '#lib/format.ts';
+  import HelpLink from './HelpLink.svelte';
   import Reported from './Reported.svelte';
 
   interface Props {
@@ -90,7 +91,7 @@
 </section>
 
 <section>
-  <h3>What HTM did</h3>
+  <h3>What HTM did <HelpLink to="choices" about="HTM's choices" /></h3>
   {#each steps as step}
     <p class="step">
       {name(step.op)}
@@ -126,7 +127,7 @@
 
 {#if curation.flags?.length}
   <section>
-    <h3>Open questions</h3>
+    <h3>Open questions <HelpLink to="checked" about="whether records are checked" /></h3>
     <ul>
       {#each curation.flags as flag}<li>{flag}</li>{/each}
     </ul>

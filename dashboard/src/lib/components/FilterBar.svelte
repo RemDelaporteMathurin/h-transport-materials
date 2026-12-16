@@ -2,6 +2,7 @@
   import { capital } from '#lib/format.ts';
   import { ISOTOPES } from '#lib/filters.ts';
   import type { Explorer } from '#lib/explorer.svelte.ts';
+  import HelpLink from './HelpLink.svelte';
   import Menu from './Menu.svelte';
 
   let { explorer }: { explorer: Explorer } = $props();
@@ -40,6 +41,7 @@
           </button>
         {/each}
       </div>
+      <HelpLink to="laws" about="Sieverts or Henry" />
     {/if}
     <div class="switch" role="group" aria-label="Isotope">
       {#each ISOTOPES as i (i)}
@@ -130,10 +132,12 @@
   .row {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     padding: 12px 0;
   }
   .rule {
+    align-self: stretch;
     width: 1px;
     margin: 4px;
     background: var(--rule);

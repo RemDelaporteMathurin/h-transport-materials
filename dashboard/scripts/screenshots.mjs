@@ -9,7 +9,7 @@ const browser = await chromium.launch();
 async function shot(name, options, act = async () => {}, view = '') {
   const page = await browser.newPage(options);
   await page.goto(address + view);
-  await page.locator('.plot .main-svg').first().waitFor();
+  if (!view.startsWith('help')) await page.locator('.plot .main-svg').first().waitFor();
   await act(page);
   await page.evaluate(() => scrollTo(0, 0));
   await page.waitForTimeout(400);
@@ -33,5 +33,7 @@ await shot('panel', { viewport: { width: 1440, height: 1900 } }, undefined, '#ht
 await shot('record-page', { viewport: { width: 1440, height: 1300 } }, undefined, 'records/Fe-D-H-addach2005/');
 await shot('record-page-dark', { ...desktop, colorScheme: 'dark' }, undefined, 'records/W-D-H-frauenfelder1969/');
 await shot('record-page-phone', { viewport: { width: 375, height: 1400 } }, undefined, 'records/LiPb-D-H-fauvet1988/');
+await shot('help', { viewport: { width: 1440, height: 1500 } }, undefined, 'help/#mean');
+await shot('help-phone', { viewport: { width: 375, height: 900 } }, undefined, 'help/');
 await shot('phone', { viewport: { width: 375, height: 800 } });
 await browser.close();

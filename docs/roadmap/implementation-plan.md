@@ -196,14 +196,14 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - a help page (FAQ) that links to the documentation;
   - features after the swap: search in the whole database (notes included), statistics (with the share of each journal), how to cite, export of the selection and of the figure, HTM and FESTIM 2 snippets, spread of the selection, comparison of records, coverage map, overlay of one's own data.
 
-  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). Next: the help page (step 4), then the comparison with the current explorer and the swap (step 5). The address parameters go in `docs/user/dashboard.rst` at the swap.
+  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). So is the help page (step 4; its text is `dashboard/src/lib/help.md`). Next: the comparison with the current explorer and the swap (step 5). The address parameters go in `docs/user/dashboard.rst` at the swap.
 
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
-  - status shown on every record, and a filter on status (the current explorer has it since 15 December 2026: a Status group in the filters, written in the address as `?status=verified,disputed`; keep both);
+  - no status on the records and no filter on it (decided by Rémi on 16 December 2026, in place of the earlier requirement). Nearly every record is a draft, so the status says little: the help page says once that most records have not been checked again, and each record keeps its open questions. How a recommended record shows is decided with 2.3;
   - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;

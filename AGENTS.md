@@ -171,6 +171,10 @@ explorer and `dashboard/` is a preview under `next/`.
 - Links to files the dashboard does not build (`docs/`, JSON files) use
   `siteFile()` and `rel="external"`.
 - The address must not be hard-coded: the same build works in any folder.
+- The text of the help page is `dashboard/src/lib/help.md`. A new feature of the
+  dashboard adds its question there. Keep the `{#...}` addresses: pages link to
+  them.
+- Records are shown without their status (decided on 16 December 2026).
 
 ## Versions and releases
 
