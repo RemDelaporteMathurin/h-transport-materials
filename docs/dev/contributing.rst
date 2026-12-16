@@ -40,6 +40,12 @@ source (see :ref:`records`).
    inconsistent, the reply says what: edit the issue, and the bot processes
    it again.
 
+   GitHub shows the form only once. When you edit the issue you get its text,
+   one heading per field with the answer below it. For the fields that had a
+   list to choose from, the bot adds a note above the answer giving the
+   possible answers; the note only shows while editing. Type the answer below
+   the note, and leave the note in place.
+
 #. On the pull request, a report shows the new record plotted against the
    records HTM already has for the same material and property. A maintainer
    reviews it and merges it.

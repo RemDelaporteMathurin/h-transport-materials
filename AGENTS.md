@@ -167,6 +167,13 @@ is `dev`.
   `contrib/issue-<N>` into `main`. It uses a GitHub App token
   (`HTM_BOT_APP_ID`, `HTM_BOT_PRIVATE_KEY`) so CI runs on its PRs. Editing the
   issue adds a commit to the same PR.
+- GitHub shows a form only when the issue is opened: an edited issue is plain
+  text. So the bot rewrites the issue body once, adding the options of each
+  dropdown as an HTML comment above its answer (`annotate_issue_body`; the
+  comments only show while editing, and the parser drops them). The job skips
+  the `edited` event of its own rewrite. Typed answers are matched whatever
+  the case and spacing (`match_option`), and a wrong one is answered with the
+  options.
 - `.github/workflows/record-report.yml` comments on every PR touching `data/`;
   plots go to the orphan branch `bot-assets`.
 - Contributed records are not in `data/migration/legacy.yaml`; the

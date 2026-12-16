@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 import tempfile
+import textwrap
 import typing
 import urllib.error
 from dataclasses import dataclass, field
@@ -89,7 +90,11 @@ class ContributionError(Exception):
                 "This needs a maintainer: the form cannot express it.\n\n"
                 f"{lines}\n\nA maintainer will pick it up. You do not need to do anything."
             )
-        return f"I could not turn this issue into a record yet:\n\n{lines}\n\nEdit the issue to fix it and I will try again."
+        return (
+            f"I could not turn this issue into a record yet:\n\n{lines}\n\nEdit the issue to fix it and I will try"
+            " again. The form is not shown again when editing: for each field with a fixed list of answers, the"
+            " list is in a note above the answer, in the text of the issue."
+        )
 
 
 @dataclass
@@ -332,8 +337,48 @@ def render_issue_body(form, fields):
     return "\n".join(out)
 
 
+_COMMENT = re.compile(r"<!--.*?-->", flags=re.S)
+_HINT_START = "<!-- Options"
+_HINT = re.compile(re.escape(_HINT_START) + r".*?-->[ \t]*\n*", flags=re.S)
+_HEADING = re.compile(r"^(###[ \t]+.+?[ \t]*)$", flags=re.M)
+
+
+def _hint(item):
+    """The note listing the options of a dropdown, invisible on the rendered issue"""
+    options = item["attributes"]["options"]
+    required = item.get("validations", {}).get("required")
+    how = "type one of these" + ("" if required else ", or _No response_ to leave it empty")
+    if len(options) > 12:
+        listed = textwrap.fill(", ".join(options), width=100, break_long_words=False, break_on_hyphens=False)
+    else:
+        listed = "\n".join(options)
+    return f"{_HINT_START}: {how} (this note is not part of the answer)\n{listed}\n-->"
+
+
+def annotate_issue_body(body, form):
+    """The issue body with the options of each dropdown in a comment above its answer.
+
+    GitHub shows an issue form only when the issue is opened: whoever edits the
+    issue afterwards gets plain text. HTML comments do not show on the issue,
+    only in the text being edited. Applying this twice changes nothing more.
+    """
+    dropdowns = {i["attributes"]["label"]: i for i in form["body"] if i.get("type") == "dropdown"}
+    parts = _HEADING.split(body.replace("\r\n", "\n"))
+    seen = set()  # like parse_issue_body, only the first field of a label counts
+    for n in range(1, len(parts), 2):
+        label = parts[n][3:].strip()
+        if label in seen:
+            continue
+        seen.add(label)
+        if label in dropdowns:
+            text = _HINT.sub("", parts[n + 1])
+            trailing = text[len(text.rstrip()):]
+            parts[n + 1] = f"\n\n{_hint(dropdowns[label])}\n\n{text.strip()}{trailing}"
+    return "".join(parts)
+
+
 def _clean(text):
-    text = text.strip()
+    text = _COMMENT.sub("", text).strip()
     fenced = re.fullmatch(r"```[\w-]*\n(.*?)\n?```", text, flags=re.S)
     if fenced:
         text = fenced.group(1).strip()
@@ -432,6 +477,36 @@ def _oneline(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+def _norm(text):
+    text = str(text).replace("\u2019", "'").replace("\u00ba", "\u00b0")
+    return re.sub(r"\s+", " ", text).strip("` ").casefold()
+
+
+def match_option(value, options, prefix=True):
+    """The option meant by what was typed in an edited issue, or None.
+
+    In this order: the option whatever the case and the spacing, the value HTM
+    stores for it (``sieverts``), the only option starting with what was typed.
+    """
+    typed = _norm(value)
+    same = [o for o in options if _norm(o) == typed]
+    if not same and isinstance(options, dict):
+        same = [o for o, stored in options.items() if isinstance(stored, str) and _norm(stored) == typed]
+    if not same and prefix and len(typed) >= 3:
+        same = [o for o in options if _norm(o).startswith(typed)]
+    return same[0] if len(same) == 1 else None
+
+
+def _one_of(options, value=None):
+    options = list(options)
+    if len(options) <= 8:
+        return "Type one of: " + ", ".join(f"`{o}`" for o in options) + "."
+    close = difflib.get_close_matches(value, options, n=3) if value else []
+    return (f"Did you mean {', '.join(f'`{c}`' for c in close)}? " if close else "") + (
+        "The options are listed above the answer when you edit the issue."
+    )
+
+
 class _Reader:
     """Reads form fields, collecting problems instead of stopping at the first"""
 
@@ -450,12 +525,13 @@ class _Reader:
         value = self.fields.get(fid)
         if value is None:
             if required:
-                self.problems.append(f"**{label}**: choose one of the options.")
+                self.problems.append(f"**{label}** is empty. {_one_of(options)}")
             return _UNSET
-        if value not in options:
-            self.problems.append(f"**{label}**: `{value}` is not one of the options.")
+        option = match_option(value, options)
+        if option is None:
+            self.problems.append(f"**{label}**: `{value}` is not one of the options. {_one_of(options, value)}")
             return _UNSET
-        return options[value] if isinstance(options, dict) else value
+        return options[option] if isinstance(options, dict) else option
 
     def number(self, fid, label, required=False):
         text = self.text(fid, label, required)
@@ -626,6 +702,9 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     method = r.choice("method", "Method", METHODS)
     form = r.choice("form", "What the paper gives", FORMS, required=True)
 
+    if material is not None:
+        # typed by hand in an edited issue: the case and the spacing do not matter
+        material = match_option(material, [*materials, OTHER_MATERIAL], prefix=False) or material
     if material == OTHER_MATERIAL:
         raise ContributionError(
             "The material is not in HTM yet. A maintainer adds it to `data/materials`"
@@ -633,10 +712,7 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
             maintainer=True,
         )
     if material is not None and material not in materials:
-        close = difflib.get_close_matches(material, list(materials), n=3)
-        r.problems.append(
-            f"**Material**: `{material}` is not in HTM." + (f" Did you mean {', '.join(close)}?" if close else "")
-        )
+        r.problems.append(f"**Material**: `{material}` is not in HTM. {_one_of(materials, material)}")
 
     reported, csv_text = None, None
     if form == "arrhenius":
@@ -1041,8 +1117,20 @@ def from_issue(issue, data_dir=build.DATA_DIR, dry_run=False, fetch=sources.fetc
     Returns:
         dict: the result the workflow acts on: ``ok``, and either ``title``,
             ``record_id``, ``files``, ``pr_body`` and ``comment``, or
-            ``maintainer`` and ``comment`` explaining what to fix
+            ``maintainer`` and ``comment`` explaining what to fix. ``body`` is
+            the issue body to write back (the options of the dropdowns added
+            as comments, see annotate_issue_body), or None when it has them
     """
+    result = _from_issue(issue, data_dir, dry_run, fetch)
+    body = (issue.get("body") or "").replace("\r\n", "\n")
+    labels = {label["name"] for label in issue.get("labels", [])}
+    form = change_record_form() if "change-record" in labels else new_record_form(_materials(data_dir))
+    annotated = annotate_issue_body(body, form)
+    result["body"] = annotated if annotated != body and len(annotated.encode("utf-8")) <= MAX_BODY else None
+    return result
+
+
+def _from_issue(issue, data_dir, dry_run, fetch):
     labels = {label["name"] for label in issue.get("labels", [])}
     kind = "change" if "change-record" in labels else "new"
     author = (issue.get("user") or {}).get("login")
