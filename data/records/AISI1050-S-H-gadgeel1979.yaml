@@ -1,0 +1,40 @@
+id: htm:AISI1050-S-H-gadgeel1979
+property: solubility
+law: sieverts
+material: 1050_steel
+isotope: H
+method: unknown
+source:
+  doi: 10.1007/BF02833976
+  location: Figure 5
+reported:
+  form: points
+  file: AISI1050-S-H-gadgeel1979.csv
+  digitised_from: Figure 5
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: ccNTP / cm^3
+transformations:
+- op: concentration_to_solubility
+  params:
+    pressure_column: 2
+    pressure_unit: psi
+    exponent: 0.5
+  origin: htm
+  rationale: The figure gives the hydrogen concentration C (cm3 H2 per cm3 of metal) at a hydrogen
+    pressure of 50 psi; HTM computes S = C / sqrt(p), assuming Sieverts' law.
+note: 'y axis of the figure, as given in the pull request: C (cm3 H2 / cm3 metal), measured at 50 psi H2. The third column of the point file is that pressure: it is not read from the figure.'
+curation:
+  status: draft
+  flags:
+  - 'converted from pull request #310 (digitised by the contributor with a plot digitizer): check the points, the axis units, the figure number and the method against the paper'
+  - 'the pull request takes the gas volume as NTP (293.15 K, 1 atm) and the 50 psi as an absolute pressure: check both in the paper'
+  - 'method not stated in the pull request: set to unknown'
+  contributed_by:
+  - github:WeaverC20

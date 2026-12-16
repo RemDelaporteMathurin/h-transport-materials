@@ -1,0 +1,29 @@
+id: htm:AISI1050-P-H-gadgeel1979
+property: permeability
+law: sieverts
+material: 1050_steel
+isotope: H
+method: gas-permeation
+source:
+  doi: 10.1007/BF02833976
+  location: Figure 3
+reported:
+  form: points
+  file: AISI1050-P-H-gadgeel1979.csv
+  digitised_from: Figure 3
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: ccNTP / cm / s / Pa^0.5
+note: 'y axis of the figure, as given in the pull request: cm3(NTP) H2 / cm / s / (N m^-2)^0.5'
+curation:
+  status: draft
+  flags:
+  - 'converted from pull request #310 (digitised by the contributor with a plot digitizer): check the points, the axis units, the figure number and the method against the paper'
+  contributed_by:
+  - github:WeaverC20

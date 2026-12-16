@@ -1,0 +1,28 @@
+id: htm:AISI1050-D-H-gadgeel1979
+property: diffusivity
+material: 1050_steel
+isotope: H
+method: unknown
+source:
+  doi: 10.1007/BF02833976
+  location: Figure 4
+reported:
+  form: points
+  file: AISI1050-D-H-gadgeel1979.csv
+  digitised_from: Figure 4
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: cm^2 / s
+curation:
+  status: draft
+  flags:
+  - 'converted from pull request #310 (digitised by the contributor with a plot digitizer): check the points, the axis units, the figure number and the method against the paper'
+  - 'method not stated in the pull request: set to unknown'
+  contributed_by:
+  - github:WeaverC20
