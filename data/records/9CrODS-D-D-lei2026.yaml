@@ -1,0 +1,49 @@
+id: htm:9CrODS-D-D-lei2026
+property: diffusivity
+material: 9cr_ods
+isotope: D
+method: gas-permeation
+sample:
+  form: disc, about 1 mm thick, 6 mm diameter permeation area (VCR gaskets)
+  surface: ground, polished with 3 um diamond suspension, cleaned ultrasonically in ethanol
+source:
+  doi: 10.1016/j.fusengdes.2026.116169
+  location: Fig. 4a (points), Table 2 (fit)
+reported:
+  form: points
+  file: 9CrODS-D-D-lei2026.csv
+  digitised_from: Fig. 4a
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m**2 * s**-1
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 3.4e-07
+      unit: m**2 * s**-1
+    act_energy:
+      value: 0.27
+      unit: eV * particle**-1
+    range:
+      value:
+      - 723.0
+      - 823.0
+      unit: K
+    location: Table 2
+note: >-
+  9Cr-ODS, deuterium, effective diffusivity, from fitting the normalised rising permeation transients (Eq. 1, 100 terms). Gas-driven permeation at 723, 773 and 823 K, QMS calibrated with a D2 standard leak (10% uncertainty). The 873 K transient was too noisy to fit and was left out by the authors. The axis of Fig. 4a is labelled m^-2 s^-1; Table 2 and the text give m^2 s^-1.
+curation:
+  status: draft
+  contributed_by:
+  - github:RemDelaporteMathurin
+  flags:
+  - >-
+    Digitised from the embedded Fig. 4 raster (1900 x 521 px) with frame and log-grid calibration. Where
+    another series hides a marker, its centre was read from the series' own line in the marker column
+    (checked on the visible markers: within 2.5%).
