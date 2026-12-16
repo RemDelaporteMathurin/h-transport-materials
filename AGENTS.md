@@ -184,6 +184,10 @@ is `dev`.
   was checked. Open flags must be resolved: the note is required when there
   are any, and they move into the new `curation.verifications` entry.
   `/dispute <id> <reason>` sets `disputed` and adds a flag.
+  The maintainers listed under `verify_own` in `.github/curation.yaml` may
+  verify their own contributions (decided on 16 December 2026): the note is
+  then always required and a sentence saying so is added to it. The bot reads
+  that file from the base branch, never from the pull request.
   `.github/workflows/curate.yml` (must be on `main`) handles the comment and
   commits to the PR branch; it never runs the PR's code and cannot push to
   forks. A verified record whose values change must go back to draft or be

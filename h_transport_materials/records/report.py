@@ -334,7 +334,8 @@ VERIFY_HELP = (
     "```",
     "",
     "Or one record: `/verify htm:<id>`. To dispute one: `/dispute htm:<id> <reason>`."
-    " Who can: people with write access who did not contribute the record or change it in this pull request.",
+    " Who can: people with write access who did not contribute the record or change it in this pull request"
+    " (the maintainers listed in `.github/curation.yaml` may verify their own).",
 )
 
 

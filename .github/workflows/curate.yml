@@ -129,8 +129,11 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/issues/${n}" > "$RUNNER_TEMP/issue.json"
             issue_args=(--issue "$RUNNER_TEMP/issue.json")
           fi
+          # who may verify records they contributed: read from the base branch,
+          # so a pull request cannot give that right to its own author
           htm curate from-comment "$RUNNER_TEMP/comment.json" --pr "$RUNNER_TEMP/pr.json" "${issue_args[@]}" \
-            --data pr/data --base "$RUNNER_TEMP/base/data" --result "$RUNNER_TEMP/result.json"
+            --data pr/data --base "$RUNNER_TEMP/base/data" --result "$RUNNER_TEMP/result.json" \
+            --config trusted/.github/curation.yaml
           echo "ok=$(jq -r .ok "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
 
       - name: Commit to the pull request
