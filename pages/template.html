@@ -139,13 +139,11 @@ dl.kv dd { margin: 0; font-family: var(--font-data); font-size: 12.5px; overflow
 .origin { display: inline-block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 3px; padding: 0 5px; margin-left: 4px; }
 .origin.paper { background: var(--accent-soft); color: var(--accent); }
 .origin.htm { background: var(--warn-soft); color: var(--warn); }
-.tag.disputed { background: var(--warn-soft); color: var(--warn); }
 .tag.changed { background: var(--warn-soft); color: var(--warn); }
 .tag.verified { background: var(--accent-soft); color: var(--accent); }
 .proto .linkbtn { font: inherit; font-weight: 600; }
 .status { font-size: 12px; color: var(--muted); }
 .status b { color: var(--fg); font-weight: 600; }
-.status.disputed b { color: var(--warn); }
 .flags { margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
 footer { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: var(--s4); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -309,9 +307,9 @@ footer a { color: var(--accent); }
   function save() { try { localStorage.setItem("htm-dash", JSON.stringify({ type: state.type, law: state.law, mats: [...state.mats], x: state.x })); } catch (e) {} }
 
   // Record statuses, in the order of the filter. All are shown at the start;
-  // ?status=verified,disputed in the address keeps only those, so that a link
+  // ?status=verified in the address keeps only those, so that a link
   // reproduces the view. A status the page does not know is listed after these.
-  const STATUSES = ["draft", "verified", "disputed"];
+  const STATUSES = ["draft", "verified"];
   const statusList = () => [...STATUSES, ...[...new Set(DB.map(r => r.status))].filter(s => !STATUSES.includes(s)).sort()];
   state.status = null;  // null: every status; otherwise the set of statuses shown
   {
@@ -531,7 +529,7 @@ footer a { color: var(--accent); }
       <td class="num">${sci(r.A)}</td>
       <td class="num">${fmtE(r.E)}</td>
       <td class="num">${fmtR(r.r)}</td>
-      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "disputed" ? '<span class="tag disputed">disputed</span> ' : ""}${r.status === "verified" ? '<span class="tag verified">verified</span> ' : ""}${diffTag(r)}</td></tr>`).join("") ||
+      <td>${r.dT ? '<span class="tag data">data</span> ' : ""}${r.rep.form === "derived" ? '<span class="tag">derived</span> ' : ""}${r.status === "verified" ? '<span class="tag verified">verified</span> ' : ""}${diffTag(r)}</td></tr>`).join("") ||
       `<tr><td colspan="7" style="color:var(--muted);padding:16px">Nothing here. Pick a material on the left, or clear the selection to see every material.
         Missing a paper? <a href="${esc(contributeUrl())}" target="_blank" rel="noopener">Contribute it</a>.</td></tr>`;
     tb.querySelectorAll("tr[data-i]").forEach(tr => {

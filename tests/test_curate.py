@@ -1,4 +1,4 @@
-"""Curation: /verify and /dispute, and verified records that change"""
+"""Curation: /verify, and verified records that change"""
 
 import datetime
 import shutil
@@ -45,7 +45,7 @@ def _text(data, record_id):
     return curate.record_path(data, record_id).read_text(encoding="utf-8")
 
 
-# --- verify and dispute ----------------------------------------------------------
+# --- verify ----------------------------------------------------------------------
 
 
 def test_open_flags_need_a_note(data):
@@ -102,21 +102,22 @@ def test_the_same_person_does_not_verify_twice(data):
     assert [v["by"] for v in _read(data, W)["curation"]["verifications"]] == ["github:remi", "github:jane"]
 
 
-def test_dispute_then_verify(data):
+def test_a_question_on_a_verified_record(data):
+    """A problem is an open flag: the record is a draft until it is verified again"""
     curate.verify(W, "github:remi", data, note="ok")
-    curate.dispute(W, "github:jane", "Fig. 3 gives\n another range", data, pr=4)
-    cur = _read(data, W)["curation"]
-    assert cur["status"] == "disputed"
-    assert cur["flags"] == ["disputed by github:jane in PR #4: Fig. 3 gives another range"]
+    path = data / "records" / "W-D-H-frauenfelder1969.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    content["curation"] |= {"status": "draft", "flags": ["Fig. 3 gives another range"]}
+    path.write_text(yaml.safe_dump(content, sort_keys=False), encoding="utf-8")
     with pytest.raises(CurationError, match="open flags"):
         curate.verify(W, "github:bob", data)
     curate.verify(W, "github:bob", data, note="Fig. 3 is for D, not H")
     assert _read(data, W)["curation"]["status"] == "verified"
 
 
-def test_dispute_needs_a_reason(data):
-    with pytest.raises(CurationError, match="why"):
-        curate.dispute(W, "github:jane", "  ", data)
+def test_there_is_no_disputed_status():
+    with pytest.raises(ValidationError):
+        Curation(status="disputed")
 
 
 def test_unknown_record(data):
@@ -156,8 +157,8 @@ def _change_W(data):
 
 
 def test_parse_comment():
-    commands, note = curate.parse_comment("/verify htm:a htm:b\r\nChecked Table 2.\n\n/dispute htm:c wrong unit\n")
-    assert commands == [("verify", "htm:a htm:b"), ("dispute", "htm:c wrong unit")]
+    commands, note = curate.parse_comment("/verify htm:a htm:b\r\nChecked Table 2.\n\n/verify htm:c\n")
+    assert commands == ["htm:a htm:b", "htm:c"]
     assert note == "Checked Table 2."
     assert curate.parse_comment("LGTM")[0] == []
     assert curate.parse_comment("see /verify in the docs")[0] == []  # only at the start of a line
@@ -235,13 +236,12 @@ def test_verify_all_with_nothing_changed(data, base):
     assert not result["ok"] and "adds or changes no record" in result["comment"]
 
 
-def test_dispute_from_a_comment(data, base):
-    result = curate.from_comment(_comment(f"/dispute {AG} the unit is wrong\nsee Fig. 2"), _pr(), data, base, dry_run=True)
+def test_dry_run_changes_no_file(data, base):
+    result = curate.from_comment(_comment(f"/verify {W}\nChecked Table 2."), _pr(), data, base, dry_run=True)
     assert result["ok"], result["comment"]
-    cur = yaml.safe_load(result["files"]["data/records/Ag-S-H-mclellan1973.yaml"])["curation"]
-    assert cur["status"] == "disputed"
-    assert cur["flags"][-1] == "disputed by github:remi in PR #7: the unit is wrong see Fig. 2"
-    assert _read(data, AG)["curation"]["status"] != "disputed"  # dry run
+    cur = yaml.safe_load(result["files"]["data/records/W-D-H-frauenfelder1969.yaml"])["curation"]
+    assert cur["status"] == "verified"
+    assert _read(data, W)["curation"]["status"] == "draft"
 
 
 def test_cli_from_comment(data, base, tmp_path, capsys):
@@ -298,10 +298,6 @@ def test_report_shows_curation(data, base, tmp_path):
     assert "| Curation | **verified**; verified by github:remi on 2026-11-10 (#7) |" in text
     assert f"| `{W}` | verified | 0 |" in text
     assert "/verify all" in text
-    curate.dispute(W, "github:jane", "wrong range", data)
-    text = report.report_markdown(build.build(base), build.build(data))
-    assert "- disputed by github:jane: wrong range" in text
-    assert f"| `{W}` | disputed | 1 |" in text
 
 
 def test_report_says_when_to_verify_again(data, base):

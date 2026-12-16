@@ -67,7 +67,7 @@ All three live in one repository, with the documentation pages and the automated
 - The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
 - The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026, for the IAEA to confirm). Task 2.2 is no longer blocked.
 - Zenodo is not used. DOIs come from the IAEA DOI service.
-- Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA. Dropping `disputed` is proposed (task 2.3b).
+- Record statuses: `draft`, `verified`, plus a new one: recommended by the IAEA. `disputed` was dropped on 16 December 2026 (task 2.3b).
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
 - URL access: fixed download addresses plus shareable filter links. No server-side API.
 - Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
@@ -203,10 +203,9 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   Done when: the new site passes a page-by-page comparison with the current explorer on a fixed set of records, and CI builds and deploys it.
 
 - [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
-  Touch points: `Curation.status` in `records/models.py` (a `Literal` of three values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
+  Touch points: `Curation.status` in `records/models.py` (a `Literal` of two values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
 
-- [ ] **2.3b Drop the disputed status.** Proposed by Rémi on 15 December 2026; **DECISION** to confirm, with how a record with a known problem stays visible (see WP3 in the roadmap).
-  Touch points: `Curation.status` in `records/models.py` and `SCHEMA_VERSION` (removing a value is a breaking change of the format); `/dispute` in `records/curate.py`, `curate.yml` and `htm curate`; a kind on flags, if concerns are adopted; `tests/test_curate.py`; the status filter and the tags of the explorer; the record report; `docs/user/records.rst`, `docs/user/dashboard.rst`, the RFC and `AGENTS.md`; the record `htm:LiPb-D-H-fauvet1988`, which becomes a draft with its question kept (a change of published status, no change of value, to list in the pull request and the release notes). Do it before 2.3, so that the recommended status is added to the final list.
+- [x] **2.3b Drop the disputed status.** Decided by Rémi on 16 December 2026. A problem raised on a record is an open flag, and the flags are the only place for it: no separate kind of flag, no tag on the website. `/dispute` is removed without a replacement, since the change form already adds a flag and makes a verified record a draft again. Record format 0.3.0. `htm:LiPb-D-H-fauvet1988` is a draft with its question kept.
 
 - [ ] **2.4 Pipeline to add a material.**
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
@@ -236,7 +235,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 ## Phase 4: hand over (proposed June 2027)
 
 - [ ] **4.1 Documentation pages.** Published on the same website as the dashboard (see "Decisions already taken").
-  User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, dispute, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
+  User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
 
 - [ ] **4.2 Training material** for the IAEA maintainer and curators: a worked contribution, a verification, a release.
 

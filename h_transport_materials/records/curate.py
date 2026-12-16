@@ -1,4 +1,4 @@
-"""Curation: verifying and disputing records.
+"""Curation: verifying records.
 
 A record starts as a draft. Someone who did not contribute it checks it
 against the paper and verifies it, which adds an entry to
@@ -18,12 +18,13 @@ On a pull request, someone with write access to the repository comments::
     Checked Table 2 and eq. 3. The method is gas permeation (section 2).
 
 The lines that are not commands are the note. ``/verify all`` verifies every
-record the pull request adds or changes, and ``/dispute <id> <reason>`` marks
-a record as disputed. ``.github/workflows/curate.yml`` runs
+record the pull request adds or changes. ``.github/workflows/curate.yml`` runs
 ``htm curate from-comment`` and commits the result to the pull request.
 
+A problem found in a record that is already in the database is an open flag:
+the change form adds one, and a verified record then goes back to draft.
+
     htm curate verify <id> --by <who> [--note ...]     from the command line
-    htm curate dispute <id> --by <who> --reason ...
     htm curate from-comment comment.json --pr pr.json  the bot
     htm curate check --base base/data --head data      verified records changed since
 """
@@ -43,12 +44,12 @@ from . import build
 from .models import Curation, Record
 
 MARKER = "<!-- htm-curation-bot -->"
-COMMAND = re.compile(r"^[ \t]*/(verify|dispute)\b[ \t]*(.*?)[ \t]*$", re.M)
+COMMAND = re.compile(r"^[ \t]*/verify\b[ \t]*(.*?)[ \t]*$", re.M)
 CURATION_KEYS = list(Curation.model_fields)
 
 
 class CurationError(Exception):
-    """Why a verification or a dispute was refused (markdown, shown to the curator)"""
+    """Why a verification was refused (markdown, shown to the curator)"""
 
 
 # --- the record files -------------------------------------------------------------
@@ -109,7 +110,7 @@ def _validate(record_id, text):
         raise CurationError(f"`{record_id}` would not be valid: {problems}") from e
 
 
-# --- verify and dispute -----------------------------------------------------------
+# --- verify -----------------------------------------------------------------------
 
 
 OWN_NOTE = "Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml)."
@@ -188,34 +189,10 @@ def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None
     return new
 
 
-def dispute_text(text, record_id, by, reason, pr=None):
-    """Marks a record given as YAML text as disputed, with the reason as a flag"""
-    record_id = normalize_id(record_id)
-    reason = re.sub(r"\s+", " ", reason or "").strip()
-    if not reason:
-        raise CurationError(f"Say why `{record_id}` is disputed: `/dispute {record_id} <reason>`.")
-    content = yaml.safe_load(text)
-    curation = dict(content.get("curation") or {})
-    where = f" in PR #{pr}" if pr is not None else ""
-    curation["status"] = "disputed"
-    curation["flags"] = list(curation.get("flags") or []) + [f"disputed by {by}{where}: {reason}"]
-    new = replace_curation(text, _ordered(curation))
-    _validate(record_id, new)
-    return new
-
-
 def verify(record_id, by, data_dir=build.DATA_DIR, **kwargs):
     """Verifies a record file in place (see :func:`verify_text`). Returns its path"""
     path = record_path(data_dir, record_id)
     text = verify_text(path.read_text(encoding="utf-8"), record_id, by, **kwargs)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
-
-
-def dispute(record_id, by, reason, data_dir=build.DATA_DIR, pr=None):
-    """Marks a record file as disputed, in place. Returns its path"""
-    path = record_path(data_dir, record_id)
-    text = dispute_text(path.read_text(encoding="utf-8"), record_id, by, reason, pr=pr)
     path.write_text(text, encoding="utf-8", newline="\n")
     return path
 
@@ -278,13 +255,13 @@ def stale_verifications(base_dir, head_dir):
 
 
 def parse_comment(body):
-    """The commands of a pull request comment and the note around them
+    """The ``/verify`` commands of a pull request comment and the note around them
 
     Returns:
-        tuple: (list of (command, arguments), note)
+        tuple: (list of the arguments of each command, note)
     """
     body = (body or "").replace("\r\n", "\n")
-    commands = [(m.group(1), m.group(2)) for m in COMMAND.finditer(body)]
+    commands = [m.group(1) for m in COMMAND.finditer(body)]
     note = COMMAND.sub("", body)
     note = "\n".join(line.rstrip() for line in note.split("\n")).strip()
     note = re.sub(r"\n{3,}", "\n\n", note)
@@ -292,7 +269,7 @@ def parse_comment(body):
 
 
 def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, today=None, own=()):
-    """Handles a ``/verify`` or ``/dispute`` comment on a pull request
+    """Handles a ``/verify`` comment on a pull request
 
     The workflow has already checked that the commenter has write access.
 
@@ -331,43 +308,34 @@ def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, tod
             texts[path] = path.read_text(encoding="utf-8")
         return path
 
-    for command, args in commands:
+    for args in commands:
         try:
-            if command == "verify":
-                ids = [a for a in re.split(r"[\s,]+", args) if a]
+            ids = [a for a in re.split(r"[\s,]+", args) if a]
+            if not ids:
+                raise CurationError("Say which records: `/verify htm:<id>` or `/verify all`.")
+            if ids == ["all"]:
+                ids = sorted(changed)
                 if not ids:
-                    raise CurationError("Say which records: `/verify htm:<id>` or `/verify all`.")
-                if ids == ["all"]:
-                    ids = sorted(changed)
-                    if not ids:
-                        raise CurationError("This pull request adds or changes no record: name the records to verify.")
-                for record_id in map(normalize_id, ids):
-                    path = text_of(record_id)
-                    n_flags = len((yaml.safe_load(texts[path]).get("curation") or {}).get("flags") or [])
-                    texts[path] = verify_text(
-                        texts[path], record_id, by, note=note, pr=number, commit=commit, today=today,
-                        excluded=excluded if record_id in changed else (),
-                        own=(login or "").lower() in {o.lower() for o in own},
-                    )
-                    entry = yaml.safe_load(texts[path])["curation"]["verifications"][-1]
-                    done.append(
-                        f"verified `{record_id}`"
-                        + (f" ({n_flags} flag{'s' * (n_flags > 1)} resolved)" if n_flags else "")
-                        + (", your own contribution" if OWN_NOTE in (entry.get("note") or "") else "")
-                    )
-            else:
-                record_id, _, reason = args.partition(" ")
-                if not record_id:
-                    raise CurationError("Say which record: `/dispute htm:<id> <reason>`.")
-                reason = " ".join(x for x in (reason, note) if x)
+                    raise CurationError("This pull request adds or changes no record: name the records to verify.")
+            for record_id in map(normalize_id, ids):
                 path = text_of(record_id)
-                texts[path] = dispute_text(texts[path], record_id, by, reason, pr=number)
-                done.append(f"marked `{normalize_id(record_id)}` as disputed")
+                n_flags = len((yaml.safe_load(texts[path]).get("curation") or {}).get("flags") or [])
+                texts[path] = verify_text(
+                    texts[path], record_id, by, note=note, pr=number, commit=commit, today=today,
+                    excluded=excluded if record_id in changed else (),
+                    own=(login or "").lower() in {o.lower() for o in own},
+                )
+                entry = yaml.safe_load(texts[path])["curation"]["verifications"][-1]
+                done.append(
+                    f"verified `{record_id}`"
+                    + (f" ({n_flags} flag{'s' * (n_flags > 1)} resolved)" if n_flags else "")
+                    + (", your own contribution" if OWN_NOTE in (entry.get("note") or "") else "")
+                )
         except CurationError as e:
             errors.append(str(e))
 
     if not commands:
-        errors.append("No command found: start a line with `/verify htm:<id>`, `/verify all` or `/dispute htm:<id> <reason>`.")
+        errors.append("No command found: start a line with `/verify htm:<id>` or `/verify all`.")
     if errors:
         body = "\n\n".join(["I did not change anything:", *[f"- {e}" for e in errors]])
         return {"ok": False, "files": {}, "done": [], "comment": f"{MARKER}\n{body}"}
@@ -407,13 +375,7 @@ def main(argv=None):
     v.add_argument("--commit")
     v.add_argument("--own", action="store_true", help="the verifier contributed the record (maintainers only)")
     v.add_argument("--data", type=Path, default=build.DATA_DIR)
-    d = sub.add_parser("dispute", help="mark a record as disputed")
-    d.add_argument("record")
-    d.add_argument("--by", required=True)
-    d.add_argument("--reason", required=True)
-    d.add_argument("--pr", type=int)
-    d.add_argument("--data", type=Path, default=build.DATA_DIR)
-    c = sub.add_parser("from-comment", help="handle a /verify or /dispute comment on a pull request (the bot)")
+    c = sub.add_parser("from-comment", help="handle a /verify comment on a pull request (the bot)")
     c.add_argument("comment", type=Path, help="the comment JSON (REST API or event payload)")
     c.add_argument("--pr", type=Path, required=True, help="the pull request JSON (REST API)")
     c.add_argument("--issue", type=Path, help="the issue a contribution bot PR comes from (REST API JSON)")
@@ -436,9 +398,6 @@ def main(argv=None):
                     record_id, args.by, args.data, note=args.note, pr=args.pr, commit=args.commit, own=args.own
                 )
                 print(f"verified {normalize_id(record_id)} ({path})")
-        elif args.command == "dispute":
-            path = dispute(args.record, args.by, args.reason, args.data, pr=args.pr)
-            print(f"marked {normalize_id(args.record)} as disputed ({path})")
     except CurationError as e:
         sys.exit(f"error: {e}")
     if args.command == "check":

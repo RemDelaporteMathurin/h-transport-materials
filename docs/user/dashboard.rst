@@ -20,7 +20,7 @@ Isotope
     H, D and T. Several can be on at once.
 
 Status
-    Draft, verified and disputed (see :ref:`records`). All are shown at the
+    Draft and verified (see :ref:`records`). Both are shown at the
     start; click a status to hide it.
 
 Materials
@@ -73,7 +73,7 @@ same view:
    * - ``#htm:W-D-H-frauenfelder1969``
      - The explorer on that record
    * - ``?status=verified``
-     - Only verified records (several statuses: ``?status=verified,disputed``)
+     - Only verified records
    * - ``?db=main``
      - The state of the ``main`` branch
    * - ``records/W-D-H-frauenfelder1969/``
