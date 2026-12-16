@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { curve, valueAt } from '#lib/arrhenius.ts';
 import { assignSlots } from '#lib/colours.ts';
-import { energy, number, range } from '#lib/format.ts';
+import { energy, exact, number, range, unit } from '#lib/format.ts';
 import python from './python-values.json';
 
 // python-values.json holds laws and their values computed by the Python package
@@ -44,4 +44,16 @@ test('numbers', () => {
   expect(range([1100, 2400])).toBe('1100–2400');
   expect(range([723.15, 723.15])).toBe('723');
   expect(range(null)).toBe('not given');
+});
+
+test('reported values keep their digits, and units are printed', () => {
+  expect(exact(1.02e-6)).toBe('1.02 × 10⁻⁶');
+  expect(exact(9000)).toBe('9000');
+  expect(exact(0.0041)).toBe('0.0041');
+  expect(exact(1.87654e24)).toBe('1.87654 × 10²⁴');
+  expect(exact(-965)).toBe('−965');
+  expect(unit('cm**2 * s**-1')).toBe('cm² s⁻¹');
+  expect(unit('mol * m**-1 * s**-1 * MPa**-0.5')).toBe('mol m⁻¹ s⁻¹ MPa⁻⁰·⁵');
+  expect(unit('m^2/s')).toBe('m²/s');
+  expect(unit('degC')).toBe('°C');
 });

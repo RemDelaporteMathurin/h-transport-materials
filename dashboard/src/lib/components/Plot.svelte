@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Data, Layout, PlotlyHTMLElement } from 'plotly.js';
-  import { curve } from '#lib/arrhenius.ts';
-  import { DASHES } from '#lib/colours.ts';
+  import { curve, type Mean } from '#lib/arrhenius.ts';
+  import { DASHES, GREY } from '#lib/colours.ts';
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
   import { number } from '#lib/format.ts';
@@ -11,15 +11,16 @@
     entries: Entry[];
     property: PropertyInfo;
     unit: string;
-    /** material id -> colour slot */
-    slots: Map<string, number>;
+    /** record id -> colour, as a CSS variable */
+    colours: Map<string, string>;
+    mean: Mean | null;
     inverse: boolean;
     showPoints: boolean;
     /** the record drawn in front of the others */
     focus: string | null;
     onselect: (id: string) => void;
   }
-  let { entries, property, unit, slots, inverse, showPoints, focus, onselect }: Props = $props();
+  let { entries, property, unit, colours, mean, inverse, showPoints, focus, onselect }: Props = $props();
 
   let element: HTMLDivElement;
   let Plotly = $state.raw<typeof import('plotly.js') | null>(null);
@@ -56,7 +57,7 @@
     // the record in focus is drawn last, over the others
     const ordered = [...entries].sort((a, b) => Number(a.id === focus) - Number(b.id === focus));
     for (const e of ordered) {
-      const colour = css(`--series-${slots.get(e.record.material) ?? 0}`);
+      const colour = css((colours.get(e.id) ?? GREY).slice(4, -1)) // var(--name) -> --name;
       const inFocus = e.id === focus;
       const opacity = focus && !inFocus ? 0.22 : 1;
       const name = `<b>${e.label}</b><br>${e.material}, ${e.record.isotope}`;
@@ -87,6 +88,19 @@
           customdata: T.map(() => e.id)
         });
       }
+    }
+    if (mean) {
+      const c = curve(mean, mean.range);
+      const at = (T: number, y: number | undefined) =>
+        `<b>Mean of ${mean.n} records</b><br>${Math.round(T)} K: ${number(y ?? NaN)} ${unit}<extra></extra>`;
+      out.push({
+        type: 'scatter',
+        mode: 'lines',
+        x: c.T.map(x),
+        y: c.y,
+        line: { color: css('--ink'), width: 3, dash: 'dashdot' },
+        hovertemplate: c.T.map((T, k) => at(T, c.y[k]))
+      });
     }
     return out;
   }

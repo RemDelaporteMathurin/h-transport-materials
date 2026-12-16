@@ -196,7 +196,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - a help page (FAQ) that links to the documentation;
   - features after the swap: search in the whole database (notes included), statistics (with the share of each journal), how to cite, export of the selection and of the figure, HTM and FESTIM 2 snippets, spread of the selection, comparison of records, coverage map, overlay of one's own data.
 
-  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). Next: what colour means, the mean, the full record panel and the contribution buttons (2b). The address parameters go in `docs/user/dashboard.rst` at the swap.
+  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). Next: the record pages (step 3). The address parameters go in `docs/user/dashboard.rst` at the swap.
 
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);

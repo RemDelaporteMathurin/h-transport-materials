@@ -23,6 +23,13 @@
   --series-6: #008a17;
   --series-7: #6a4ce2;
   --series-8: #ec4647;
+  /* publication years, oldest to latest */
+  --year-1: #84b9f3;
+  --year-2: #5fa4ef;
+  --year-3: #338ced;
+  --year-4: #2370cd;
+  --year-5: #1757ac;
+  --year-6: #0e3d7e;
 
   --font: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
@@ -52,6 +59,12 @@
     --series-6: #0aac23;
     --series-7: #9887ef;
     --series-8: #eb6263;
+    --year-1: #1757ac;
+    --year-2: #2370cd;
+    --year-3: #338ced;
+    --year-4: #6aabf1;
+    --year-5: #9dc8f7;
+    --year-6: #dcebfd;
   }
 }
 /* the same values, when chosen with the button */
@@ -77,6 +90,12 @@
   --series-6: #0aac23;
   --series-7: #9887ef;
   --series-8: #eb6263;
+  --year-1: #1757ac;
+  --year-2: #2370cd;
+  --year-3: #338ced;
+  --year-4: #6aabf1;
+  --year-5: #9dc8f7;
+  --year-6: #dcebfd;
 }
 
 *,
@@ -196,4 +215,18 @@ input[type='checkbox'] {
 .tag.changed {
   background: var(--caution-wash);
   color: var(--caution);
+}
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(110px, max-content) 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+dt {
+  color: var(--ink-2);
+}
+dd {
+  margin: 0;
 }

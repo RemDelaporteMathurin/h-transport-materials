@@ -5,14 +5,15 @@
   interface Props {
     entries: Entry[];
     unit: string;
-    slots: Map<string, number>;
+    /** record id -> colour */
+    colours: Map<string, string>;
     /** how the record differs from the other database, if it does */
     tag: (id: string) => string | null;
     selected: string | null;
     onselect: (id: string) => void;
     onhover: (id: string | null) => void;
   }
-  let { entries, unit, slots, tag, selected, onselect, onhover }: Props = $props();
+  let { entries, unit, colours, tag, selected, onselect, onhover }: Props = $props();
 </script>
 
 <div class="scroll">
@@ -33,7 +34,7 @@
         <!-- the button of the first cell does the same for the keyboard: its click bubbles to the row -->
         <tr class:selected={e.id === selected} onclick={() => onselect(e.id)} onpointerenter={() => onhover(e.id)}>
           <td>
-            <span class="swatch" style:background="var(--series-{slots.get(e.record.material) ?? 0})"></span>
+            <span class="swatch" style:background={colours.get(e.id)}></span>
             <button type="button" aria-pressed={e.id === selected}>{e.label}</button>
           </td>
           <td>{e.material}</td>

@@ -2,8 +2,10 @@
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
   import type { Difference } from '#lib/explorer.svelte.ts';
-  import { capital, energy, number, range } from '#lib/format.ts';
+  import { issueForm, type Prefill } from '#lib/contribute.ts';
+  import { loadPrefill } from '#lib/data/load.ts';
   import { siteFile } from '#lib/links.ts';
+  import RecordDetails from './RecordDetails.svelte';
 
   interface Props {
     entry: Entry;
@@ -12,13 +14,29 @@
     /** the main branch is shown, rather than the release */
     main: boolean;
     release: string;
+    repository: string;
+    /** git ref of the files of the database shown */
+    ref: string;
     onswitch: (main: boolean) => void;
     onclose: () => void;
   }
-  let { entry, property, difference, main, release, onswitch, onclose }: Props = $props();
+  let { entry, property, difference, main, release, repository, ref, onswitch, onclose }: Props = $props();
   const record = $derived(entry.record);
-  const reported = $derived(record.reported);
   const doi = $derived(record.source.doi ?? entry.source.doi);
+  const people = $derived((entry.source.authors?.length ? entry.source.authors : (entry.source.editors ?? [])).map((p) => p.family));
+  const authors = $derived(people.length > 4 ? `${people.slice(0, 3).join(', ')} and ${people.length - 3} others` : people.join(', '));
+
+  // the buttons wait for what the forms start with
+  let prefill = $state.raw<Prefill>({});
+  $effect(() => {
+    let current = true;
+    loadPrefill(main).then(
+      (loaded) => current && (prefill = loaded),
+      () => {}
+    );
+    return () => (current = false);
+  });
+  const forms = $derived(prefill[entry.id]);
 </script>
 
 <aside aria-label="Record">
@@ -31,8 +49,9 @@
   </div>
 
   <p class="quiet">
-    {entry.source.title}{entry.source.journal ? `. ${entry.source.journal}` : ''}.
+    {authors}. {entry.source.title}{entry.source.journal ? `. ${entry.source.journal}` : ''}.
     {#if doi}<a href="https://doi.org/{doi}" rel="external">{doi}</a>{/if}
+    {#if record.source.location}({record.source.location}){/if}
   </p>
   <p>
     <span class="tag {entry.status}">{entry.status}</span>
@@ -55,63 +74,24 @@
     </p>
   {/if}
 
-  <section>
-    <h3>Normalised values</h3>
-    <dl>
-      <dt>Pre-exponential</dt>
-      <dd>{number(entry.preExp)} {entry.unit}</dd>
-      <dt>Energy</dt>
-      <dd>{energy(entry.energy)} eV</dd>
-      <dt>Range</dt>
-      <dd>{range(entry.range)}{entry.range ? ' K' : ''}</dd>
-    </dl>
-  </section>
+  <RecordDetails {entry} snippet={difference !== 'added'} />
 
-  <section>
-    <h3>As published</h3>
-    {#if reported.form === 'arrhenius'}
-      <dl>
-        <dt>Pre-exponential</dt>
-        <dd>{reported.pre_exp.value} {reported.pre_exp.unit}</dd>
-        <dt>Energy</dt>
-        <dd>{reported.act_energy.value} {reported.act_energy.unit}</dd>
-        <dt>Range</dt>
-        <dd>
-          {reported.range ? `${reported.range.value.join(' to ')} ${reported.range.unit ?? 'K'}` : 'not given in the paper'}
-        </dd>
-      </dl>
-    {:else}
-      <p class="quiet">Reported as: {reported.form.replace('_', ' ')}.</p>
+  <div class="actions">
+    {#if forms}
+      <a class="button" href={issueForm(repository, 'change-record.yml', `Change: ${entry.id}`, forms.change)} rel="external">
+        Propose a change
+      </a>
+      <a class="button" href={issueForm(repository, 'new-record.yml', 'New record: ', forms.new)} rel="external">
+        Add a record from this paper
+      </a>
     {/if}
-  </section>
-
-  <section>
-    <h3>What HTM did</h3>
-    {#each record.transformations ?? [] as step}
-      <p class="step">
-        {capital(step.op.replaceAll('_', ' '))}
-        <span class="tag">{step.origin === 'htm' ? "HTM's choice" : 'from the paper'}</span><br />
-        <span class="quiet">{step.rationale}</span>
-      </p>
-    {:else}
-      <p class="quiet">
-        {record.normalized.selected === 'htm_refit' ? 'Fitted the data points.' : 'Unit conversion only.'}
-      </p>
-    {/each}
-  </section>
-
-  {#if record.note}
-    <section>
-      <h3>Note</h3>
-      <p>{record.note}</p>
-    </section>
-  {/if}
-
-  {#if difference !== 'added'}
-    <a class="button" href={siteFile(`records/${entry.file}/`)} rel="external">
-      Record page{difference === 'changed' && main ? ` (release ${release})` : ''}
-    </a>
-  {/if}
+    {#if difference !== 'added'}
+      <a class="button" href={siteFile(`records/${entry.file}/`)} rel="external">
+        Record page{difference === 'changed' && main ? ` (release ${release})` : ''}
+      </a>
+    {/if}
+    <a class="button" href="{repository}/blob/{ref}/data/records/{entry.file}.yaml" rel="external">YAML file</a>
+  </div>
 </aside>
 
 <style>
@@ -137,30 +117,9 @@
     border-radius: 4px;
     background: var(--caution-wash);
   }
-  h3 {
-    margin-bottom: 6px;
-    padding-top: 12px;
-    border-top: 1px solid var(--rule);
-    font-size: 16px;
-    font-weight: 600;
-  }
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 4px 16px;
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-  }
-  dt {
-    color: var(--ink-2);
-  }
-  dd {
-    margin: 0;
-  }
-  .step + .step {
-    margin-top: 8px;
-  }
-  .button {
-    justify-self: start;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 </style>

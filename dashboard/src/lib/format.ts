@@ -25,3 +25,21 @@ export function range(r: [number, number] | null): string {
 export function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const superscript = (n: string) => [...n].map((c) => SUPERSCRIPT[c] ?? (c === '.' ? '·' : c)).join('');
+
+/** A value as the record holds it, with all its digits */
+export function exact(v: number): string {
+  const e = v === 0 ? 0 : Math.floor(Math.log10(Math.abs(v)));
+  if (e >= -3 && e <= 5) return String(v).replace('-', '−');
+  const [mantissa = '', exponent = '0'] = v.toExponential().split('e');
+  return `${mantissa.replace('-', '−')} × 10${superscript(exponent.replace('+', ''))}`;
+}
+
+/** A unit of a record, written for pint, in print: cm**2 * s**-1 gives cm² s⁻¹ */
+export function unit(text: string): string {
+  return text
+    .replace(/(?:\*\*|\^) ?\(?(-?\d+(?:\.\d+)?)\)?/g, (_, power: string) => superscript(power))
+    .replace(/ ?\* ?/g, ' ')
+    .replace(/\bdeg_?C\b/g, '°C');
+}

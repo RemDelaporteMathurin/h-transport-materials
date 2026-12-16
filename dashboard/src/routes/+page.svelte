@@ -1,10 +1,12 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
-  import { DASHES } from '#lib/colours.ts';
+  import { COLOURINGS, DASHES } from '#lib/colours.ts';
+  import { newRecord } from '#lib/contribute.ts';
   import { loadSite } from '#lib/data/load.ts';
   import { Explorer } from '#lib/explorer.svelte.ts';
   import { ISOTOPES } from '#lib/filters.ts';
+  import { energy, number } from '#lib/format.ts';
   import FilterBar from '#lib/components/FilterBar.svelte';
   import Plot from '#lib/components/Plot.svelte';
   import RecordDrawer from '#lib/components/RecordDrawer.svelte';
@@ -76,7 +78,7 @@
 {:else if !explorer}
   <p class="message quiet">Loading the database…</p>
 {:else}
-  {@const { filters, shown, current, site, slots, property, unit } = explorer}
+  {@const { filters, shown, current, site, property, unit, colouring } = explorer}
   <VersionBar {explorer} />
   <FilterBar {explorer} />
 
@@ -97,19 +99,27 @@
         <div class="legend">
           {#each filters.materials as id (id)}
             {@const name = site.materials[id]?.name ?? id}
+            {@const colour = explorer.materialColour(id)}
             <button class="chip" type="button" onclick={() => explorer?.toggleMaterial(id)} aria-label="Remove {name}">
-              <span class="line" style:background="var(--series-{slots.get(id) ?? 0})"></span>
+              {#if colour}<span class="line" style:background={colour}></span>{/if}
               {name} <span class="quiet">×</span>
             </button>
           {:else}
-            <span class="quiet">All materials. Choose some above to give each a colour.</span>
+            <span class="quiet">All materials{filters.colour === 'material' ? '. Choose some above to give each a colour.' : ''}</span>
           {/each}
           {#if filters.materials.length > 1}
             <button class="link" type="button" onclick={() => (filters.materials = [])}>Clear all</button>
           {/if}
         </div>
         <div class="tools">
+          <label>
+            Colour by
+            <select bind:value={filters.colour}>
+              {#each COLOURINGS as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
+            </select>
+          </label>
           <label><input type="checkbox" bind:checked={filters.points} /> Data points</label>
+          <label><input type="checkbox" bind:checked={filters.mean} /> Mean</label>
           <div class="switch" role="group" aria-label="Horizontal axis">
             <button type="button" aria-pressed={filters.inverse} onclick={() => (filters.inverse = true)}>1000/T</button>
             <button type="button" aria-pressed={!filters.inverse} onclick={() => (filters.inverse = false)}>T</button>
@@ -117,11 +127,20 @@
         </div>
       </div>
 
+      {#if colouring.legend.length}
+        <ul class="colours" aria-label="Colours">
+          {#each colouring.legend as g (g.label)}
+            <li><span class="line" style:background={g.colour}></span> {g.label} <span class="quiet">{g.n}</span></li>
+          {/each}
+        </ul>
+      {/if}
+
       <Plot
         entries={shown}
         {property}
         {unit}
-        {slots}
+        colours={colouring.colours}
+        mean={explorer.mean}
         inverse={filters.inverse}
         showPoints={filters.points}
         focus={hovered ?? current?.id ?? null}
@@ -145,6 +164,14 @@
           </span>
         {/each}
         {#if filters.points && shown.some((e) => e.points)}<span>○ measured</span>{/if}
+        {#if explorer.mean}
+          <span>
+            <svg width="30" height="4" aria-hidden="true">
+              <line x2="30" y1="2" y2="2" stroke="currentColor" stroke-width="3" stroke-dasharray="9 3 3 3" />
+            </svg>
+            mean law of {explorer.mean.n} records, over all their temperatures: {number(explorer.mean.preExp)} {unit}, {energy(explorer.mean.energy)} eV
+          </span>
+        {/if}
         <span>Each curve covers the temperature range of its source.</span>
       </p>
 
@@ -156,12 +183,13 @@
             not yet checked against the paper.
           </span>
         {/if}
+        <a class="add" href={newRecord(site.repository, filters, property)} rel="external">Add a missing paper</a>
       </div>
       {#if shown.length}
         <RecordTable
           entries={shown}
           {unit}
-          {slots}
+          colours={colouring.colours}
           {tag}
           selected={current?.id ?? null}
           onselect={(id) => explorer?.select(id)}
@@ -184,6 +212,8 @@
           difference={explorer.difference(current.id)}
           main={filters.main}
           release={site.shown.version}
+          repository={site.repository}
+          ref={filters.main && site.dev ? site.dev.ref : site.shown.ref}
           onswitch={(main) => explorer?.showMain(main)}
           onclose={() => explorer?.select(null)}
         />
@@ -233,6 +263,32 @@
   .line {
     width: 20px;
     height: 3px;
+  }
+  .colours {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+  .colours .line {
+    display: inline-block;
+    margin-right: 4px;
+    vertical-align: 4px;
+  }
+  .tools select {
+    min-height: 34px;
+    margin-left: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--page);
+  }
+  .add {
+    margin-left: auto;
+    font-size: 15px;
   }
   .key {
     display: flex;

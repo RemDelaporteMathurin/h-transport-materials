@@ -1,4 +1,5 @@
-import { assignSlots } from './colours.ts';
+import { mean } from './arrhenius.ts';
+import { assignSlots, groups, type Colouring, type Group } from './colours.ts';
 import { entries as toEntries, type Entry } from './data/entries.ts';
 import { loadDatabase, loadMain } from './data/load.ts';
 import type { Property, SiteData } from './data/types.ts';
@@ -19,7 +20,8 @@ export class Explorer {
 
   #release: Entry[];
   #main: Entry[] | null;
-  #slots = new Map<string, number>();
+  /** the colours given so far, kept when the records shown change */
+  #slots = new Map<Colouring, Map<string, number>>();
 
   private constructor(site: SiteData, release: Entry[]) {
     this.site = site;
@@ -44,7 +46,29 @@ export class Explorer {
       .sort((a, b) => a.material.localeCompare(b.material) || a.source.year - b.source.year)
   );
   current = $derived.by(() => this.shown.find((e) => e.id === this.filters.record));
-  slots = $derived.by(() => (this.#slots = assignSlots(this.filters.materials, this.#slots)));
+  mean = $derived.by(() => (this.filters.mean ? mean(this.shown) : null));
+
+  /** the colour of each record shown, and what the colours mean */
+  colouring = $derived.by((): { colours: Map<string, string>; legend: Group[] } => {
+    const by = this.filters.colour;
+    if (by === 'material') {
+      const slots = this.materialSlots;
+      const colour = (e: Entry) => `var(--series-${slots.get(e.record.material) ?? 0})`;
+      return { colours: new Map(this.shown.map((e) => [e.id, colour(e)])), legend: [] };
+    }
+    const { colours, legend, slots } = groups(this.shown, by, this.#slots.get(by));
+    if (slots) this.#slots.set(by, slots);
+    return { colours, legend };
+  });
+  materialSlots = $derived.by(() => {
+    const slots = assignSlots(this.filters.materials, this.#slots.get('material'));
+    this.#slots.set('material', slots);
+    return slots;
+  });
+  /** the colour of a material chosen, when colour means the material */
+  materialColour(id: string): string | null {
+    return this.filters.colour === 'material' ? `var(--series-${this.materialSlots.get(id) ?? 0})` : null;
+  }
 
   properties = $derived.by(() =>
     this.site.properties.map((p) => ({ ...p, n: this.entries.filter((e) => e.record.property === p.id).length }))
@@ -103,8 +127,8 @@ export class Explorer {
   /** Keeps the choices for the next visit. Not those that hide records or
    * change the database: coming back to them unaware would mislead. */
   store() {
-    const { property, law, materials, inverse } = this.filters;
-    const kept = { ...everything(property, this.site.properties), law, materials, inverse };
+    const { property, law, materials, inverse, colour } = this.filters;
+    const kept = { ...everything(property, this.site.properties), law, materials, inverse, colour };
     try {
       localStorage.setItem(STORED, format(kept, this.site.properties));
     } catch {

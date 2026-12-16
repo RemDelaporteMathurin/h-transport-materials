@@ -1,5 +1,6 @@
 // What the explorer shows, and how it is written in the address. People share
 // and cite these addresses: keep reading the old ones when adding to them.
+import { COLOURINGS, type Colouring } from './colours.ts';
 import type { Entry } from './data/entries.ts';
 import type { Isotope, Law, Property, PropertyInfo } from './data/types.ts';
 
@@ -19,6 +20,9 @@ export interface Filters {
   /** 1000/T on the horizontal axis, rather than T */
   inverse: boolean;
   points: boolean;
+  /** the mean law of the records shown */
+  mean: boolean;
+  colour: Colouring;
   /** the state of the main branch, rather than the latest release */
   main: boolean;
   /** id of the record that is open */
@@ -35,6 +39,8 @@ export function everything(property: Property, properties: PropertyInfo[]): Filt
     years: [null, null],
     inverse: true,
     points: true,
+    mean: false,
+    colour: 'material',
     main: false,
     record: null
   };
@@ -71,6 +77,8 @@ export function parse(search: string, hash: string, properties: PropertyInfo[]):
   }
   filters.inverse = query.get('x') !== 'T';
   filters.points = query.get('points') !== 'no';
+  filters.mean = query.get('mean') === 'yes';
+  filters.colour = COLOURINGS.find((c) => c.id === query.get('colour'))?.id ?? 'material';
   filters.main = query.get('db') === 'main';
   filters.record = readRecord(hash);
   return filters;
@@ -98,6 +106,8 @@ export function format(filters: Filters, properties: PropertyInfo[]): string {
   if (from !== null || to !== null) add('year', from === to ? String(from) : `${from ?? ''}-${to ?? ''}`);
   if (!filters.inverse) add('x', 'T');
   if (!filters.points) add('points', 'no');
+  if (filters.mean) add('mean', 'yes');
+  if (filters.colour !== 'material') add('colour', filters.colour);
   if (filters.main) add('db', 'main');
   // commas stay readable: they are allowed as they are
   const search = query.map(([k, v]) => `${k}=${encodeURIComponent(v).replaceAll('%2C', ',')}`).join('&');

@@ -26,5 +26,9 @@ await shot('menu', desktop, (page) => page.getByRole('button', { name: 'Steels' 
 await shot('all', desktop, (page) => page.getByRole('button', { name: 'Clear all' }).click());
 await shot('filters', desktop, (page) => page.getByRole('button', { name: /^Published/ }).click(), '?property=diffusivity&status=draft&year=1960-2000');
 await shot('main', desktop, undefined, '?property=diffusivity&db=main');
+for (const colour of ['author', 'year', 'isotope', 'status'])
+  await shot(`colour-${colour}`, desktop, undefined, `?property=diffusivity&material=tungsten,iron&colour=${colour}&mean=yes`);
+await shot('year-dark', { ...desktop, colorScheme: 'dark' }, undefined, '?property=diffusivity&colour=year');
+await shot('panel', { viewport: { width: 1440, height: 1900 } }, undefined, '#htm:Fe-D-H-addach2005');
 await shot('phone', { viewport: { width: 375, height: 800 } });
 await browser.close();
