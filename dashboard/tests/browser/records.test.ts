@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Record' });
 
 test('every record has a page', async ({ request }) => {
-  const db = await (await request.get('../htm-data.json')).json();
+  const db = await (await request.get('htm-data.json')).json();
   const missing: string[] = [];
   for (const { id } of db.records as { id: string }[]) {
     const response = await request.get(`records/${id.replace('htm:', '')}/`);
@@ -54,7 +54,7 @@ test('from the explorer to a record page and back', async ({ page }) => {
 });
 
 test('a computed record links to the pages of the records it comes from', async ({ page, request }) => {
-  const db = await (await request.get('../htm-data.json')).json();
+  const db = await (await request.get('htm-data.json')).json();
   type Derived = { id: string; reported: { form: string; factors: { record: string }[] } };
   const derived = (db.records as Derived[]).find((r) => r.reported.form === 'derived')!;
   const input = derived.reported.factors[0]!.record;

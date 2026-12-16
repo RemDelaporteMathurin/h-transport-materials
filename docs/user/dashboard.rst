@@ -6,10 +6,12 @@ The database explorer
 The `database explorer <https://iaea-nds.github.io/h-transport-materials/>`_
 is a website to browse, plot and download the records.
 
+The *Help* page of the website answers the most frequent questions.
+
 Choosing what to look at
 ------------------------
 
-The panel on the left holds the filters:
+The filters are above the plot:
 
 Property
     Diffusivity, solubility, permeability, recombination or dissociation
@@ -19,27 +21,33 @@ Property
 Isotope
     H, D and T. Several can be on at once.
 
-Status
-    Draft and verified (see :ref:`records`). Both are shown at the
-    start; click a status to hide it.
-
 Materials
-    Grouped by family. The number next to each material is the number of
+    One menu per family. The number next to each material is the number of
     records that match the other filters. With no material ticked, all are
     shown.
 
+Publication year
+    The first and the last year, both included. Either can be left empty.
+
 The plot shows each record over the temperature range of its source, with the
 experimental points where the record has some. The horizontal axis can be the
-temperature or 1000/T. The table under the plot lists the same records.
+temperature or 1000/T. The line style gives the isotope, and *Colour by*
+chooses what the colours mean: the material, the isotope, the first author, the
+publication year or the method.
+
+*Mean* adds the mean law of the records shown, computed as in the Python
+package. It is a summary of the selection and not a recommended value.
+
+The table under the plot lists the same records.
 
 One record
 ----------
 
-Click a curve or a row of the table to open the record sheet. It shows what
-the paper prints next to the normalised values, the steps HTM applied, HTM's
-own assumptions, the status and the open questions. From there:
+Click a curve or a row of the table to open a record. The panel shows what the
+paper prints next to the normalised values, the steps HTM applied, HTM's own
+choices and the open questions. From there:
 
-* *Open the paper* follows the DOI;
+* the DOI leads to the paper;
 * *Record page* opens the permanent page of the record, which can be cited or
   linked, and offers the record as a JSON file;
 * the Python lines to get the same property with the package can be copied;
@@ -49,8 +57,8 @@ own assumptions, the status and the open questions. From there:
 Released database and main branch
 ---------------------------------
 
-The explorer shows the latest database release, and says which one in the
-banner at the top. Records added or corrected since that release are on the
+The explorer shows the latest database release, and says which one at
+the top of the page. Records added or corrected since that release are on the
 ``main`` branch of the repository and wait for the next release. The explorer
 marks the records that differ, and *Show main* switches the whole page to the
 state of ``main``.
@@ -61,23 +69,53 @@ a release.
 Links that reproduce a view
 ---------------------------
 
-Some choices are written in the address of the page, so that a link opens the
-same view:
+The address of the page follows the choices made, so it can be copied at any
+time to share a view. For example, the diffusivity of deuterium and tritium in
+tungsten and 316L steel::
+
+    https://iaea-nds.github.io/h-transport-materials/?property=diffusivity&material=tungsten,316l_steel&isotope=D,T
+
+The parameters can be combined in any order. One that is absent keeps its
+default value.
 
 .. list-table::
    :header-rows: 1
-   :widths: 40 60
+   :widths: 30 70
 
-   * - Address ends with
-     - Opens
-   * - ``#htm:W-D-H-frauenfelder1969``
-     - The explorer on that record
-   * - ``?status=verified``
-     - Only verified records
-   * - ``?db=main``
-     - The state of the ``main`` branch
-   * - ``records/W-D-H-frauenfelder1969/``
-     - The page of one record
+   * - Parameter
+     - Values
+   * - ``property``
+     - ``diffusivity`` (default), ``solubility``, ``permeability``,
+       ``recombination_coeff`` or ``dissociation_coeff``
+   * - ``law``
+     - ``sieverts`` (default) or ``henry``, for solubilities and
+       permeabilities
+   * - ``material``
+     - Identifiers of materials, separated by commas. All by default
+   * - ``isotope``
+     - ``H``, ``D``, ``T``, separated by commas. All by default
+   * - ``year``
+     - Publication year: ``1969``, ``1960-2000``, ``1990-`` (from 1990) or
+       ``-1990`` (up to 1990)
+   * - ``colour``
+     - ``material`` (default), ``isotope``, ``author``, ``year`` or ``method``
+   * - ``x``
+     - ``T`` for the temperature on the horizontal axis. 1000/T by default
+   * - ``points``
+     - ``no`` hides the data points
+   * - ``mean``
+     - ``yes`` shows the mean
+   * - ``db``
+     - ``main`` shows the state of the ``main`` branch
+
+Ending the address with ``#`` and the identifier of a record opens that record,
+for example ``#htm:W-D-H-frauenfelder1969``.
+
+An address without any parameter shows the choices of the last visit, which the
+browser keeps.
+
+The page of one record is at ``records/`` followed by its identifier without
+``htm:``, for example ``records/W-D-H-frauenfelder1969/``.
 
 Downloading
 -----------
@@ -90,5 +128,5 @@ Adding or correcting a record
 
 *Contribute a record*, at the top of the page, opens a form for a new record,
 filled in with the property and the material being looked at. *Propose a
-change*, on a record sheet, opens the form to correct that record. Both
+change*, on an open record, opens the form to correct that record. Both
 require a GitHub account: see :ref:`contributing`.

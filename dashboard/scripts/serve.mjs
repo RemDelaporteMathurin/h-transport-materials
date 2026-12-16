@@ -1,5 +1,5 @@
 // Serves the built site as GitHub Pages does, under /h-transport-materials/:
-// npm run serve, then http://localhost:4173/h-transport-materials/next/
+// npm run serve, then http://localhost:4173/h-transport-materials/
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';

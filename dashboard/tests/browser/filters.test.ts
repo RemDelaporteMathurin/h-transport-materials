@@ -13,7 +13,7 @@ const address = (page: Page) => page.evaluate(() => location.search + location.h
 const drawer = (page: Page) => page.getByRole('complementary', { name: 'Record' });
 /** what the release and main differ by, so that the tests follow the database */
 const differences = async (page: Page) =>
-  (await (await page.request.get('../data/dashboard.json')).json()).dev as Record<
+  (await (await page.request.get('data/dashboard.json')).json()).dev as Record<
     'added' | 'changed' | 'removed',
     string[]
   >;
@@ -56,7 +56,7 @@ test('the publication years limit the records', async ({ page }) => {
   await expect.poll(() => count(page)).toBe(all);
 });
 
-test('the links of the current explorer work', async ({ page }) => {
+test('the links of the former explorer work', async ({ page }) => {
   await open(page, '#htm:W-D-H-frauenfelder1969');
   await expect(drawer(page)).toContainText('htm:W-D-H-frauenfelder1969');
   expect(new Set(await column(page, 2))).toEqual(new Set(['Tungsten']));

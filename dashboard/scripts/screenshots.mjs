@@ -3,7 +3,7 @@
 import { chromium } from '@playwright/test';
 
 const folder = process.argv[2] ?? 'test-results/screenshots';
-const address = 'http://localhost:4173/h-transport-materials/next/';
+const address = `http://localhost:${process.env.PORT ?? 4173}/h-transport-materials/`;
 const browser = await chromium.launch();
 
 async function shot(name, options, act = async () => {}, view = '') {

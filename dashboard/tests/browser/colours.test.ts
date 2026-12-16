@@ -49,7 +49,7 @@ test('the record panel gives what is printed, the choices of HTM and the forms',
 });
 
 test('a computed record leads to the records it comes from', async ({ page }) => {
-  const db = await (await page.request.get('../htm-data.json')).json();
+  const db = await (await page.request.get('htm-data.json')).json();
   type Derived = { id: string; reported: { form: string; factors: { record: string }[] } };
   const derived = (db.records as Derived[]).find((r) => r.reported.form === 'derived')!;
   await open(page, `#${derived.id}`);

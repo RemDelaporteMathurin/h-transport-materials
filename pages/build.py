@@ -1,20 +1,20 @@
-"""Builds the static HTM site (GitHub Pages) from the YAML records.
+"""Builds the data of the HTM site (GitHub Pages) from the YAML records.
+
+The pages are the dashboard (dashboard/, SvelteKit): it reads the files written
+here, and "npm run build" adds its pages next to them.
 
 Usage::
 
     python pages/build.py --out _site [--branch NAME] [--commit SHA] [--releases DIR]
 
 Writes:
-    index.html                  the explorer (pages/template.html with the data inlined)
-    records/<id>/index.html     one page per record, with schema.org metadata
     records/<id>/record.json    the record with its source and material (record-file schema)
     htm-data.json               the database the site shows
     data/<version>/htm-data.json   each database release found in DIR, unchanged
     data/latest/htm-data.json      the newest of them
     data/dev/htm-data.json         data/ as it is on the branch built, not released
-    data/dev/explorer.json         the same, in the explorer's compact form (loaded on demand)
     data/versions.json             the list of releases
-    data/dashboard.json            what the Svelte dashboard (dashboard/) needs besides the database
+    data/dashboard.json            what the dashboard needs besides the database
     data/prefill.json              texts that prefill the contribution forms, per record
     data/dev/prefill.json          the same for the development build
     schema/*.schema.json        JSON Schemas (data/ files and compiled files)
@@ -27,13 +27,12 @@ The site shows the latest database release (decided on 15 December 2026):
 the explorer, the record pages and htm-data.json come from it. Without
 --releases, or before the first release, it shows the development build.
 The explorer marks the records that differ on the branch built and can
-switch to it: it then loads data/dev/explorer.json.
+switch to it: it then loads data/dev/htm-data.json.
 
 Needs the build extra (pydantic, pyyaml), not the rest of the library.
 """
 
 import argparse
-import html
 import json
 import math
 import re
@@ -49,13 +48,6 @@ from h_transport_materials.records import build, contribute, report, schema  # n
 
 REPO = "https://github.com/IAEA-NDS/h-transport-materials"
 
-CLASSES = {
-    "diffusivity": "Diffusivity",
-    "solubility": "Solubility",
-    "permeability": "Permeability",
-    "recombination_coeff": "RecombinationCoeff",
-    "dissociation_coeff": "DissociationCoeff",
-}
 UNITS = {
     ("diffusivity", None): "m²/s",
     ("solubility", "sieverts"): "m⁻³ Pa⁻⁰·⁵",
@@ -65,7 +57,6 @@ UNITS = {
     ("recombination_coeff", None): "m⁴/s",
     ("dissociation_coeff", None): "m⁻² s⁻¹ Pa⁻¹",
 }
-LAWS = {"sieverts": "sievert", "henry": "henry", None: None}
 
 # How the dashboard presents the properties, in the order of its menus.
 # "python" is the group of the package holding these records (htm.diffusivities)
@@ -93,74 +84,6 @@ MATERIAL_NAMES = {
     "oxidized_1605": "1605 (oxidised)", "thermacore": "Thermacore", "thermacore_oxidized": "Thermacore (oxidised)",
 }
 MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"]
-
-
-def _people(source):
-    people = source.get("authors") or source.get("editors") or []
-    names = [p["family"] for p in people]
-    return names, "; ".join(names[:4]) + (" et al." if len(names) > 4 else "")
-
-
-def compact(db):
-    """One small dict per record, with the fields the explorer uses"""
-    materials = {m["id"]: m for m in db["materials"]}
-    sources = {s["key"]: s for s in db["sources"]}
-    out = []
-    for r in db["records"]:
-        n = r["normalized"]
-        src = sources[r["source"]["key"]]
-        names, authors = _people(src)
-        if n["selected"] == "constant":
-            T = n["temperature"]["value"]
-            A, E, T_range = n["value"]["value"], 0.0, [T, T]
-        else:
-            A, E = n["pre_exp"]["value"], n["act_energy"]["value"]
-            T_range = n["range"]["value"] if n.get("range") else None
-        sample = r.get("sample") or {}
-        entry = {
-            "id": r["id"],
-            "file": r["id"].removeprefix("htm:"),
-            "t": CLASSES[r["property"]],
-            "m": r["material"],
-            "fam": materials[r["material"]].get("families", []),
-            "a": names[0].lower() if names else "",
-            "y": src["year"],
-            "iso": r["isotope"],
-            "A": A,
-            "E": E,
-            "u": UNITS[(r["property"], r.get("law"))],
-            "law": LAWS[r.get("law")],
-            "r": T_range,
-            "doi": r["source"].get("doi") or src.get("doi"),
-            "src": src["key"],
-            "title": src["title"],
-            "journal": src.get("journal"),
-            "authors": authors,
-            "loc": r["source"].get("location"),
-            "note": r.get("note"),
-            "method": r.get("method"),
-            "sample": sample.get("form") or sample.get("surface"),
-            "rep": r["reported"],
-            "tr": r.get("transformations") or [],
-            "asm": r.get("htm_assumptions") or [],
-            "status": r["curation"]["status"],
-            "flags": r["curation"].get("flags") or [],
-            "sel": n["selected"],
-            # issue form fields prefilled by "Add a record from this paper" and "Propose a change"
-            "pn": contribute.prefill_new(r),
-            "pc": contribute.prefill_change(r),
-        }
-        if "points" in n:
-            # some point files keep the legacy nan,nan padding rows; the
-            # browser's JSON.parse rejects NaN, so they are left out here
-            pairs = [(T, y) for T, y in zip(n["points"]["T"]["value"], n["points"]["y"]["value"])
-                     if math.isfinite(T) and math.isfinite(y)]
-            entry["dT"] = [round(T, 3) for T, _ in pairs]
-            entry["dy"] = [float(f"{y:.5g}") for _, y in pairs]
-        if "fit_discrepancy" in n:
-            entry["fd"] = n["fit_discrepancy"]["max_relative"]
-        out.append({k: v for k, v in entry.items() if v is not None})
-    return out
 
 
 def material_name(material_id):
@@ -350,60 +273,6 @@ def _git(*args):
         return "unknown"
 
 
-def record_page(rec, raw, branch):
-    """A small static page per record: the citable URL, with schema.org metadata"""
-    e = html.escape
-    jsonld = {
-        "@context": "https://schema.org",
-        "@type": "Dataset",
-        "identifier": rec["id"],
-        "name": f"{rec['t']} of hydrogen ({rec['iso']}) in {rec['m']}, {rec['a'].capitalize()} {rec['y']}",
-        "description": f"{rec['t']} record of H-Transport Materials, as published in {rec['title']}",
-        "isBasedOn": f"https://doi.org/{rec['doi']}" if rec.get("doi") else None,
-        "license": "https://creativecommons.org/licenses/by/4.0/",
-        "url": f"{REPO}/blob/{branch}/data/records/{rec['file']}.yaml",
-    }
-    jsonld = {k: v for k, v in jsonld.items() if v is not None}
-    body = json.dumps(raw, indent=1, ensure_ascii=False)
-    flags = "".join(f"<li>{e(f)}</li>" for f in rec.get("flags", []))
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(rec['id'])} | H-Transport Materials</title>
-<meta name="description" content="{e(jsonld['name'])}">
-<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
-<style>
-:root {{ --bg: #f5f6f8; --fg: #16202c; --muted: #5b6878; --line: #dde2e9; --accent: #1f5fbf; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #0f141b; --fg: #e3e8ef; --muted: #93a0b1; --line: #2a3441; --accent: #7fb0ff; }} }}
-body {{ background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; margin: 0; }}
-main {{ max-width: 860px; margin: 0 auto; padding: 24px 16px; }}
-a {{ color: var(--accent); }}
-.muted {{ color: var(--muted); }}
-pre {{ border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 12.5px; }}
-code {{ font-family: ui-monospace, Menlo, monospace; }}
-</style>
-</head>
-<body>
-<main>
-<p><a href="../../#{e(rec['id'])}">Open in the explorer</a> · <a href="record.json" download="{e(rec['file'])}.json">Download as JSON</a> · <a href="{e(jsonld['url'])}">YAML on GitHub</a> · <a href="../../docs/">Documentation</a></p>
-<h1>{e(rec['a'].capitalize())} {rec['y']}: {e(rec['t'])}, {e(rec['m'])}, {e(rec['iso'])}</h1>
-<p><code>{e(rec['id'])}</code> · status: <b>{e(rec['status'])}</b></p>
-<p>{e(rec['title'])}{'. ' + e(rec['journal']) if rec.get('journal') else ''}. {e(rec['authors'])}.
-{f'<a href="https://doi.org/{e(rec["doi"])}">doi:{e(rec["doi"])}</a>' if rec.get('doi') else ''}</p>
-{f'<p class="muted">Note: {e(rec["note"])}</p>' if rec.get('note') else ''}
-{f'<h2>Open questions</h2><ul>{flags}</ul>' if flags else ''}
-<h2>Record</h2>
-<p class="muted">As published (<code>reported</code>), what HTM did (<code>transformations</code>),
-and the normalised values.</p>
-<pre><code>{e(body)}</code></pre>
-</main>
-</body>
-</html>
-"""
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=Path("_site"))
@@ -425,45 +294,10 @@ def main(argv=None):
     )
 
     # the site shows the latest release; its YAML links point to the release tag
-    meta_dev = None
     if latest is not None:
         db, shown, ref = json.loads(latest), latest, f"data-{versions[-1]}"
-        # what the branch holds that the release does not: marked in the
-        # explorer, which can switch to the development build
-        d = report.diff(db, dev)
-        meta_dev = {
-            "version": dev["data_version"],
-            "ref": branch,
-            "url": "data/dev/explorer.json",
-            "added": [r["id"] for r in d["added"]],
-            "changed": [after["id"] for _, after in d["changed"]],
-            "removed": [r["id"] for r in d["removed"]],
-        }
     else:
         db, shown, ref = dev, json.dumps(dev, ensure_ascii=False, allow_nan=False), branch
-    records = compact(db)
-    meta = {"version": str(db["data_version"]), "ref": ref, "dev": meta_dev}
-    (args.out / "data" / "dev" / "explorer.json").write_text(
-        json.dumps({"version": dev["data_version"], "ref": branch, "records": compact(dev)},
-                   separators=(",", ":"), ensure_ascii=False, allow_nan=False),
-        encoding="utf-8",
-    )
-
-    # allow_nan=False: a NaN or Infinity would stop the page's JSON.parse and
-    # leave it blank, so fail the build instead
-    payload = json.dumps(records, separators=(",", ":"), ensure_ascii=False, allow_nan=False).replace("</", "<\\/")
-    page = (HERE / "template.html").read_text(encoding="utf-8")
-    # labels of the new-record form, for the "Contribute a record" button
-    form = {
-        "property": {CLASSES[p]: label for label, p in contribute.PROPERTIES.items()},
-        "law": {LAWS[law]: label for label, law in contribute.LAWS.items()},
-    }
-    form_json = json.dumps(form, ensure_ascii=False).replace("</", "<\\/")
-    meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
-    for key, value in (("__DB__", payload), ("__FORM__", form_json), ("__META__", meta_json),
-                       ("__SITE__", f"{branch}@{commit}"), ("__VERSION__", str(db["data_version"]))):
-        page = page.replace(key, value)
-    (args.out / "index.html").write_text(page, encoding="utf-8")
 
     released = {
         v: json.loads((args.out / "data" / v / "htm-data.json").read_text(encoding="utf-8")) for v in versions
@@ -473,13 +307,11 @@ def main(argv=None):
     _write_json(args.out / "data" / "prefill.json", prefill(db))
     _write_json(args.out / "data" / "dev" / "prefill.json", prefill(dev))
 
-    by_id = {r["id"]: r for r in db["records"]}
-    for rec in records:
-        folder = args.out / "records" / rec["file"]
+    for record in db["records"]:
+        folder = args.out / "records" / record["id"].removeprefix("htm:")
         folder.mkdir(parents=True, exist_ok=True)
-        (folder / "index.html").write_text(record_page(rec, by_id[rec["id"]], ref), encoding="utf-8")
         (folder / "record.json").write_text(
-            json.dumps(record_file(db, by_id[rec["id"]]), ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8"
+            json.dumps(record_file(db, record), ensure_ascii=False, indent=1, allow_nan=False), encoding="utf-8"
         )
 
     (args.out / "htm-data.json").write_text(shown, encoding="utf-8")
@@ -487,7 +319,7 @@ def main(argv=None):
     for name, s in schema.json_schemas().items():
         (args.out / "schema" / f"{name}.schema.json").write_text(json.dumps(s, indent=1), encoding="utf-8")
     (args.out / ".nojekyll").write_text("", encoding="utf-8")
-    print(f"site written to {args.out}: {len(records)} records, index.html {len(page) // 1024} KB,"
+    print(f"data of the site written to {args.out}: {len(db['records'])} records,"
           f" database shown: {db['data_version']}, releases: {', '.join(versions) or 'none'}")
 
 

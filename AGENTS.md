@@ -58,8 +58,8 @@ data/
   elements.yaml                 atomic weights used for molar masses
   migration/legacy.yaml         record id -> index in htm.legacy_database()
   migration/todo.md             properties still to transcribe (empty when done)
-pages/build.py                  builds the static site (explorer, record pages, JSON, schemas)
-dashboard/                      the next dashboard (SvelteKit, TypeScript), served under next/ of the site
+pages/build.py                  writes the data of the site (JSON files, schemas)
+dashboard/                      the pages of the site: explorer, record pages, help (SvelteKit, TypeScript)
   src/routes/                   the pages
   src/lib/                      data loading, pure functions (laws, formats, colours), components
   src/lib/data/schema/          types generated from the JSON Schemas (npm run types)
@@ -79,8 +79,8 @@ permanent.
 ```
 data/*.yaml, *.csv -> models.py (validate) -> build.py + transforms.py -> compiled JSON
 compiled JSON -> loader.py -> compat.py -> htm.database -> htm.diffusivities, ...
-compiled JSON -> pages/build.py -> explorer and record pages
-              -> pages/build.py -> data/dashboard.json -> dashboard/ (reads it with htm-data.json)
+compiled JSON -> pages/build.py -> htm-data.json, data/, records/<id>/record.json
+              -> dashboard/ (reads them) -> explorer, record pages, help
 ```
 
 - `build_record` parses the reported values into pint quantities, applies the
@@ -131,14 +131,15 @@ htm watch check --missed                 # how many papers HTM cites the watch r
 
 flake8 h_transport_materials/records --max-line-length=127
 
-python pages/build.py --out _site        # the website, showing data/ (no --releases: development build)
+python pages/build.py --out _site        # the data of the website, from data/ (no --releases: development build)
 
-# the Svelte dashboard, from dashboard/ (Node 24 or later). The site of the line above must exist in _site/
+# the pages of the website, from dashboard/ (Node 24 or later). The line above must have written _site/
 npm ci
-npm run dev                              # http://localhost:5173/next/ (the current explorer is at /)
+npm run dev                              # http://localhost:5173/
 npm run check                            # types
 npm test                                 # unit tests; one file: npx vitest run tests/unit/pure.test.ts
-npm run build                            # builds it and copies it to _site/next/
+npm run build                            # builds it and copies it to _site/
+npm run serve                            # the built site: http://localhost:4173/h-transport-materials/
 npm run test:browser                     # on the built site (once: npx playwright install chromium)
 npm run types                            # after a change of records/models.py
 
@@ -155,9 +156,9 @@ fail it) and on unused variables in `property_database/` (vulture).
 
 ## The dashboard
 
-The dashboard is being rebuilt with Svelte (task 2.2 of the implementation
-plan). Until the new one replaces it, `pages/template.html` is the published
-explorer and `dashboard/` is a preview under `next/`.
+The website is made in two steps: `pages/build.py` writes the data files, then
+`npm run build` in `dashboard/` adds the pages, written with Svelte (task 2.2 of
+the implementation plan).
 
 - Python is the only producer of data: the dashboard never computes a value
   the build could give it. What it needs and the database does not hold (labels,
@@ -171,6 +172,9 @@ explorer and `dashboard/` is a preview under `next/`.
 - Links to files the dashboard does not build (`docs/`, JSON files) use
   `siteFile()` and `rel="external"`.
 - The address must not be hard-coded: the same build works in any folder.
+- People share and cite the addresses of views (`src/lib/filters.ts`): keep
+  reading the old parameters, and document new ones in
+  `docs/user/dashboard.rst`.
 - The text of the help page is `dashboard/src/lib/help.md`. A new feature of the
   dashboard adds its question there. Keep the `{#...}` addresses: pages link to
   them.
@@ -199,7 +203,7 @@ The website shows the latest database release (decided on 15 December
 `data/dev/htm-data.json` is the state of `main`. Records merged into `main`
 appear on the website at the next database release; until then the explorer
 tags the records that differ on `main` and can switch to it (`?db=main`,
-loading `data/dev/explorer.json`). The addresses are documented in
+loading `data/dev/htm-data.json`). The addresses are documented in
 `docs/user/data_access.rst`.
 
 The documentation pages are on the same website, under `docs/`: a job of

@@ -1,4 +1,4 @@
-"""The static site (pages/build.py): the files it serves besides the explorer"""
+"""The static site (pages/build.py): the files the dashboard reads"""
 
 import importlib.util
 import json
@@ -53,6 +53,10 @@ def site(pages_build, dev_site, tmp_path_factory):
     return out
 
 
+def _dashboard(site_dir):
+    return _strict((site_dir / "data" / "dashboard.json").read_text(encoding="utf-8"))
+
+
 def _check_record_files(site_dir):
     jsonschema = pytest.importorskip("jsonschema")
     db = json.loads((site_dir / "htm-data.json").read_text(encoding="utf-8"))
@@ -66,7 +70,6 @@ def _check_record_files(site_dir):
         assert doc["record"]["id"] == f"htm:{path.parent.name}"
         assert doc["source"]["key"] == doc["record"]["source"]["key"]
         assert doc["material"]["id"] == doc["record"]["material"]
-        assert 'href="record.json"' in (path.parent / "index.html").read_text(encoding="utf-8")
     return db
 
 
@@ -79,16 +82,7 @@ def test_without_a_release_the_site_shows_the_development_build(dev_site):
     assert (dev_site / "htm-data.json").read_bytes() == (dev_site / "data" / "dev" / "htm-data.json").read_bytes()
     for name in ("record", "material", "source", "database", "record-file"):
         assert (dev_site / "schema" / f"{name}.schema.json").exists()
-    page = (dev_site / "records" / "W-D-H-frauenfelder1969" / "index.html").read_text(encoding="utf-8")
-    assert "blob/main/data/records/" in page
-
-
-def test_the_explorer_filters_on_status(dev_site):
-    """The explorer has a status filter, and every record it holds has a status"""
-    index = (dev_site / "index.html").read_text(encoding="utf-8")
-    assert 'id="statuses"' in index and "renderStatuses()" in index
-    records = json.loads(index.split('<script type="application/json" id="db">')[1].split("</script>")[0])
-    assert {r["status"] for r in records} <= {"draft", "verified"}
+    assert _dashboard(dev_site)["shown"]["ref"] == "main"
 
 
 def test_the_site_shows_the_latest_release(site):
@@ -96,31 +90,23 @@ def test_the_site_shows_the_latest_release(site):
     assert db["data_version"] == "2026.10"
     assert len(db["records"]) == 5
     assert (site / "htm-data.json").read_bytes() == (site / "data" / "latest" / "htm-data.json").read_bytes()
-    index = (site / "index.html").read_text(encoding="utf-8")
-    assert "Database <code>2026.10</code>" in index and "main@0123456" in index
-    record = db["records"][0]["id"].removeprefix("htm:")
-    page = (site / "records" / record / "index.html").read_text(encoding="utf-8")
-    assert f"blob/data-2026.10/data/records/{record}.yaml" in page
+    data = _dashboard(site)
+    assert data["shown"]["version"] == "2026.10" and data["shown"]["ref"] == "data-2026.10"
+    assert data["site"] == "main@0123456"
     # the state of main keeps its own address
     dev = _strict((site / "data" / "dev" / "htm-data.json").read_text(encoding="utf-8"))
     assert dev["data_version"] == "main@0123456" and len(dev["records"]) > 5
 
 
-def _meta(site_dir):
-    index = (site_dir / "index.html").read_text(encoding="utf-8")
-    return json.loads(index.split('<script type="application/json" id="meta">')[1].split("</script>")[0])
-
-
-def test_the_explorer_knows_what_main_holds_beyond_the_release(site):
-    meta = _meta(site)
-    assert meta["version"] == "2026.10" and meta["ref"] == "data-2026.10"
-    dev = _strict((site / "data" / "dev" / "explorer.json").read_text(encoding="utf-8"))
-    assert dev["version"] == meta["dev"]["version"] == "main@0123456" and dev["ref"] == "main"
+def test_the_dashboard_knows_what_main_holds_beyond_the_release(site):
+    difference = _dashboard(site)["dev"]
+    dev = _strict((site / "data" / "dev" / "htm-data.json").read_text(encoding="utf-8"))
+    assert dev["data_version"] == difference["version"] == "main@0123456" and difference["ref"] == "main"
     released = {r["id"] for r in json.loads((site / "htm-data.json").read_text(encoding="utf-8"))["records"]}
     on_main = {r["id"] for r in dev["records"]}
     # the fake release holds 5 unchanged records of main: everything else is "added"
-    assert set(meta["dev"]["added"]) == on_main - released
-    assert meta["dev"]["changed"] == [] and meta["dev"]["removed"] == []
+    assert set(difference["added"]) == on_main - released
+    assert difference["changed"] == [] and difference["removed"] == []
 
 
 def test_a_record_changed_on_main_is_reported(pages_build, dev_site, tmp_path):
@@ -133,31 +119,19 @@ def test_a_record_changed_on_main_is_reported(pages_build, dev_site, tmp_path):
     (tmp_path / "rel" / "htm-data-2026.1.json").write_text(json.dumps(release), encoding="utf-8")
     pages_build.main(["--out", str(tmp_path / "out"), "--branch", "main", "--commit", "0123456789",
                       "--releases", str(tmp_path / "rel")])
-    dev = _meta(tmp_path / "out")["dev"]
+    dev = _dashboard(tmp_path / "out")["dev"]
     assert dev["changed"] == [changed["id"]]
     assert dev["removed"] == [removed["id"]]
     assert dev["added"] == [removed["id"].removesuffix("-zz")]
 
 
-def test_without_a_release_there_is_nothing_to_compare(dev_site):
-    assert _meta(dev_site) == {"version": "main@0123456", "ref": "main", "dev": None}
-
-
-def _dashboard(site_dir):
-    return _strict((site_dir / "data" / "dashboard.json").read_text(encoding="utf-8"))
-
-
 def test_dashboard_data_agrees_with_the_database_shown(site):
     data = _dashboard(site)
     db = json.loads((site / "htm-data.json").read_text(encoding="utf-8"))
-    assert data["shown"]["version"] == "2026.10" and data["shown"]["ref"] == "data-2026.10"
     assert data["shown"]["counts"]["records"] == len(db["records"]) == 5
     assert data["shown"]["counts"]["with_points"] == 5
     sizes = {v["version"]: v["counts"]["records"] for v in data["versions"]}
     assert list(sizes.items()) == [("2026.1", 3), ("2026.2", 4), ("2026.10", 5)]
-    meta = _meta(site)["dev"]  # the difference with main is the one the current explorer shows
-    for kind in ("added", "changed", "removed"):
-        assert data["dev"][kind] == meta[kind]
 
 
 def test_dashboard_data_without_a_release(dev_site):

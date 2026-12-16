@@ -47,7 +47,7 @@ flake8 h_transport_materials/records --max-line-length=127
 - Branches: only `main` and `bot-assets` (the plots of the record report) remain.
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
 - Statuses: none of the 482 records is verified. Every record has a `curation` block (task 1.4).
-- Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the explorer (one `index.html` with the data of the latest release inlined), one page per record, the JSON files of every release and of `main`, and the JSON Schemas. The documentation pages are under `docs/`.
+- Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the JSON files of every release and of `main`, one per record, and the JSON Schemas; the Svelte dashboard in `dashboard/` reads them and gives the pages (explorer, one page per record, help). The documentation pages are under `docs/`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
 - Record format version: `SCHEMA_VERSION = "0.2.0"` in `records/models.py`, stamped in the JSON with `data_version`.
 
@@ -189,14 +189,14 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 
 - [ ] **2.2 Dashboard on a proper site architecture.** Framework: Svelte (decided on 15 December 2026). Port the current explorer like for like first, checked page by page, then add the new features.
   Choices made by Rémi on 16 December 2026:
-  - the new dashboard is a preview under `next/` of the website, and replaces the explorer once the comparison passes; the features below come after;
+  - the new dashboard was a preview under `next/` of the website, then replaced the explorer without an automated comparison (decided by Rémi on 16 December 2026); the features below come after;
   - new layout and style from the start: filters on top, plot over the full width, table below, record in a side panel. No IAEA logo or name for now, so that requirement waits;
   - TypeScript;
   - with the explorer (step 2): a choice of what colour means (material, author, isotope and others) and a filter on the publication year;
   - a help page (FAQ) that links to the documentation;
   - features after the swap: search in the whole database (notes included), statistics (with the share of each journal), how to cite, export of the selection and of the figure, HTM and FESTIM 2 snippets, spread of the selection, comparison of records, coverage map, overlay of one's own data.
 
-  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). So is the help page (step 4; its text is `dashboard/src/lib/help.md`). Next: the comparison with the current explorer and the swap (step 5). The address parameters go in `docs/user/dashboard.rst` at the swap.
+  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). So is the help page (step 4; its text is `dashboard/src/lib/help.md`). The new dashboard replaces the explorer at the main address (step 5): `pages/build.py` writes only data, `pages/template.html` is deleted, and the address parameters are in `docs/user/dashboard.rst`. Next: search (step 6).
 
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
@@ -204,13 +204,13 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
   - no status on the records and no filter on it (decided by Rémi on 16 December 2026, in place of the earlier requirement). Nearly every record is a draft, so the status says little: the help page says once that most records have not been checked again, and each record keeps its open questions. How a recommended record shows is decided with 2.3;
-  - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
+  - keep what the former explorer did since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/htm-data.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;
   - the contribution buttons that open prefilled forms keep working;
   - the database version and the dashboard version are displayed;
   - IAEA logo and name (**HUMAN**: the IAEA supplies the logo file and its rules of use).
-  Done when: the new site passes a page-by-page comparison with the current explorer on a fixed set of records, and CI builds and deploys it.
+  Done when: the pages above are online, and CI builds and deploys them.
 
 - [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
   Touch points: `Curation.status` in `records/models.py` (a `Literal` of two values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
