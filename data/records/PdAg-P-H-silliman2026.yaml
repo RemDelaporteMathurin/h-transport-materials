@@ -1,0 +1,36 @@
+id: htm:PdAg-P-H-silliman2026
+property: permeability
+law: sieverts
+material: pdag
+isotope: H
+method: gas-permeation
+sample:
+  form: tubular membranes, 100 um thick, 362 cm2 ("spaghetti-tube" permeator, Torion Plasma Corporation).
+  surface: oxygen calcination (about 100 torr air, 400 C, overnight) then hydrogen activation (above 760
+    torr H2 overnight)
+source:
+  doi: 10.1080/15361055.2026.2726715
+  location: Figure 9b
+reported:
+  form: points
+  file: PdAg-P-H-silliman2026.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol * s**-1 * m**-1 * Pa**-0.5
+  digitised_from: Fig. 9b
+note: "Pd-Ag 75/25 wt%. Steady-state dead-ended permeation of pure H2; permeability is the slope of\n\
+  \  throughput against p_u^0.5 - p_d^0.5 (Fig. 9a) at membrane temperatures of 250, 300, 350 and\n  400\
+  \ C. Fig. 9b plots phi * 1e8 on a log axis against 1000/T;\n  The authors draw an Arrhenius fit (Eq.\
+  \ 2) but do not print its parameters."
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #358: check the values, units and location against the paper'
