@@ -53,8 +53,11 @@ body:
   attributes:
     label: Material
     options:
+    - 1010_steel
     - 1020_steel
+    - 1035_steel
     - 1050_steel
+    - 1065_steel
     - 1095_steel
     - 304_steel
     - 316l_steel
