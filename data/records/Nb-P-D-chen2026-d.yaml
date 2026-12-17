@@ -1,0 +1,58 @@
+id: htm:Nb-P-D-chen2026-d
+property: permeability
+law: sieverts
+material: niobium
+isotope: D
+method: gas-permeation
+sample:
+  form: polycrystalline membrane, 12 mm diameter, 0.5 mm thick, micrometre grains
+  purity: 99.95%
+  surface: mechanically polished on both sides, then exposed to static liquid lithium (99.9%) at 673 K for 600 h under 100 kPa argon in a molybdenum crucible; lithium removed with flowing deionised water, ultrasonic cleaning in ethanol, dried under about 5 Pa
+source:
+  doi: 10.1016/j.nme.2026.102078
+  location: Figure 8 (series 600h); the same values are plotted against T in Figure 7
+reported:
+  form: points
+  file: Nb-P-D-chen2026-d.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-1 * s**-1 * Pa**-0.5
+    scale: ln
+  y_error:
+    columns: [2, 3]
+    given_as: positions
+    meaning: std
+    note: standard deviation of five flux values in the quasi-steady state of the single run (section
+      2.2.2), not a spread between specimens
+  digitised_from: Fig. 8, marker centres and error-bar caps (from the embedded figure image at 1019 x
+    816 px; the bars are 5 to 9 px long, so their ends are uncertain by about 0.01 in ln)
+note: >-
+  Steady-state gas-driven permeation of D2 at 573 to 773 K, 100 kPa upstream, after degassing at
+  873 K for 30 min in vacuum; Phi = J l / sqrt(p_up). One specimen per condition; the error bars are
+  the standard deviation of five points in the quasi-steady state. Figure 8 prints the activation
+  energy of the fit, 105.9 +/- 0.3 kJ/mol, but not its pre-exponential factor, so HTM fits the points. The
+  values are 2 to 3 orders of magnitude below permeabilities computed from bulk diffusivity and
+  solubility of Nb, which the authors attribute to surface oxide films and interfacial barriers
+  (section 3.4): this is an apparent permeability of the membrane, likely limited by its surface.
+  The same study measured membranes after 0 h (htm:Nb-P-D-chen2026), 200, 400 and 600 h of lithium exposure (-b, -c, -d).
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 383
+    commit: a8db4334c80638e51f8bdee0dd714c9552a4e991
+    note: 'Checked against figure 8 and 9
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'digitised from Fig. 8: check the five points and their error bars against the figure'
