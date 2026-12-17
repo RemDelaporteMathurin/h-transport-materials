@@ -35,10 +35,20 @@ note: >-
   htm:LiPb-S-H-penalva2026b. The first campaign of the paper (Table 7) is htm:LiPb-S-H-penalva2024;
   the second (Table 9) is not recorded, as its sample lost about 60% of its lithium.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from Table 11: check the values and the units'
-  - 'the middle temperature is 360 C in Table 11 but 350 C in the schedule of Table 10: this record uses 360
-    C'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 388
+    commit: 141c613cc466c531c24a8386f992c6a2fb4cb1cb
+    note: 'Checked against table 11 for the values + decided to keep 360 degC as the middle temperature
+      since it matches the figure too.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table 11: check the values and the units'
+    - 'the middle temperature is 360 C in Table 11 but 350 C in the schedule of Table 10: this record
+      uses 360 C'
