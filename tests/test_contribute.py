@@ -651,6 +651,50 @@ def test_report_on_a_new_and_a_changed_record(data, tmp_path):
     assert "`reported.act_energy.value` | 9000.0 | 9500.0" in text
 
 
+def _built(reported, normalized, log=(), prop="solubility", law="sieverts"):
+    return {"id": "htm:X-S-H-doe2025", "property": prop, "law": law, "isotope": "H", "material": "x",
+            "reported": reported, "normalized": normalized, "transformation_log": [{"op": op} for op in log]}
+
+
+SIEVERTS = "particle / meter ** 3 / pascal ** 0.5"
+
+
+def test_paper_unit_of_a_law():
+    rec = _built({"form": "arrhenius", "pre_exp": {"value": 2.0, "unit": "mol / m^3 / Pa^0.5"}},
+                 {"selected": "reported", "pre_exp": {"value": 2.0 * 6.02214076e23, "unit": SIEVERTS}})
+    factor, label = report.paper_unit(rec)
+    assert factor == pytest.approx(6.02214076e23)
+    assert label == "As printed (mol m$^{-3}$ Pa$^{-0.5}$)"
+    # a transformation that multiplies by a constant is undone, and said
+    factor, label = report.paper_unit(dict(rec, transformation_log=[{"op": "isotope_scaling"}]))
+    assert label.endswith("(before isotope_scaling)")
+    # an inverse is not a scale of the plotted values
+    assert report.paper_unit(dict(rec, transformation_log=[{"op": "reciprocal"}])) is None
+
+
+def test_paper_unit_of_points():
+    rec = _built({"form": "points", "y": {"unit": "mol * m**-3 * Pa**-0.5"}},
+                 {"selected": "htm_refit", "pre_exp": {"value": 1e23, "unit": SIEVERTS}})
+    assert report.paper_unit(rec)[0] == pytest.approx(6.02214076e23)
+    # the compiled database has no printed points to compare with
+    assert report.paper_unit(dict(rec, transformation_log=[{"op": "mole_fraction_to_concentration"}])) is None
+    # a unit that needs a density
+    assert report.paper_unit(_built({"form": "points", "y": {"unit": "atfr / Pa^0.5"}}, {})) is None
+
+
+def test_no_paper_unit_when_it_is_the_normalised_one():
+    rec = _built({"form": "constant", "value": {"value": 1e-9, "unit": "m^2/s"}},
+                 {"selected": "constant", "value": {"value": 1e-9, "unit": "m ** 2 / s"}}, prop="diffusivity", law=None)
+    assert report.paper_unit(rec) is None
+    assert report.paper_unit(_built({"form": "derived"}, {})) is None
+
+
+def test_plot_in_the_paper_unit(data, tmp_path):
+    db = build.build(data)
+    rec = next(r for r in db["records"] if report.paper_unit(r))
+    assert report.plot_record(rec, db, tmp_path / "p.png").stat().st_size > 10_000
+
+
 def test_report_without_changes(data):
     db = build.build(data)
     assert "No record is added, changed or removed." in report.report_markdown(db, db)

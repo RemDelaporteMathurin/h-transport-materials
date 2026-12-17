@@ -47,8 +47,11 @@ source (see :ref:`records`).
    the note, and leave the note in place.
 
 #. On the pull request, a report shows the new record plotted against the
-   records HTM already has for the same material and property. A maintainer
-   reviews it and merges it.
+   records HTM already has for the same material and property. When the
+   paper prints the values in another unit (mol instead of particles, cm
+   instead of m, a pressure in bar...), the right-hand axis gives them in that
+   unit, to compare with the paper's figures. A maintainer reviews it and
+   merges it.
 
 #. The record is then a ``draft`` on the ``main`` branch. It appears on the
    website at the next database release; until then the explorer shows it
