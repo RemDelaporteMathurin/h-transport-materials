@@ -1,0 +1,46 @@
+id: htm:RAFM-D-D-shen2026
+property: diffusivity
+material: rafm_steel
+isotope: D
+method: time-lag
+sample:
+  form: CLAM steel (Chinese RAFM, 9Cr1.5WVTa, Institute of Metal Research), 20 mm diameter disc, heat
+    treated like the W-RAFM joints (vacuum hot pressing cycle, 1173 K, 2 h, about 1e-3 Pa)
+  surface: ground with SiC paper (600 to 4000 grit), polished to a mirror finish, cleaned in acetone
+source:
+  doi: 10.1088/1741-4326/ae4110
+  location: Table 3 (row Experiments) and Eq. 23
+reported:
+  form: points
+  file: RAFM-D-D-shen2026.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: K
+  y:
+    column: 1
+    quantity: value
+    unit: m^2 / s
+  digitised_from: Table 3, row Experiments (typed from the table)
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.32e-08
+      unit: m^2 / s
+    act_energy:
+      value: 0.04
+      unit: eV * particle**-1
+    range:
+      value: [673, 823]
+      unit: K
+    location: Eq. 23
+note: >-
+  Effective diffusivity of CLAM steel, D_eff = L^2 / (6 t_L) from the time lag of the gas-driven
+  permeation (100 kPa D2, 673 to 823 K). It includes trapping: the paper's quasi-intrinsic
+  diffusivity of the same steel is htm:RAFM-D-D-shen2026-b. Figure 3b plots the same values.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table 3: check the values and the units'

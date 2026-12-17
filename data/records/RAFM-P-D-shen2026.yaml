@@ -1,0 +1,38 @@
+id: htm:RAFM-P-D-shen2026
+property: permeability
+law: sieverts
+material: rafm_steel
+isotope: D
+method: gas-permeation
+sample:
+  form: CLAM steel (Chinese RAFM, 9Cr1.5WVTa, Institute of Metal Research), 20 mm diameter disc, heat
+    treated like the W-RAFM joints (vacuum hot pressing cycle, 1173 K, 2 h, about 1e-3 Pa)
+  surface: ground with SiC paper (600 to 4000 grit), polished to a mirror finish, cleaned in acetone
+source:
+  doi: 10.1088/1741-4326/ae4110
+  location: Figure 3a (series RAFM)
+reported:
+  form: points
+  file: RAFM-P-D-shen2026.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-1 * s**-1 * Pa**-0.5
+  digitised_from: Fig. 3a, square markers (centres, from the embedded figure image at 1253 x 509 px)
+note: >-
+  Gas-driven permeation of D2 at 673, 723, 773 and 823 K, 100 kPa upstream, downstream about
+  1e-5 Pa, D2 and HD measured by a calibrated QMS; P = J d / p^0.5 (Eq. 18). The paper prints
+  Arrhenius laws for the W-RAFM samples (Eqs. 20 to 22) but not for RAFM steel alone. It does not
+  say clearly how thick the permeation sample was: section 2.1 cuts the W and RAFM samples at
+  50 mm x 0.1 mm, the TDS sample of RAFM steel is 1.0 mm thick and the model of section 3.3 uses 1.00 mm.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'digitised from Fig. 3a: check the four points against the figure'
