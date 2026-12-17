@@ -33,8 +33,17 @@ note: >-
   and 550 C); this record uses Table 3. The fit also gives a diffusivity, which the paper does not
   report. The same campaign measured D: htm:EUROFER97-S-D-penalva2026.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from Table 3: check the values and the units'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 382
+    commit: a151e3553e6870ae1fdc9f44099410bbdd343b61
+    note: 'Checked against the paper.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table 3: check the values and the units'
