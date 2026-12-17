@@ -28,16 +28,19 @@ on:
 
 permissions: {}  # everything goes through the app token
 
-concurrency:
-  group: curate-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   curate:
     if: >-
       github.event.issue.pull_request &&
       github.event.comment.user.type != 'Bot' &&
       contains(github.event.comment.body, '/verify')
+    # on the job, not the workflow: a comment without /verify (the bot's own
+    # answer, for instance) must not take the place of a /verify that waits.
+    # GitHub keeps only one waiting run per group: put several /verify lines
+    # in one comment rather than posting them in a row
+    concurrency:
+      group: curate-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     env:
       PR: ${{ github.event.issue.number }}
