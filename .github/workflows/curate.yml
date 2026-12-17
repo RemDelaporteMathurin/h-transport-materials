@@ -1,4 +1,4 @@
-# The curation bot: handles /verify and /dispute comments on pull requests
+# The curation bot: handles /verify comments on pull requests
 # (h_transport_materials/records/curate.py does the work) and commits the
 # result to the pull request branch.
 #
@@ -37,7 +37,7 @@ jobs:
     if: >-
       github.event.issue.pull_request &&
       github.event.comment.user.type != 'Bot' &&
-      (contains(github.event.comment.body, '/verify') || contains(github.event.comment.body, '/dispute'))
+      contains(github.event.comment.body, '/verify')
     runs-on: ubuntu-latest
     env:
       PR: ${{ github.event.issue.number }}
@@ -66,7 +66,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           # only a comment that starts a line with a command
-          jq -r .comment.body "$GITHUB_EVENT_PATH" | grep -qE '^[[:space:]]*/(verify|dispute)\b' || { echo "no command"; exit 0; }
+          jq -r .comment.body "$GITHUB_EVENT_PATH" | grep -qE '^[[:space:]]*/verify\b' || { echo "no command"; exit 0; }
           gh api "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}/reactions" -f content=eyes > /dev/null
           reply() {
             printf '<!-- htm-curation-bot -->\n%s\n' "$1" > "$RUNNER_TEMP/reply.md"
@@ -74,7 +74,7 @@ jobs:
           }
           perm=$(gh api "repos/${GITHUB_REPOSITORY}/collaborators/${LOGIN}/permission" --jq .permission 2>/dev/null || echo none)
           if [ "$perm" != admin ] && [ "$perm" != write ]; then
-            reply "Only people with write access to this repository can verify or dispute records. Thanks for checking: say what you found in a comment and a maintainer will take it from there."
+            reply "Only people with write access to this repository can verify records. Thanks for checking: say what you found in a comment and a maintainer will take it from there."
             exit 0
           fi
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}" > "$RUNNER_TEMP/pr.json"
@@ -112,7 +112,7 @@ jobs:
         with:
           python-version: "3.14"
 
-      - name: Verify or dispute
+      - name: Verify
         id: run
         if: steps.gate.outputs.go == 'true'
         env:
@@ -129,8 +129,11 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/issues/${n}" > "$RUNNER_TEMP/issue.json"
             issue_args=(--issue "$RUNNER_TEMP/issue.json")
           fi
+          # who may verify records they contributed: read from the base branch,
+          # so a pull request cannot give that right to its own author
           htm curate from-comment "$RUNNER_TEMP/comment.json" --pr "$RUNNER_TEMP/pr.json" "${issue_args[@]}" \
-            --data pr/data --base "$RUNNER_TEMP/base/data" --result "$RUNNER_TEMP/result.json"
+            --data pr/data --base "$RUNNER_TEMP/base/data" --result "$RUNNER_TEMP/result.json" \
+            --config trusted/.github/curation.yaml
           echo "ok=$(jq -r .ok "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
 
       - name: Commit to the pull request

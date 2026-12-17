@@ -1,0 +1,38 @@
+{
+  "name": "htm-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The HTM dashboard: a static site that reads the compiled database",
+  "license": "MIT",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build && node scripts/install.mjs",
+    "serve": "node scripts/serve.mjs",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "vitest run",
+    "test:browser": "playwright test",
+    "types": "node scripts/types.mjs",
+    "types:check": "node scripts/types.mjs --check"
+  },
+  "devDependencies": {
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.5.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/node": "^26.6.12",
+    "@types/plotly.js": "^3.0.16",
+    "json-schema-to-typescript": "^16.0.0",
+    "marked": "^18.4.2",
+    "plotly.js-basic-dist-min": "^3.7.0",
+    "svelte": "^5.61.1",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

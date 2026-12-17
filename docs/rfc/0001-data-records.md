@@ -83,7 +83,7 @@ The blocks:
 | `reported` | the values as printed (below) |
 | `transformations` | ordered list (section 4) |
 | `note` | free text, kept short; anything structured gets a field |
-| `curation` | `status` (draft, verified, disputed), contributors, `verifications` (who, when, pull request, commit, note, the flags it resolved), open `flags`, `errata`. A verified record has no open flag. |
+| `curation` | `status` (draft, verified), contributors, `verifications` (who, when, pull request, commit, note, the flags it resolved), open `flags`, `errata`. A verified record has no open flag. |
 
 ### `reported` forms
 
@@ -352,8 +352,8 @@ passes on all of them.
 ## 8. Curation and contributions
 
 - A record starts as `draft`. It becomes `verified` when a second person
-  has checked it against the PDF and cleared its flags. `disputed` marks a
-  record with an unresolved conflict (Fauvet).
+  has checked it against the PDF and cleared its flags. An unresolved
+  conflict (Fauvet) is an open flag.
 - Recommended or averaged values are a separate evaluations layer with its
   own authors. They never overwrite records.
 - Contribution tiers: an issue form that a GitHub Action turns into a
@@ -417,8 +417,8 @@ listed in `tests/test_records.py`:
    measured at 573 to 1100 K. At 723 K the density is about 5% lower.
 3. **Fauvet's diffusivity unit is uncertain.** The abstract prints
    1.5e-9 mm2/s; HTM stores 1.5e-9 m2/s, which is the plausible value. The
-   record keeps both and is marked `disputed` until someone checks the body
-   of the paper. The abstract also gives an uncertainty of 0.2e-8 on the
+   record keeps both, with an open flag until someone checks the body of
+   the paper. The abstract also gives an uncertainty of 0.2e-8 on the
    Sieverts constant, now stored.
 4. **Esteban's tritium values are extrapolated**, not measured (abstract).
    They now carry `method: isotope-extrapolation`.

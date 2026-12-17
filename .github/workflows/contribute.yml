@@ -40,7 +40,8 @@ jobs:
        (contains(github.event.issue.labels.*.name, 'new-record') ||
         contains(github.event.issue.labels.*.name, 'change-record')) &&
        (github.event.action != 'labeled' ||
-        github.event.label.name == 'new-record' || github.event.label.name == 'change-record'))
+        github.event.label.name == 'new-record' || github.event.label.name == 'change-record') &&
+       (github.event.action != 'edited' || github.event.sender.type != 'Bot'))
     runs-on: ubuntu-latest
     env:
       NUMBER: ${{ github.event.issue.number || inputs.issue }}
@@ -93,6 +94,31 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/issues/${NUMBER}" > "$RUNNER_TEMP/issue.json"
           htm contribute from-issue "$RUNNER_TEMP/issue.json" --result "$RUNNER_TEMP/result.json"
           echo "ok=$(jq -r .ok "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
+
+      - name: List the choices in the text of the issue
+        # GitHub shows the form only when the issue is opened: whoever edits
+        # the issue gets plain text. The choices of each dropdown go in an HTML
+        # comment above its answer, which only shows while editing. The edit
+        # is made by the bot, so the condition of this job skips its event.
+        if: steps.run.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          jq -j '.body // empty' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/body.md"
+          if [ ! -s "$RUNNER_TEMP/body.md" ]; then
+            echo "the choices are already there"
+            exit 0
+          fi
+          # never overwrite an edit made since this run read the issue: the
+          # run that edit started will add the choices
+          jq -j '.body // empty' "$RUNNER_TEMP/issue.json" > "$RUNNER_TEMP/read.md"
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${NUMBER}" | jq -j '.body // empty' > "$RUNNER_TEMP/now.md"
+          if ! cmp -s "$RUNNER_TEMP/read.md" "$RUNNER_TEMP/now.md"; then
+            echo "the issue was edited in the meantime: left alone"
+            exit 0
+          fi
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/${NUMBER}" -F "body=@$RUNNER_TEMP/body.md" > /dev/null \
+            || echo "::warning::could not add the choices to the issue"
 
       - name: Open or update the pull request
         id: pr

@@ -46,8 +46,8 @@ flake8 h_transport_materials/records --max-line-length=127
 - `main`: the overhaul, merged from `feat/records-database` on 15 December 2026 (pull request #329). `htm.database` is built from the records. Released on 15 December 2026 as database `2026.1` and package `1.0.0`, then database `2026.2` and package `1.0.1` the same day (2026.2 is the first compiled file that is strict JSON, without NaN). Tags `data-2026.1`, `data-2026.2`, `v1.0.0`, `v1.0.1`; the packages are on PyPI.
 - Branches: only `main` and `bot-assets` (the plots of the record report) remain.
 - Records on `main`: 482 (208 diffusivity, 137 solubility, 94 permeability, 25 recombination, 18 dissociation), 50 materials, 168 sources, 134 records with digitised data points.
-- Statuses: 481 draft, 1 disputed, none verified. Every record has a `curation` block (task 1.4).
-- Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the explorer (one `index.html` with the data of the latest release inlined), one page per record, the JSON files of every release and of `main`, and the JSON Schemas. The documentation pages are under `docs/`.
+- Statuses: none of the 482 records is verified. Every record has a `curation` block (task 1.4).
+- Website: `https://iaea-nds.github.io/h-transport-materials/`, deployed by `pages.yml` from `main` and after each database release. `pages/build.py` writes the JSON files of every release and of `main`, one per record, and the JSON Schemas; the Svelte dashboard in `dashboard/` reads them and gives the pages (explorer, one page per record, help). The documentation pages are under `docs/`.
 - Package: `setuptools_scm` takes the version from git tags. The release workflow compiles `h_transport_materials/_data/htm-data.json` into the wheel with `--data-version <tag>`. `htm.load(path)` and `htm.get(id, path)` can already read another compiled file.
 - Record format version: `SCHEMA_VERSION = "0.2.0"` in `records/models.py`, stamped in the JSON with `data_version`.
 
@@ -65,9 +65,9 @@ All three live in one repository, with the documentation pages and the automated
 - The dashboard shows the latest released database, not the state of `main` (decided 15 December 2026). It marks the records that differ on `main` and can switch to `main`.
 - The documentation pages move next to the dashboard, on the same website, and leave Read the Docs (decided by Rémi on 15 December 2026, for the IAEA to confirm). Reasons: one address to hand over instead of two services; one deployment, so the guides, the download addresses and the data shown cannot drift apart; one navigation. How: Sphinx stays the generator and `pages.yml` builds it into a `docs/` folder of the site, which does not depend on the dashboard framework. Lost: one copy of the documentation per release, and pull request previews. Done on 15 December 2026: all the pages moved as they were, under `docs/` of the website. Read the Docs is abandoned (decided by Rémi the same day): its configuration is removed from the repository and old links to it are not kept alive. **HUMAN**: delete the project on Read the Docs, which otherwise keeps serving its last build. Most of the user guide still describes the former library: rewriting it is 4.1.
 - The repository belongs to IAEA-NDS: Rémi transferred it on 15 December 2026.
-- The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026, for the IAEA to confirm). Task 2.2 is no longer blocked.
+- The dashboard is rebuilt with Svelte (decided by Rémi on 15 December 2026). The IAEA leaves the choice of framework to the project; its team has worked with Angular in the past (reported by Rémi on 16 December 2026).
 - Zenodo is not used. DOIs come from the IAEA DOI service.
-- Record statuses: `draft`, `verified`, `disputed`, plus a new one: recommended by the IAEA. Dropping `disputed` is proposed (task 2.3b).
+- Record statuses: `draft`, `verified`, plus a new one: recommended by the IAEA.
 - Versioning: the database by date (`2027.1`, `2027.2`, `2028.1`); the Python interface and the dashboard by semantic versioning. Tags are `data-2027.1` and `v1.2.0`; a package release bundles the latest database release (decided by Rémi on 15 December 2026, for the IAEA to confirm).
 - URL access: fixed download addresses plus shareable filter links. No server-side API.
 - Branches `joss`, `releases_metrics` and `better_latex` are deleted. Release metrics are redone from scratch.
@@ -188,25 +188,34 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   Done when: every address in the guide answers with JSON that validates against the published schema.
 
 - [ ] **2.2 Dashboard on a proper site architecture.** Framework: Svelte (decided on 15 December 2026). Port the current explorer like for like first, checked page by page, then add the new features.
+  Choices made by Rémi on 16 December 2026:
+  - the new dashboard was a preview under `next/` of the website, then replaced the explorer without an automated comparison (decided by Rémi on 16 December 2026); the features below come after;
+  - new layout and style from the start: filters on top, plot over the full width, table below, record in a side panel. No IAEA logo or name for now, so that requirement waits;
+  - TypeScript;
+  - with the explorer (step 2): a choice of what colour means (material, author, isotope and others) and a filter on the publication year;
+  - a help page (FAQ) that links to the documentation;
+  - features after the swap: search in the whole database (notes included), statistics (with the share of each journal), how to cite, export of the selection and of the figure, HTM and FESTIM 2 snippets, spread of the selection, comparison of records, coverage map, overlay of one's own data.
+
+  Progress: the data files, the project, its checks and a first version of the layout are in `dashboard/` (step 1). The filters (status, publication year), the switch to `main` and the address of a view are done (step 2a). So are the choice of what colour means, the mean, the full record panel and the contribution buttons (step 2b). The record pages are done (step 3). So is the help page (step 4; its text is `dashboard/src/lib/help.md`). The new dashboard replaces the explorer at the main address (step 5): `pages/build.py` writes only data, `pages/template.html` is deleted, and the address parameters are in `docs/user/dashboard.rst`. The search is in the header of every page (step 6; its rules are in `dashboard/src/lib/search.ts`). Next: statistics and how to cite (step 7).
+
   Requirements, whatever the framework:
   - builds to static files; the Python build writes the data files and the site only reads them, from its own address (see "How the dashboard gets its data" above);
   - pages: explorer, one page per record (keep the schema.org metadata), statistics, how to cite;
   - filters written in the address (for example `?property=diffusivity&material=tungsten`), so a link reproduces a view;
   - material selection through one dropdown per material family, from the `families` field of `data/materials/*.yaml`, in place of the scroll list;
-  - status shown on every record, and a filter on status (the current explorer has it since 15 December 2026: a Status group in the filters, written in the address as `?status=verified,disputed`; keep both);
-  - keep what the current explorer does since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/explorer.json`);
+  - no status on the records and no filter on it (decided by Rémi on 16 December 2026, in place of the earlier requirement). Nearly every record is a draft, so the status says little: the help page says once that most records have not been checked again, and each record keeps its open questions. How a recommended record shows is decided with 2.3;
+  - keep what the former explorer did since 2.1: it shows the latest release, tags the records that are changed, added or removed on `main`, and switches to `main` on demand (`?db=main` in the address, data loaded from `data/dev/htm-data.json`);
   - statistics cards: records, materials, sources, records per status and per property, and the size of the database per version (redone from scratch);
   - download buttons: whole database, current record;
   - the contribution buttons that open prefilled forms keep working;
   - the database version and the dashboard version are displayed;
   - IAEA logo and name (**HUMAN**: the IAEA supplies the logo file and its rules of use).
-  Done when: the new site passes a page-by-page comparison with the current explorer on a fixed set of records, and CI builds and deploys it.
+  Done when: the pages above are online, and CI builds and deploys them.
 
 - [ ] **2.3 Status recommended by the IAEA.** **DECISION** on criteria and on who may set it.
-  Touch points: `Curation.status` in `records/models.py` (a `Literal` of three values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
+  Touch points: `Curation.status` in `records/models.py` (a `Literal` of two values today), a record of who recommended and when, a `/recommend` command in `records/curate.py` and `curate.yml` limited to the people the IAEA names, `htm curate check` (proposed: only verified records can be recommended, and a value change withdraws the status), `tests/test_curate.py`, the record report, the dashboard, the JSON Schema and `SCHEMA_VERSION`.
 
-- [ ] **2.3b Drop the disputed status.** Proposed by Rémi on 15 December 2026; **DECISION** to confirm, with how a record with a known problem stays visible (see WP3 in the roadmap).
-  Touch points: `Curation.status` in `records/models.py` and `SCHEMA_VERSION` (removing a value is a breaking change of the format); `/dispute` in `records/curate.py`, `curate.yml` and `htm curate`; a kind on flags, if concerns are adopted; `tests/test_curate.py`; the status filter and the tags of the explorer; the record report; `docs/user/records.rst`, `docs/user/dashboard.rst`, the RFC and `AGENTS.md`; the record `htm:LiPb-D-H-fauvet1988`, which becomes a draft with its question kept (a change of published status, no change of value, to list in the pull request and the release notes). Do it before 2.3, so that the recommended status is added to the final list.
+- [x] **2.3b Problems are open flags.** Decided by Rémi on 16 December 2026. A problem raised on a record is an open flag, and the flags are the only place for it: no status, no separate kind of flag, no tag on the website. The change form adds a flag and makes a verified record a draft again. Record format 0.3.0. `htm:LiPb-D-H-fauvet1988` is a draft with its question kept.
 
 - [ ] **2.4 Pipeline to add a material.**
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
@@ -236,7 +245,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 ## Phase 4: hand over (proposed June 2027)
 
 - [ ] **4.1 Documentation pages.** Published on the same website as the dashboard (see "Decisions already taken").
-  User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, dispute, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
+  User guide (database, dashboard, Python interface); contributing guide (the forms, what a record contains, how review works; the current `docs/dev/contributing.rst` describes the former git workflow); curator guide (check, verify, recommend); maintainer guide (release, DOI, website build, bot and secrets); final `AGENTS.md`; README.
 
 - [ ] **4.2 Training material** for the IAEA maintainer and curators: a worked contribution, a verification, a release.
 

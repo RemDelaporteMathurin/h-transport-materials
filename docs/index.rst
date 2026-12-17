@@ -84,7 +84,7 @@ Content of a record
 
         **Curation status**
 
-        A record is a draft, verified or disputed. Open questions about a
+        A record is a draft or verified. Open questions about a
         record are listed with it.
 
 See :doc:`user/records`.

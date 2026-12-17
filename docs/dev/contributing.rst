@@ -40,6 +40,12 @@ source (see :ref:`records`).
    inconsistent, the reply says what: edit the issue, and the bot processes
    it again.
 
+   GitHub shows the form only once. When you edit the issue you get its text,
+   one heading per field with the answer below it. For the fields that had a
+   list to choose from, the bot adds a note above the answer giving the
+   possible answers; the note only shows while editing. Type the answer below
+   the note, and leave the note in place.
+
 #. On the pull request, a report shows the new record plotted against the
    records HTM already has for the same material and property. A maintainer
    reviews it and merges it.
@@ -57,7 +63,7 @@ Rules for a record
   range, leave it empty. If a unit is ambiguous, say so in the notes.
 * **One record per property, isotope and material.** A paper that gives a
   diffusivity and a solubility is two records: use *Add a record from this
-  paper* on the first one's sheet in the explorer for the second.
+  paper* on the first one, open in the explorer, for the second.
 * **The source is published**, ideally with a DOI.
 * **Check that the record is not in HTM yet.**
 
@@ -93,7 +99,7 @@ writes why.
 Correct a record
 ----------------
 
-On the record's sheet in the explorer, *Propose a change* opens the `change
+Open the record in the explorer: *Propose a change* opens the `change
 form
 <https://github.com/IAEA-NDS/h-transport-materials/issues/new?template=change-record.yml>`_
 with the record and its current values. Fill in only what is wrong (an empty

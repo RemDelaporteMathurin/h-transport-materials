@@ -5,7 +5,7 @@
 
 H-transport-materials (HTM) is an open database of hydrogen transport properties of materials: diffusivity, solubility, permeability, and recombination and dissociation coefficients, for H, D and T.
 
-HTM exists to stop errors propagating from papers to users. Each record keeps the values as the paper prints them, cites its source, and lists every conversion HTM applies. Each record also has a status (draft, verified or disputed) that says whether someone has checked it against the paper.
+HTM exists to stop errors propagating from papers to users. Each record keeps the values as the paper prints them, cites its source, and lists every conversion HTM applies. Each record also has a status (draft or verified) that says whether someone has checked it against the paper.
 
 HTM has three components, all in this repository:
 
@@ -33,7 +33,7 @@ The design of the record format is described in [docs/rfc/0001-data-records.md](
 
 # The interactive dashboard
 
-The [dashboard](https://iaea-nds.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source and status. It shows the latest database release, and is rebuilt after each merge and each release.
+The [dashboard](https://iaea-nds.github.io/h-transport-materials/) needs nothing installed. It plots properties across materials and isotopes, shows the experimental points behind a fitted law where they were digitised, and has one page per record with its source. It shows the latest database release, and is rebuilt after each merge and each release.
 
 # The Python interface
 
@@ -75,7 +75,7 @@ No software and no knowledge of git are needed: a web form becomes a pull reques
 
 The dashboard has buttons that open the same forms, prefilled from what you are viewing.
 
-A record starts as a draft. Someone with write access who did not contribute it checks it against the paper, then verifies or disputes it with a comment on the pull request.
+A record starts as a draft. Someone with write access who did not contribute it checks it against the paper, then verifies it with a comment on the pull request.
 
 Spotted a bug, or have a suggestion? Open an [issue](https://github.com/IAEA-NDS/h-transport-materials/issues/new/choose).
 

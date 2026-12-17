@@ -1,0 +1,64 @@
+# Checks the Svelte dashboard (dashboard/) against the site it reads: types,
+# unit tests, build, and tests in a browser. pages.yml publishes it from main.
+#
+# It runs on every pull request, also those that only touch data/: the
+# dashboard must be able to show every record.
+
+name: Dashboard
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - name: Build the site the dashboard reads
+        run: |
+          python -m pip install -e ".[build]"
+          python pages/build.py --out _site
+          # again with a made-up release, to test the switch between it and main
+          python dashboard/scripts/test_release.py _site "$RUNNER_TEMP/releases"
+          python pages/build.py --out _site --releases "$RUNNER_TEMP/releases"
+      - name: Install
+        working-directory: dashboard
+        run: npm ci
+      - name: Types follow the record format
+        working-directory: dashboard
+        run: npm run types:check
+      - name: Check the types
+        working-directory: dashboard
+        run: npm run check
+      - name: Unit tests
+        working-directory: dashboard
+        run: npm test
+      - name: Build
+        working-directory: dashboard
+        run: npm run build
+      - name: Browser tests
+        working-directory: dashboard
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      # to look at a change before it is merged: unzip it in _site/ and run
+      # "npm run serve" in dashboard/
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('_site/index.html') != ''
+        with:
+          name: site
+          path: _site
+          retention-days: 14

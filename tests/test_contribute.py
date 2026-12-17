@@ -246,7 +246,7 @@ def test_all_problems_are_reported_at_once(data):
 
 
 def test_unknown_material_suggests_close_ones(data):
-    with pytest.raises(ContributionError, match="Did you mean tungsten"):
+    with pytest.raises(ContributionError, match="Did you mean `tungsten`"):
         contribute.new_record(dict(FRAUENFELDER, material="tungstem"), data, fetch=fetch)
 
 
@@ -287,6 +287,97 @@ def test_failed_issue_gives_a_comment_and_writes_nothing(data):
     assert not result["ok"]
     assert result["comment"].startswith(contribute.MARKER) and "bananas" in result["comment"]
     assert not (data / "records" / "W-D-H-doe2025.yaml").exists()
+
+
+# --- editing the issue by hand -------------------------------------------------------------------
+
+
+def test_options_are_listed_in_the_issue_text(data):
+    """The form is gone when an issue is edited: the options of each dropdown are in a comment"""
+    form = contribute.new_record_form(contribute._materials(data))
+    body = contribute.render_issue_body(form, FRAUENFELDER)
+    annotated = contribute.annotate_issue_body(body, form)
+    assert annotated.count(contribute._HINT_START) == sum(i.get("type") == "dropdown" for i in form["body"])
+    law = annotated.split("### Law\n")[1].split("###")[0]
+    assert "Henry's law (pressure)\n" in law and law.strip().endswith(NA)
+    assert "_No response_ to leave it empty" not in law  # required
+    assert "_No response_ to leave it empty" in annotated.split("### x column\n")[1].split("###")[0]
+    assert "tungsten" in annotated.split("### Material\n")[1].split("-->")[0]
+    # the answers read the same, and a second pass changes nothing
+    assert contribute.parse_issue_body(annotated, form) == contribute.parse_issue_body(body, form)
+    assert contribute.annotate_issue_body(annotated, form) == annotated
+    assert contribute.annotate_issue_body(annotated.replace("\n", "\r\n"), form) == annotated
+
+
+def test_annotation_follows_the_form_and_leaves_the_rest(data):
+    form = contribute.change_record_form()
+    body = "Some text\n\n### Law\n\nHenry's law (pressure)\n\n### Notes\n\n### Law\n\nnot a field\n\n### Law\n\nagain"
+    annotated = contribute.annotate_issue_body(body, form)
+    assert annotated.count(contribute._HINT_START) == 1  # only the first field of a label is read
+    assert annotated.startswith("Some text\n\n### Law\n\n<!-- Options") and annotated.endswith("\n\n### Law\n\nagain")
+    # options that changed since (a new material) replace the old note
+    old = annotated.replace("Henry's law (pressure)\n", "Henry's law (pressure)\nAn option that is gone\n", 1)
+    assert contribute.annotate_issue_body(old, form) == annotated
+
+
+def test_from_issue_gives_the_annotated_body_once(data):
+    form = contribute.new_record_form(contribute._materials(data))
+    body = contribute.render_issue_body(form, dict(FRAUENFELDER, pre_exp_unit="bananas"))
+    issue = {"number": 3, "body": body, "user": {"login": "x"}, "labels": [{"name": "new-record"}]}
+    result = contribute.from_issue(issue, data, fetch=fetch)
+    assert not result["ok"] and "note above the answer" in result["comment"]
+    assert result["body"] == contribute.annotate_issue_body(body, form)
+    again = contribute.from_issue(dict(issue, body=result["body"].replace("\n", "\r\n")), data, fetch=fetch)
+    assert again["body"] is None and again["comment"] == result["comment"]
+    fixed = result["body"].replace("bananas", "cm^2/s")
+    done = contribute.from_issue(dict(issue, body=fixed), data, fetch=fetch)
+    assert done["ok"] and done["body"] is None
+
+
+@pytest.mark.parametrize(
+    "field,typed,stored",
+    [
+        ("property", "diffusivity", "diffusivity"),
+        ("property", " Recombination  coefficient ", "recombination_coeff"),
+        ("law", "sieverts", "sieverts"),
+        ("law", "Sieverts\u2019 law (pressure^0.5)", "sieverts"),
+        ("law", "henry's law", "henry"),
+        ("isotope", "`d`", "D"),
+        ("method", "Gas-Permeation", "gas-permeation"),
+        ("form", "arrhenius", "arrhenius"),
+    ],
+)
+def test_typed_answers_are_read_leniently(data, field, typed, stored):
+    fields = dict(FRAUENFELDER, **{field: typed})
+    if field == "property" and stored != "diffusivity":
+        fields.update(pre_exp_unit="m^4/s/particle")
+    if field == "law":
+        fields.update(property="Solubility", pre_exp_unit="mol/m^3/Pa^0.5" if stored == "sieverts" else "mol/m^3/Pa")
+    rec = _record(contribute.new_record(fields, data, author="x", issue=1, fetch=fetch))
+    assert (rec["reported"]["form"] if field == "form" else rec[field]) == stored
+
+
+def test_match_option():
+    match = contribute.match_option
+    assert match("data points", contribute.FORMS) == "Data points"  # the exact option before a longer one
+    assert match("Use", contribute.FIT_CHOICES) is None  # two options start with it
+    assert match("T", contribute.X_AXES) is None
+    assert match("t (\u00baC)", contribute.X_AXES) == "T (\u00b0C)"
+    assert match("log10", contribute.Y_SCALES) == "log10(value)"
+    assert match("He", ["H", "D", "T"]) is None
+    assert match("Tungsten", ["tungsten", "tungsten_carbide"], prefix=False) == "tungsten"
+    assert match("tung", ["tungsten"], prefix=False) is None
+
+
+def test_wrong_answers_list_the_options(data):
+    fields = dict(FRAUENFELDER, isotope="He", method="permeation", material="Tungstn", form=None)
+    with pytest.raises(ContributionError) as e:
+        contribute.new_record(fields, data, fetch=fetch)
+    text = e.value.markdown()
+    assert "**Isotope**: `He` is not one of the options. Type one of: `H`, `D`, `T`." in text
+    assert "**Method**: `permeation` is not one of the options. Did you mean `gas-permeation`" in text
+    assert "**Material**: `Tungstn` is not in HTM. Did you mean `tungsten`" in text
+    assert "**What the paper gives** is empty. Type one of: `An Arrhenius law" in text
 
 
 # --- changes to records --------------------------------------------------------------------------
@@ -401,6 +492,19 @@ def test_flag_only(data, built):
     assert rec["curation"]["flags"][-1] == "issue #11: Is it really 1100 K?"
     original = (build.DATA_DIR / "records" / "W-D-H-frauenfelder1969.yaml").read_text(encoding="utf-8")
     assert rec["reported"] == yaml.safe_load(original)["reported"]
+
+
+def test_a_flag_makes_a_verified_record_a_draft_again(data):
+    path = data / "records" / "W-D-H-frauenfelder1969.yaml"
+    content = yaml.safe_load(path.read_text(encoding="utf-8"))
+    checked = {"by": "github:jane", "date": "2026-12-16", "note": "ok"}
+    content["curation"] = {"status": "verified", "verifications": [checked]}
+    path.write_text(yaml.safe_dump(content, sort_keys=False), encoding="utf-8")
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Only flag it for a verifier", "reason": "Is it 1100 K?"}
+    curation = _record(contribute.change_record(fields, data, issue=11))["curation"]
+    assert curation["status"] == "draft"
+    assert curation["flags"] == ["issue #11: Is it 1100 K?"]
+    assert len(curation["verifications"]) == 1
 
 
 def test_change_unknown_record(data):
