@@ -45,6 +45,16 @@ HTM fits an Arrhenius law to the points. If the paper also gives its own fit, th
 
 The points are drawn as circles, and the curve covers the temperature range of the source. See [Data points and fits](site:docs/user/records.html#data-points-and-fits).
 
+## What do the error bars and the shaded bands mean? {#uncertainty}
+
+- **Bars on the data points** come from the paper. Papers use them for different things (standard deviation, lowest and highest values, accuracy of the instruments) and often do not say which. The record gives what the paper says, so compare the bars of two papers with care.
+- **The band around a curve** shows for one record at a time, the one that is open or pointed at. When HTM fitted the points, it is the 95% confidence band of the fit: where the line could be, given the scatter of the points. HTM gives it from four points at three temperatures. When the paper gives an uncertainty on its whole law, the band shows that instead.
+- **Uncertainties on the pre-exponential factor and the energy** are written in the record and not drawn. The two depend on each other and papers do not say how much, so a band made from them would be far too wide.
+
+A narrow band does not make a value reliable. It leaves out what all the points of an experiment share: the sample, its surface, the method. Papers often disagree by much more than their own error bars, which "Spread" shows.
+
+See [Uncertainties](site:docs/user/records.html#uncertainties).
+
 # Using the explorer
 
 ## How do I find a record? {#search}
@@ -72,6 +82,12 @@ The database is released in versions named by year, such as 2026.2. The explorer
 It is the geometric mean of the pre-exponential factors and the arithmetic mean of the energies of the records shown, as computed by the Python package. Every record has the same weight, whatever its method, its age or its temperature range.
 
 The mean law is drawn from the lowest to the highest temperature of all the records, so it can run far from the curves where few of them have data. It is a summary of the selection and not a recommended value.
+
+## What does the spread show? {#spread}
+
+How much the records shown disagree. At each temperature it takes the records that have a value there, and goes one geometric standard deviation below and above their geometric mean: a factor, since the values often differ by orders of magnitude. It needs three records at least, and jumps where a record starts or ends.
+
+The mean law extrapolates every record and the spread extrapolates none, so the mean can run outside the spread. Records of different isotopes and methods count alike: use the filters to compare like with like.
 
 ## How do I download the data? {#download}
 

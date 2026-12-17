@@ -20,6 +20,8 @@ export interface Filters {
   points: boolean;
   /** the mean law of the records shown */
   mean: boolean;
+  /** how much the records shown disagree, at each temperature */
+  spread: boolean;
   colour: Colouring;
   /** the state of the main branch, rather than the latest release */
   main: boolean;
@@ -37,6 +39,7 @@ export function everything(property: Property, properties: PropertyInfo[]): Filt
     inverse: true,
     points: true,
     mean: false,
+    spread: false,
     colour: 'material',
     main: false,
     record: null
@@ -73,6 +76,7 @@ export function parse(search: string, hash: string, properties: PropertyInfo[]):
   filters.inverse = query.get('x') !== 'T';
   filters.points = query.get('points') !== 'no';
   filters.mean = query.get('mean') === 'yes';
+  filters.spread = query.get('spread') === 'yes';
   filters.colour = COLOURINGS.find((c) => c.id === query.get('colour'))?.id ?? 'material';
   filters.main = query.get('db') === 'main';
   filters.record = readRecord(hash);
@@ -101,6 +105,7 @@ export function format(filters: Filters, properties: PropertyInfo[]): string {
   if (!filters.inverse) add('x', 'T');
   if (!filters.points) add('points', 'no');
   if (filters.mean) add('mean', 'yes');
+  if (filters.spread) add('spread', 'yes');
   if (filters.colour !== 'material') add('colour', filters.colour);
   if (filters.main) add('db', 'main');
   // commas stay readable: they are allowed as they are

@@ -1,0 +1,8 @@
+id: 1050_steel
+code: AISI1050
+name: 1050_steel
+families:
+- steel
+- alloy
+- metal
+note: AISI 1050 plain carbon steel. Composition and density not entered yet.

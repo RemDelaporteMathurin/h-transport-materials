@@ -5,7 +5,7 @@ isotope: H
 method: unknown
 source:
   doi: 10.1016/0022-3115(87)90476-4
-  location: null
+  location: Eq. 30
 reported:
   form: arrhenius
   pre_exp:
@@ -14,12 +14,20 @@ reported:
   act_energy:
     value: 7660.0
     unit: K
+  pre_exp_uncertainty:
+    value: 1.1e-06
+    unit: mol * m**-2 * s**-1 * Pa**-1
+    meaning: not_stated
+  act_energy_uncertainty:
+    value: 80.0
+    unit: K
+    meaning: not_stated
   range:
     value:
     - 645.0
     - 965.0
     unit: K
-note: oxidized surface. uncertainties given in paper
+note: oxidized surface
 curation:
   status: draft
   flags:

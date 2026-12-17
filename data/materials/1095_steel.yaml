@@ -1,0 +1,8 @@
+id: 1095_steel
+code: AISI1095
+name: 1095_steel
+families:
+- steel
+- alloy
+- metal
+note: AISI 1095 plain carbon steel. Composition and density not entered yet.

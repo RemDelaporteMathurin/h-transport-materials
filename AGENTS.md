@@ -180,6 +180,9 @@ the implementation plan).
   them.
 - The search (`src/lib/search.ts`) only looks in texts the record panel shows:
   add a new field of the records to both.
+- A field added to the record format is missing from the releases shown by the
+  site: read it as optional, and run the tests on a site built with
+  `--releases`.
 - Records are shown without their status (decided on 16 December 2026).
 
 ## Versions and releases
@@ -235,6 +238,13 @@ is `dev`.
 - A paper's own fit goes in `reported.author_fit`. The build compares it with a
   fit of the points; above 10% disagreement a curator must set
   `reported.selected` with a `selection_note`.
+- Uncertainties (decided on 17 December 2026): error bars of points are columns
+  of the CSV (`reported.y_error`), and laws take `pre_exp_uncertainty`,
+  `act_energy_uncertainty` or, for the whole law, `value_uncertainty`. Say what
+  they are (`meaning`, `not_stated` when the paper does not say): HTM never
+  converts one kind into another, never makes a band from the uncertainties of
+  the two parameters, and never weights a fit with error bars. The 95% band of
+  HTM's own fits needs 4 points at 3 temperatures (`transforms.fit_statistics`).
 - Properties computed from other records use `form: derived`.
 - Every record needs a `curation` block, at least `status: draft`: the build
   rejects a record without one.

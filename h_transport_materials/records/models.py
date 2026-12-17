@@ -24,7 +24,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 # Adding or correcting records never changes it: that is the database version.
 # 0.2.0: a record must have a curation block
 # 0.3.0: a record is a draft or verified; a problem is an open flag of the record
-SCHEMA_VERSION = "0.3.0"
+# 0.4.0: uncertainties say what they mean (`meaning` is required, and `std` and
+#        `range` are no longer a `kind`); error bars on data points
+SCHEMA_VERSION = "0.4.0"
 
 PropertyName = Literal[
     "diffusivity",
@@ -92,10 +94,35 @@ class Quantity(_Strict):
     )
 
 
+Meaning = Literal["std", "std_error", "ci95", "min_max", "instrument", "not_stated"]
+_MEANING = Field(
+    description="what the paper says the uncertainty is: a standard deviation, a standard error,"
+    " a 95% confidence interval, the lowest and highest values, the accuracy of the instruments,"
+    " or not_stated. HTM never converts one into another"
+)
+
+
 class Uncertainty(_Strict):
-    value: float
-    unit: str
-    kind: Literal["absolute", "relative", "std", "range"] = "absolute"
+    """An uncertainty as printed, e.g. the 0.2 of "2.7 +/- 0.2"
+
+    - ``absolute``: value +/- this, in ``unit``
+    - ``relative``: a fraction of the value, or a percentage with unit ``percent``
+    - ``factor``: the value is known within this factor (from value / f to value x f)
+    """
+
+    value: float = Field(gt=0)
+    unit: str = "dimensionless"
+    kind: Literal["absolute", "relative", "factor"] = "absolute"
+    meaning: Meaning = _MEANING
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def size(self):
+        if self.kind == "factor" and (self.value < 1 or self.unit != "dimensionless"):
+            raise ValueError("an uncertainty factor is a number of at least 1, without unit")
+        if self.kind == "relative" and self.unit not in ("dimensionless", "percent"):
+            raise ValueError("a relative uncertainty is in percent or dimensionless")
+        return self
 
 
 class Range(_Strict):
@@ -110,7 +137,19 @@ class Range(_Strict):
         return v
 
 
-class ArrheniusFit(_Strict):
+class _LawUncertainty(_Strict):
+    value_uncertainty: Uncertainty | None = Field(
+        None, description="on the value given by the law, at any temperature, e.g. 'within 20%'"
+    )
+
+    @model_validator(mode="after")
+    def not_absolute(self):
+        if self.value_uncertainty is not None and self.value_uncertainty.kind == "absolute":
+            raise ValueError("value_uncertainty must be relative or factor: the value of a law varies")
+        return self
+
+
+class ArrheniusFit(_LawUncertainty):
     """value = pre_exp * exp(-act_energy / (k_B T))"""
 
     form: Literal["arrhenius"]
@@ -118,9 +157,11 @@ class ArrheniusFit(_Strict):
     act_energy: Quantity
     range: Range | None = None
     location: str | None = None
+    pre_exp_uncertainty: Uncertainty | None = None
+    act_energy_uncertainty: Uncertainty | None = None
 
 
-class LogLinear(_Strict):
+class LogLinear(_LawUncertainty):
     """A law printed in log form, as many papers do:
 
     log_base(value / y_unit) = intercept + slope / T
@@ -138,11 +179,17 @@ class LogLinear(_Strict):
     y_unit: str
     range: Range | None = None
     location: str | None = None
+    intercept_uncertainty: Uncertainty | None = None
+    slope_uncertainty: Uncertainty | None = None
+    act_energy_uncertainty: Uncertainty | None = None
 
     @model_validator(mode="after")
     def slope_or_energy(self):
         if (self.slope is None) == (self.act_energy is None):
             raise ValueError("log_linear needs exactly one of slope or act_energy")
+        for name in ("slope", "act_energy"):
+            if getattr(self, name) is None and getattr(self, f"{name}_uncertainty") is not None:
+                raise ValueError(f"{name}_uncertainty given without {name}")
         return self
 
 
@@ -159,7 +206,31 @@ class Axis(_Strict):
     factor: float = Field(1.0, description="e.g. 1000 for a 1000/T axis")
 
 
-class ArrheniusReported(_Strict):
+class PointErrors(_Strict):
+    """Error bars of the data points, in other columns of the same CSV
+
+    - ``positions``: where the bar ends, as read on a figure. Two columns
+      (bottom, top), read like the y column: in log10 if y is in log10.
+    - ``plus_minus``: the length on each side, as printed in a table. One
+      column, or two (minus, plus), in the unit of the value even if the y
+      column holds logarithms, and divided by the same factor.
+
+    An empty cell means no bar on that side of the point.
+    """
+
+    columns: list[int] = Field(min_length=1, max_length=2)
+    given_as: Literal["positions", "plus_minus"]
+    meaning: Meaning = _MEANING
+    note: str | None = None
+
+    @model_validator(mode="after")
+    def two_positions(self):
+        if self.given_as == "positions" and len(self.columns) != 2:
+            raise ValueError("positions need two columns: the bottom and the top of the bars")
+        return self
+
+
+class ArrheniusReported(_LawUncertainty):
     form: Literal["arrhenius"]
     pre_exp: Quantity
     act_energy: Quantity
@@ -194,6 +265,7 @@ class PointsReported(_Strict):
     file: str = Field(description="CSV next to the record, no header")
     x: Axis
     y: Axis
+    y_error: PointErrors | None = None
     digitised_from: str | None = Field(None, description="e.g. 'Fig. 5'")
     wpd_project: str | None = None
     author_fit: AuthorFit | None = None

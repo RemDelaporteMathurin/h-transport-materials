@@ -47,9 +47,12 @@ jobs:
       - name: Build the database before and after
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
-          # the base is built with this PR's code; if its data no longer
-          # builds with it (a schema change), every record counts as added
+          # the base is built with this PR's code. If its data no longer
+          # builds with it (a change of the record format), it is built with
+          # its own code; if that fails too, every record counts as added
           htm build --data "$RUNNER_TEMP/base/data" --out "$RUNNER_TEMP/base.json" \
+            || (cd "$RUNNER_TEMP/base" && PYTHONPATH=. python -m h_transport_materials.records.build \
+                  --data data --out "$RUNNER_TEMP/base.json") \
             || echo '{"records": [], "materials": [], "sources": []}' > "$RUNNER_TEMP/base.json"
           htm build --data data --out "$RUNNER_TEMP/head.json"
 

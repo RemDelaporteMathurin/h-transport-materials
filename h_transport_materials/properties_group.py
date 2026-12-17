@@ -1,5 +1,7 @@
+from collections import namedtuple
 import numpy as np
 import json
+import pint
 from pybtex.database import BibliographyData
 import warnings
 from textwrap import dedent
@@ -16,6 +18,12 @@ def _lower(value):
     if isinstance(value, list):
         return [v.lower() if isinstance(v, str) else v for v in value]
     return value
+
+
+Spread = namedtuple("Spread", ["mean", "factor", "n"])
+
+# below this number of properties, their spread is not given
+MIN_SPREAD = 3
 
 
 class PropertiesGroup(list):
@@ -119,6 +127,53 @@ class PropertiesGroup(list):
             pre_exp * self.units, act_energy * ureg.eV * ureg.particle**-1
         )
         return property
+
+    def spread(self, T):
+        """
+        How much the properties of the group disagree at given temperatures.
+
+        Only the properties whose temperature range covers a temperature count
+        there: unlike in :meth:`mean`, none is extrapolated.
+
+        Args:
+            T (pint.Quantity): temperature(s)
+
+        Raises:
+            ValueError: When called on a mixed units group
+
+        Returns:
+            Spread: named tuple of the geometric ``mean`` of the values, their
+                geometric standard deviation ``factor`` (the spread goes from
+                mean / factor to mean * factor) and the number ``n`` of
+                properties. ``mean`` and ``factor`` are nan where fewer than
+                three properties cover the temperature.
+        """
+        units = self.units
+        if units == "mixed units":
+            raise ValueError("Can't compute spread on mixed units groups")
+        if not isinstance(T, pint.Quantity):
+            warnings.warn(f"no units were given with T, assuming {ureg.K}")
+            T = ureg.Quantity(T, ureg.K)
+        temperatures = np.atleast_1d(T.m_as(ureg.K)).astype(float)
+
+        ln_values = np.full((len(self), len(temperatures)), np.nan)
+        for row, prop in zip(ln_values, self):
+            if prop.range is None:
+                continue
+            low, high = (t.m_as(ureg.K) for t in prop.range)
+            inside = (temperatures >= low) & (temperatures <= high)
+            if inside.any():
+                values = prop.value(ureg.Quantity(temperatures[inside], ureg.K))
+                row[inside] = np.log(values.m_as(units))
+
+        n = np.sum(np.isfinite(ln_values), axis=0)
+        mean, factor = np.full((2, len(temperatures)), np.nan)
+        for i in np.flatnonzero(n >= MIN_SPREAD):
+            ln = ln_values[np.isfinite(ln_values[:, i]), i]
+            mean[i], factor[i] = np.exp(ln.mean()), np.exp(ln.std(ddof=1))
+        if np.ndim(T.magnitude) == 0:
+            mean, factor, n = float(mean[0]), float(factor[0]), int(n[0])
+        return Spread(ureg.Quantity(mean, units), factor, n)
 
     def export_bib(self, filename: str):
         """
