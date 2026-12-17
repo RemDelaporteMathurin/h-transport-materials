@@ -42,8 +42,17 @@ note: >-
   (section 3.4): this is an apparent permeability of the membrane, likely limited by its surface.
   The same study measured membranes after 0 h (htm:Nb-P-D-chen2026), 200, 400 and 600 h of lithium exposure (-b, -c, -d).
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'digitised from Fig. 8: check the five points and their error bars against the figure'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 383
+    commit: a8db4334c80638e51f8bdee0dd714c9552a4e991
+    note: 'Checked against figure 8 and 9
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'digitised from Fig. 8: check the five points and their error bars against the figure'
