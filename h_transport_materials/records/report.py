@@ -54,6 +54,75 @@ def value(rec, T):
     return A * math.exp(-E / (K_B * T))
 
 
+# transformations that turn a value into its inverse: the paper's unit is then
+# not a scale of the plotted values
+INVERTING = ("reciprocal", "sieverts_constant_to_solubility")
+
+
+def paper_unit(rec):
+    """(factor, label) to show a record's values as the paper prints them
+
+    A value as printed is the normalised value divided by the factor. The label
+    gives the unit as typed in the record and the transformations the factor
+    undoes.
+
+    For a law the factor is the normalised pre-exponential factor (or constant)
+    over the printed one, so it includes the transformations that multiply the
+    value by a constant (mole fraction to concentration, isotope scaling, ...).
+    The points of the compiled database are normalised only, so for points it
+    is the conversion of the unit of the y column, when the record has no
+    transformation.
+
+    Returns:
+        tuple or None: None when the paper's unit is the normalised one, or
+        when the values are not a constant multiple of the plotted ones
+        (an inverse, a density that depends on temperature, a derived record)
+    """
+    rep, n = rec["reported"], rec["normalized"]
+    log = [t["op"] for t in rec.get("transformation_log") or []]
+    form = rep.get("form")
+    if form in ("arrhenius", "log_linear", "constant") and not any(op in INVERTING for op in log):
+        if form == "arrhenius":
+            printed, unit = rep["pre_exp"]["value"], rep["pre_exp"]["unit"]
+        elif form == "constant":
+            printed, unit = rep["value"]["value"], rep["value"]["unit"]
+        else:
+            printed = math.exp(rep["intercept"] * (1.0 if rep["base"] == "e" else math.log(10)))
+            unit = rep["y_unit"]
+        normalised = n["value"]["value"] if form == "constant" else n["pre_exp"]["value"]
+        factor = normalised / printed if printed else None
+    elif form == "points" and not any(op != "assume_range" for op in log):
+        from h_transport_materials.records.units import NORMALIZED_UNITS, quantity
+
+        unit = rep["y"]["unit"]
+        target = NORMALIZED_UNITS[(rec["property"], rec.get("law"))]
+        try:
+            factor = quantity(1.0, unit).m_as(target)
+        except Exception:  # a unit that needs a density, an inverse, ...
+            return None
+    else:
+        return None
+    if not factor or factor < 0 or not math.isfinite(factor) or math.isclose(factor, 1.0, rel_tol=1e-9):
+        return None
+    scaling = [op for op in log if op != "assume_range"]
+    return factor, f"As printed ({_unit_label(unit)})" + (f"\n(before {', '.join(scaling)})" if scaling else "")
+
+
+def _unit_label(unit):
+    """A unit string as the axis labels write units: mol m$^{-3}$ Pa$^{-0.5}$"""
+    from h_transport_materials.records.units import ureg
+
+    try:
+        powers = list(ureg.Unit(unit)._units.items())
+    except Exception:
+        return unit
+    if not powers:
+        return unit
+    # the positive powers first, in the order typed
+    powers = [p for p in powers if p[1] > 0] + [p for p in powers if p[1] < 0]
+    return " ".join(ureg.get_symbol(name) + ("" if power == 1 else f"$^{{{power:g}}}$") for name, power in powers)
+
+
 def mid_temperature(*recs):
     for rec in recs:
         r = law(rec)[2]
@@ -152,6 +221,7 @@ def plot_record(rec, db, path, before=None):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     import numpy as np
+    from matplotlib.transforms import offset_copy
 
     sources = {s["key"]: s for s in db["sources"]}
     same = same_material(rec, db)
@@ -205,6 +275,11 @@ def plot_record(rec, db, path, before=None):
     ax.set_yscale("log")
     ax.set_xlabel("1000 / T (K$^{-1}$)")
     ax.set_ylabel(LABELS[(rec["property"], rec.get("law"))])
+    paper = paper_unit(rec)
+    if paper:
+        factor, label = paper
+        right = ax.secondary_yaxis("right", functions=(lambda y: y / factor, lambda y: y * factor))
+        right.set_ylabel(label, fontsize=8)
     x0, x1 = 1000 / hi, 1000 / lo
     pad = 0.04 * (x1 - x0)
     ax.set_xlim(x0 - pad, x1 + pad)
@@ -223,7 +298,14 @@ def plot_record(rec, db, path, before=None):
         loc="left",
     )
     ax.grid(True, which="major", alpha=0.3)
-    ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False)
+    # past the axis in the paper's unit, when there is one: its width in
+    # pixels does not change when tight_layout resizes the axes
+    pad = 0.0
+    if paper:
+        fig.canvas.draw()
+        pad = right.get_tightbbox(fig.canvas.get_renderer()).x1 - ax.get_window_extent().x1
+    anchor = offset_copy(ax.transAxes, fig=fig, x=pad, units="dots")
+    ax.legend(fontsize=7, loc="center left", bbox_to_anchor=(1.01, 0.5), bbox_transform=anchor, frameon=False)
     fig.tight_layout()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
