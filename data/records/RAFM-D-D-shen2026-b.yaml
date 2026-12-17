@@ -1,0 +1,51 @@
+id: htm:RAFM-D-D-shen2026-b
+property: diffusivity
+material: rafm_steel
+isotope: D
+method: gas-permeation
+sample:
+  form: CLAM steel (Chinese RAFM, 9Cr1.5WVTa, Institute of Metal Research), 20 mm diameter disc, heat
+    treated like the W-RAFM joints (vacuum hot pressing cycle, 1173 K, 2 h, about 1e-3 Pa)
+  surface: ground with SiC paper (600 to 4000 grit), polished to a mirror finish, cleaned in acetone
+source:
+  doi: 10.1088/1741-4326/ae4110
+  location: Table 3 (row Simulations) and Eq. 24
+reported:
+  form: points
+  file: RAFM-D-D-shen2026-b.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: K
+  y:
+    column: 1
+    quantity: value
+    unit: m^2 / s
+  digitised_from: Table 3, row Simulations (typed from the table)
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.95e-07
+      unit: m^2 / s
+    act_energy:
+      value: 0.12
+      unit: eV * particle**-1
+    range:
+      value: [673, 823]
+      unit: K
+    location: Eq. 24
+note: >-
+  Quasi-intrinsic diffusivity of CLAM steel: the diffusivity that, with the three traps of Table 2
+  (detrapping energies 1.4, 2.2 and 2.8 eV; densities 6.0e22, 8.0e21 and 3.6e22 m-3, fitted to TDS
+  with FESTIM), makes a McNabb-Foster model reproduce the measured permeation flux at each temperature.
+  Not a direct measurement: it depends on those trap parameters. The effective diffusivity measured
+  on the same samples is htm:RAFM-D-D-shen2026, about five times lower. HTM has no method for a
+  diffusivity fitted with a trapping model; gas-permeation names the measurement it was fitted to.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table 3: check the values and the units'
+  - 'method: a diffusivity fitted with a trapping model to permeation fluxes; decide whether HTM needs
+    a method for it'
