@@ -1,0 +1,44 @@
+id: htm:LiPb-S-H-penalva2026b
+property: solubility
+law: sieverts
+material: lipb
+isotope: H
+method: isovolumetric-desorption
+sample:
+  form: 67.88 g of eutectic Pb-Li (CAMEX, batch certified by CIEMAT) in a tungsten crucible, free surface
+    only in contact with the gas (Specimen 3)
+  purity: 99.9%
+  surface: sanded in an argon glove box before mounting
+source:
+  doi: 10.1080/15361055.2026.2654108
+  location: Table 11 (third campaign)
+reported:
+  form: points
+  file: LiPb-S-H-penalva2026b.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: degC
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-3 * Pa**-0.5
+  digitised_from: Table 11 (typed from the table)
+note: >-
+  Third campaign of the EHU absorption-desorption facility: 24 h loading at 81 117, 80 183 and 79 649 Pa, then 24 h of
+  desorption; Ks from a fit of the desorption model to the net curve, after point-by-point subtraction of
+  the same run without sample. H and D runs alternated at each temperature. One run per point, no
+  uncertainty given. Li content: 14.7 at.% on average for the as-received batch (11.3 to 16.3 at.% over
+  five samples, Table 1); after the campaign the chemical analysis gives about 10.5 at.% (Fig. 7) while DSC
+  still shows only the eutectic melting peak, so no composition is stored. The authors consider this
+  campaign the most reliable of the three. The H/D ratios the paper gives are 1.12, 1.02 and 0.93. The same campaign measured D:
+  htm:LiPb-S-D-penalva2026b. The first campaign of the paper (Table 7) is htm:LiPb-S-H-penalva2024;
+  the second (Table 9) is not recorded, as its sample lost about 60% of its lithium.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table 11: check the values and the units'
+  - 'the middle temperature is 360 C in Table 11 but 350 C in the schedule of Table 10: this record uses 360
+    C'
