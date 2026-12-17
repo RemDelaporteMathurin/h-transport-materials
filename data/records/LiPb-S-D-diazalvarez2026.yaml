@@ -1,0 +1,47 @@
+id: htm:LiPb-S-D-diazalvarez2026
+property: solubility
+law: sieverts
+material: lipb
+isotope: D
+method: gas-absorption
+sample:
+  composition:
+    Li: 15.2
+    Pb: 84.8
+  form: 15.10 kg of Pb-Li ingots (CAMEX), sanded, molten in a 316L chamber; Li measured by ICP-AES at
+    0.592 +/- 0.033 wt% (15.2 +/- 0.2 at.%, Table 1), other impurities below 0.01 wt% each
+  purity: 99.95%
+source:
+  doi: 10.1016/j.nme.2026.102105
+  location: abstract, section 4.4 and Table 3
+reported:
+  form: constant
+  value:
+    value: 4.3e-3
+    unit: mol * m**-3 * Pa**-0.5
+  temperature:
+    value: 673
+    unit: K
+  uncertainty:
+    value: 1.1e-3
+    unit: mol * m**-3 * Pa**-0.5
+    kind: absolute
+    meaning: not_stated
+    note: the text gives it with the mean of the six runs, whose relative standard deviation it says is
+      25% (1.1/4.3); the individual runs have relative uncertainties of 13 to 30% from error propagation
+note: >-
+  Mean of six static dissolution runs at 673 K (Table 3), mol of D atoms: D2 at about 1000 hPa
+  (runs 1, 2, 3, 6) or 500 hPa (runs 4, 5) left 48 h over the Pb-Li in a closed chamber; the
+  dissolved amount is the drop of gas minus the D2 permeated through the non-wetted 316L walls,
+  measured in runs without Pb-Li (69 to 79% of the drop). Final pressures 941 to 953 and 471 to
+  473 hPa; concentrations 1.5 +/- 0.3 and 0.7 +/- 0.2 mol/m3. Loss of D from the Pb-Li to the
+  wetted walls (estimated at 16% in an earlier work) is not subtracted, which the authors say
+  slightly overestimates Ks. In Table 3 the Ks of runs 4, 5 and 6 (6.0, 3.4, 3.3e-3) do not
+  follow from the C_D and p_D2 of the same rows (3.4, 3.3, 6.3e-3 with Eqs. 1 and 10); the six
+  values and their mean are the same either way.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from the abstract and section 4.4: check the value, the uncertainty and the units'
