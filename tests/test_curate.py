@@ -283,6 +283,24 @@ def test_stale_verification(data, base):
     assert curate.stale_verifications(base, data) == []
 
 
+def test_the_same_person_verifies_a_changed_record_again(data, base):
+    """As in PR #379: a record verified on main changes, and its verifier checks it again"""
+    curate.verify(W, "github:remi", base, note="ok", pr=5)
+    curate.verify(W, "github:remi", data, note="ok", pr=5)
+    _change_W(data)
+    result = curate.from_comment(_comment(f"/verify {W}\nTable 1 again"), _pr(), data, base, today=TODAY)
+    assert result["ok"], result["comment"]
+    assert [v.get("pr") for v in _read(data, W)["curation"]["verifications"]] == [5, 7]
+    assert curate.stale_verifications(base, data) == []
+    # once per pull request
+    result = curate.from_comment(_comment(f"/verify {W}\nonce more"), _pr(), data, base)
+    assert not result["ok"] and "already verified" in result["comment"]
+    # a record the pull request does not change is not verified twice by the same person
+    curate.verify(AG, "github:remi", data, note="ok", pr=5)
+    result = curate.from_comment(_comment(f"/verify {AG}\nok"), _pr(), data, base)
+    assert not result["ok"] and "already verified" in result["comment"]
+
+
 def test_flagging_a_verified_record_takes_it_back_to_draft(data):
     curate.verify(W, "github:remi", data, note="ok")
     fields = {"record": W, "kind": "Only flag it for a verifier", "reason": "Is it really 1100 K?"}
