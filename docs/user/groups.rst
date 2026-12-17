@@ -150,6 +150,31 @@ With :class:`PropertiesGroup() <h_transport_materials.properties_group.Propertie
     plt.xlabel("1/T (K$^{-1}$)")
     plt.show()
 
+.. _spread:
+
+Spread of a group
+-----------------
+
+:meth:`~h_transport_materials.properties_group.PropertiesGroup.spread` gives how
+much the properties of a group disagree at a temperature: their geometric mean,
+their geometric standard deviation (a factor) and how many there are.
+
+.. testcode::
+
+    tungsten = htm.diffusivities.filter(material="tungsten", isotope="H")
+    mean, factor, n = tungsten.spread(1500 * htm.ureg.K)
+
+    print(f"{n} records, from {mean / factor:.1e~P} to {mean * factor:.1e~P}")
+
+.. testoutput::
+    :options: +ELLIPSIS
+
+    ... records, from ... to ...
+
+Only the properties whose temperature range covers the temperature count, whereas
+the mean property above extrapolates them all: the two can differ. Below three
+properties, the mean and the factor are ``nan``.
+
 Export group
 ------------
 

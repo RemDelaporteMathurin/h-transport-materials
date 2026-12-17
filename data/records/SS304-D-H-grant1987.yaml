@@ -5,7 +5,7 @@ isotope: H
 method: unknown
 source:
   doi: 10.1016/0022-3115(87)90476-4
-  location: null
+  location: Eq. 26
 reported:
   form: arrhenius
   pre_exp:
@@ -14,14 +14,23 @@ reported:
   act_energy:
     value: 6600.0
     unit: K
+  pre_exp_uncertainty:
+    value: 6.0e-08
+    unit: m**2 * s**-1
+    meaning: not_stated
+    note: 'Eq. 26 prints 1.22 +/- 0.06, the abstract 1.22 +/- 0.006. Eq. 26 is used: its 5% is in line with the +/- 50 K on the activation energy'
+  act_energy_uncertainty:
+    value: 50.0
+    unit: K
+    meaning: not_stated
   range:
     value:
     - 645.0
     - 965.0
     unit: K
-note: uncertainties given in paper
 curation:
   status: draft
   flags:
   - 'migrated automatically: check the values, method and location against the paper'
+  - 'the uncertainty of D0 is 0.06e-6 in Eq. 26 and 0.006e-6 in the abstract: confirm that Eq. 26 is the right one'
   migrated_from: h_transport_materials/property_database/ss_304/ss_304.py:24

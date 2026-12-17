@@ -87,6 +87,18 @@ one row per point. Keep them as they are on the figure: if the figure plots
 ln(value) against 1000/T, paste those numbers and say so with the *x column*
 and *y column* choices. HTM converts them.
 
+If the paper gives error bars, add them after x and y, and choose what the
+columns are and what the paper says the bars mean (*the paper does not say* is a
+valid answer):
+
+* From a figure, the bottom and the top of each bar, read on the y axis like the
+  points: ``1.29, 3.8e-12, 3.5e-12, 4.2e-12``
+* From a table that prints "3.8 ± 0.3", the length of the bar, in the unit of y:
+  ``1.29, 3.8e-12, 0.3e-12``. Two columns, minus then plus, if they differ.
+
+Write ``-`` where a point has no bar. The error bars are shown with the points
+and do not change the fit.
+
 `WebPlotDigitizer <https://automeris.io/WebPlotDigitizer>`_ reads points from
 the image of a figure: calibrate the axes, click the points, and export them
 as CSV.

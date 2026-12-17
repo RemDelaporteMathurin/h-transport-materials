@@ -127,7 +127,9 @@ def verify_own(path=CONFIG):
     return {str(login).lower() for login in config.get("verify_own") or []}
 
 
-def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None, excluded=(), own=False):
+def verify_text(
+    text, record_id, by, note=None, pr=None, commit=None, today=None, excluded=(), own=False, again=False
+):
     """Verifies a record given as YAML text
 
     Args:
@@ -140,6 +142,8 @@ def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None
         own (bool): ``by`` may verify a record they contributed (a maintainer
             listed in ``.github/curation.yaml``); the note is then required
             and says so
+        again (bool): the record changed since it was verified (in the pull
+            request ``pr``), so the same person may verify it again, once
 
     Returns:
         str: the new YAML text
@@ -155,7 +159,12 @@ def verify_text(text, record_id, by, note=None, pr=None, commit=None, today=None
             " someone else has to verify it. Only the maintainers listed under `verify_own` in"
             " `.github/curation.yaml` may verify their own contributions."
         )
-    if curation.get("status") == "verified" and any(v.get("by") == by for v in curation.get("verifications") or []):
+    mine = [v for v in curation.get("verifications") or [] if v.get("by") == by]
+    if again and pr is not None:
+        mine = [v for v in mine if v.get("pr") == int(pr)]
+    elif again:
+        mine = []
+    if curation.get("status") == "verified" and mine:
         raise CurationError(f"`{record_id}` is already verified by `{by}`.")
     note = (note or "").strip() or None
     if is_own:
@@ -324,6 +333,7 @@ def from_comment(comment, pr, data_dir, base_dir, issue=None, dry_run=False, tod
                     texts[path], record_id, by, note=note, pr=number, commit=commit, today=today,
                     excluded=excluded if record_id in changed else (),
                     own=(login or "").lower() in {o.lower() for o in own},
+                    again=changed.get(record_id) == "changed",
                 )
                 entry = yaml.safe_load(texts[path])["curation"]["verifications"][-1]
                 done.append(
@@ -374,6 +384,7 @@ def main(argv=None):
     v.add_argument("--pr", type=int)
     v.add_argument("--commit")
     v.add_argument("--own", action="store_true", help="the verifier contributed the record (maintainers only)")
+    v.add_argument("--again", action="store_true", help="the record changed since it was verified: verify it again")
     v.add_argument("--data", type=Path, default=build.DATA_DIR)
     c = sub.add_parser("from-comment", help="handle a /verify comment on a pull request (the bot)")
     c.add_argument("comment", type=Path, help="the comment JSON (REST API or event payload)")
@@ -395,7 +406,8 @@ def main(argv=None):
         if args.command == "verify":
             for record_id in args.record:
                 path = verify(
-                    record_id, args.by, args.data, note=args.note, pr=args.pr, commit=args.commit, own=args.own
+                    record_id, args.by, args.data, note=args.note, pr=args.pr, commit=args.commit, own=args.own,
+                    again=args.again,
                 )
                 print(f"verified {normalize_id(record_id)} ({path})")
     except CurationError as e:

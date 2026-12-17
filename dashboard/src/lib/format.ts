@@ -43,3 +43,24 @@ export function unit(text: string): string {
     .replace(/ ?\* ?/g, ' ')
     .replace(/\bdeg_?C\b/g, '°C');
 }
+
+/** What an uncertainty is, as the paper says */
+const MEANINGS: { [meaning: string]: string } = {
+  std: 'standard deviation',
+  std_error: 'standard error',
+  ci95: '95% confidence interval',
+  min_max: 'lowest and highest values',
+  instrument: 'accuracy of the instruments',
+  not_stated: 'the paper does not say of what kind'
+};
+/** Releases up to 2026.2 hold an uncertainty without its meaning */
+export function meaning(id: string = 'not_stated'): string {
+  return MEANINGS[id] ?? id.replaceAll('_', ' ');
+}
+
+/** An uncertainty as the paper prints it: ± 0.2 cm² s⁻¹, ± 20%, within a factor 2 */
+export function uncertainty(u: { value: number; unit?: string; kind?: string }): string {
+  if (u.kind === 'factor') return `within a factor ${exact(u.value)}`;
+  if (u.kind === 'relative') return `± ${exact(u.unit === 'percent' ? u.value : Number((100 * u.value).toPrecision(12)))}%`;
+  return `± ${exact(u.value)}${u.unit && u.unit !== 'dimensionless' ? ` ${unit(u.unit)}` : ''}`;
+}

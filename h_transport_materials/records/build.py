@@ -10,6 +10,7 @@ conversion to normalised SI units. Nothing in the YAML is modified.
 """
 
 import argparse
+import dataclasses
 import json
 from pathlib import Path
 
@@ -132,13 +133,41 @@ def _read_points(reported, folder):
         return ureg.Quantity(col / axis.factor, ureg.Unit(axis.unit))
 
     x, y = physical(reported.x), physical(reported.y)
+    ends = _read_errors(reported, data, physical, y)
     if reported.x.quantity == "inverse_temperature":
         T = 1 / x
     elif reported.x.quantity == "temperature":
         T = x
     else:
         raise BuildError("x axis must be temperature or inverse_temperature")
-    return T.to(ureg.K), y, data
+    return T.to(ureg.K), y, data, ends
+
+
+def _read_errors(reported, data, physical, y):
+    """(low, high) ends of the error bars in the unit of y, nan where there is none"""
+    errors = reported.y_error
+    if errors is None:
+        return None
+    if max(errors.columns) >= data.shape[1]:
+        raise BuildError(f"{reported.file}: no column {max(errors.columns)} for the error bars")
+    if errors.given_as == "positions":
+        low, high = (physical(reported.y.model_copy(update={"column": c})) for c in errors.columns)
+    else:
+        sizes = [
+            physical(reported.y.model_copy(update={"column": c, "scale": "linear"}))
+            for c in errors.columns
+        ]
+        if any((s.magnitude < 0).any() for s in sizes):
+            raise BuildError(f"{reported.file}: the plus_minus columns hold lengths, which cannot be negative")
+        low, high = y - sizes[0], y + sizes[-1]
+    # comparisons with nan are false: a missing end is never outside
+    outside = (low.magnitude > y.magnitude * (1 + 1e-9)) | (high.magnitude < y.magnitude * (1 - 1e-9))
+    if outside.any():
+        rows = ", ".join(str(i + 1) for i in np.flatnonzero(outside))
+        raise BuildError(f"{reported.file}: the point is outside its own error bar, row {rows}")
+    if not (np.isfinite(low.magnitude) | np.isfinite(high.magnitude)).any():
+        raise BuildError(f"{reported.file}: the error bar columns are empty")
+    return low, high
 
 
 def _energy(q):
@@ -159,6 +188,119 @@ def _arrhenius_law(law):
         return pre_exp, _energy(law.act_energy)
     slope = quantity(law.slope.value, law.slope.unit).to(ureg.K)
     return pre_exp, -slope * ln_base * htm.k_B
+
+
+def _ends(value, uncertainty, parse=lambda q: quantity(q.value, q.unit)):
+    """(low, high) of a quantity and its printed uncertainty"""
+    if uncertainty.kind == "factor":
+        return value / uncertainty.value, value * uncertainty.value
+    if uncertainty.kind == "relative":
+        delta = abs(value) * quantity(uncertainty.value, uncertainty.unit).m_as(ureg.dimensionless)
+    else:
+        delta = parse(uncertainty).to(value.units)
+    return value - delta, value + delta
+
+
+def _law_ends(law):
+    """What a printed law is uncertain about: name -> (kind, low, high, uncertainty)
+
+    The kind is "value" (pre-exponential factor or constant) or "energy".
+    """
+    out = {}
+    if law.form == "constant":
+        if u := law.uncertainty:
+            out["value"] = ("value", *_ends(quantity(law.value.value, law.value.unit), u), u)
+        return out
+    pre_exp, act_energy = _arrhenius_law(law)
+    if law.form == "log_linear":
+        if u := law.intercept_uncertainty:
+            ends = (i.m_as(ureg.dimensionless) for i in _ends(ureg.Quantity(law.intercept), u))
+            low, high = (_arrhenius_law(law.model_copy(update={"intercept": i}))[0] for i in ends)
+            out["pre_exp"] = ("value", low, high, u)
+        if u := law.slope_uncertainty:
+            ends = _ends(quantity(law.slope.value, law.slope.unit).to(ureg.K), u)
+            ln_base = 1.0 if law.base == "e" else np.log(10)
+            out["act_energy"] = ("energy", *(-s * ln_base * htm.k_B for s in ends), u)
+    elif u := law.pre_exp_uncertainty:
+        out["pre_exp"] = ("value", *_ends(pre_exp, u), u)
+    if u := law.act_energy_uncertainty:
+        out["act_energy"] = ("energy", *_ends(act_energy, u, _energy), u)
+    if u := law.value_uncertainty:
+        out["law"] = ("value", *_ends(pre_exp, u), u)
+    return out
+
+
+def _inverted(record):
+    """Whether the transformations turn the low end of a value into its high end"""
+    ops = ("sieverts_constant_to_solubility", "reciprocal")
+    return sum(t.op in ops for t in record.transformations) % 2 == 1
+
+
+def _transformed(record, start, **values):
+    """The state after the record's transformations, starting with other values
+
+    An uncertainty goes through the same steps as the value: they are applied
+    to its two ends.
+    """
+    state = dataclasses.replace(start, **values, derived={}, log=[])
+    for t in record.transformations:
+        transforms.apply(state, t)
+    return state
+
+
+def _check_invertible(record, ends):
+    if _inverted(record) and any((np.asarray(e.magnitude) <= 0).any() for e in ends):
+        raise BuildError(
+            "an uncertainty reaches zero, so the inverse of the value has no upper limit."
+            " Leave the uncertainty out and say so in the note"
+        )
+
+
+def _law_uncertainty(record, law, start, state, attributes, target):
+    """Normalised uncertainties of a printed law
+
+    Args:
+        law: the reported law, or the authors' fit
+        start (State): before the transformations
+        state (State): after them
+        attributes (tuple): names of the value and of the energy in the state
+
+    Returns:
+        dict: pre_exp, act_energy, value (of a constant) or law (factors on the
+            value of the law at any temperature) -> low, high, unit, meaning.
+            None when the paper gives no uncertainty
+    """
+    out = {}
+    names = dict(zip(("value", "energy"), attributes))
+    for name, (kind, low, high, uncertainty) in _law_ends(law).items():
+        if kind == "value":
+            _check_invertible(record, (low, high))
+        attr = names[kind]
+        ends = [getattr(_transformed(record, start, **{attr: e}), attr) for e in (low, high)]
+        if name == "law":
+            ends, unit = [e / getattr(state, attr) for e in ends], ureg.dimensionless
+        else:
+            unit = ENERGY_UNIT if kind == "energy" else target
+        ends = sorted((_q(e, unit) for e in ends), key=lambda q: q["value"])
+        out[name] = {
+            "low": ends[0]["value"],
+            "high": ends[1]["value"],
+            "unit": ends[0]["unit"],
+            "meaning": uncertainty.meaning,
+        }
+    return out or None
+
+
+def _point_errors(record, start, ok, target):
+    """Normalised error bars of the points kept (ok), None for a missing end"""
+    if start.points_ends is None:
+        return None
+    _check_invertible(record, start.points_ends)
+    ends = [_q(_transformed(record, start, points_y=e).points_y[ok], target) for e in start.points_ends]
+    if _inverted(record):
+        ends.reverse()
+    low, high = ([v if np.isfinite(v) else None for v in end["value"]] for end in ends)
+    return {"low": low, "high": high, "unit": ends[0]["unit"], "meaning": record.reported.y_error.meaning}
 
 
 def _q(q, unit):
@@ -196,6 +338,7 @@ def build_record(record, folder, materials, elements):
     except Exception as e:
         raise BuildError(f"{record.id}: {e}") from e
     state.context = {"record": record, "materials": materials, "elements": elements}
+    start = dataclasses.replace(state)
 
     for t in record.transformations:
         try:
@@ -204,12 +347,14 @@ def build_record(record, folder, materials, elements):
             raise BuildError(f"{record.id}: transformation {t.op} failed: {e}") from e
 
     try:
-        normalized = _normalize(record, state, target)
+        normalized = _normalize(record, start, state, target)
     except pint.DimensionalityError as e:
         raise BuildError(
             f"{record.id}: units are not compatible with a {record.property}"
             f" ({law or 'no law'}): {e}"
         ) from e
+    except BuildError as e:
+        raise BuildError(str(e) if record.id in str(e) else f"{record.id}: {e}") from e
 
     out = record.model_dump(mode="json")
     out["normalized"] = normalized
@@ -244,7 +389,7 @@ def _initial_state(record, folder, target):
         state.reported = quantity(rep.value.value, rep.value.unit)
         state.temperature = quantity(rep.temperature.value, rep.temperature.unit)
     else:
-        state.points_T, state.points_y, state.points_raw = _read_points(rep, folder)
+        state.points_T, state.points_y, state.points_raw, state.points_ends = _read_points(rep, folder)
         if rep.author_fit is not None:
             state.author_fit_pre_exp, state.author_fit_act_energy = _arrhenius_law(
                 rep.author_fit
@@ -252,7 +397,7 @@ def _initial_state(record, folder, target):
     return state
 
 
-def _normalize(record, state, target):
+def _normalize(record, start, state, target):
     rep = record.reported
     n = {}
     if rep.form in ("arrhenius", "log_linear"):
@@ -265,7 +410,11 @@ def _normalize(record, state, target):
         n["value"] = _q(state.reported, target)
         n["temperature"] = _q(state.temperature, ureg.K)
     else:
-        n.update(_select_fit(record, state, target))
+        n.update(_select_fit(record, start, state, target))
+        return n
+    uncertainty = _law_uncertainty(record, rep, start, state, ("reported", "act_energy"), target)
+    if uncertainty:
+        n["uncertainty"] = uncertainty
     return n
 
 
@@ -273,15 +422,29 @@ def _law(fit, target):
     return {"pre_exp": _q(fit["pre_exp"], target), "act_energy": _q(fit["act_energy"], ENERGY_UNIT)}
 
 
-def _select_fit(record, state, target):
+def _statistics(s):
+    """The statistics of a fit, as JSON"""
+    return {
+        "n": s["n"],
+        "act_energy_std_error": _q(s["act_energy_std_error"], ENERGY_UNIT),
+        **{k: float(s[k]) for k in ("ln_pre_exp_std_error", "correlation", "residual_std", "t95")},
+    }
+
+
+def _select_fit(record, start, state, target):
     """Fits the points, compares with the author fit and selects one of them"""
     rep = record.reported
     # some point files pad their columns with nan,nan rows: they are not data,
     # and NaN is not valid JSON, so they stay out of the compiled database
     ok = np.isfinite(state.points_T.magnitude) & np.isfinite(state.points_y.to(target).magnitude)
     n = {"points": {"T": _q(state.points_T[ok], ureg.K), "y": _q(state.points_y[ok], target)}}
+    errors = _point_errors(record, start, ok, target)
+    if errors:
+        n["points"]["y_error"] = errors
     refit = transforms.fit_arrhenius(state.points_T, state.points_y, target)
     n["htm_refit"] = {**_law(refit, target), "rvalue": float(refit["rvalue"])}
+    if refit["statistics"]:
+        n["htm_refit"]["statistics"] = _statistics(refit["statistics"])
     selected = rep.selected
 
     if state.author_fit_pre_exp is None:
@@ -289,6 +452,11 @@ def _select_fit(record, state, target):
     else:
         author = {"pre_exp": state.author_fit_pre_exp, "act_energy": state.author_fit_act_energy}
         n["author_fit"] = _law(author, target)
+        uncertainty = _law_uncertainty(
+            record, rep.author_fit, start, state, ("author_fit_pre_exp", "author_fit_act_energy"), target
+        )
+        if uncertainty:
+            n["author_fit"]["uncertainty"] = uncertainty
         diff, at_T = transforms.max_relative_difference(author, refit, refit["range"])
         n["fit_discrepancy"] = {"max_relative": diff, "at_T": _q(at_T, ureg.K)}
         if selected is None:
@@ -304,6 +472,8 @@ def _select_fit(record, state, target):
     n["selected"] = selected
     chosen = refit if selected == "htm_refit" else author
     n.update(_law(chosen, target))
+    if selected == "author_fit" and "uncertainty" in n["author_fit"]:
+        n["uncertainty"] = n["author_fit"]["uncertainty"]
     fit_range = rep.author_fit.range if selected == "author_fit" and rep.author_fit else None
     n["range"] = _range(
         tuple(quantity(v, fit_range.unit) for v in fit_range.value)

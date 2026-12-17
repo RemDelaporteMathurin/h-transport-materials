@@ -18,6 +18,8 @@ from pathlib import Path
 
 from scipy import constants
 
+from h_transport_materials.property import band_factors
+
 MARKER = "<!-- htm-record-report -->"
 K_B = constants.k / constants.e  # eV/K, same CODATA value as htm.k_B
 MAX_PLOTS = 12
@@ -60,6 +62,35 @@ def mid_temperature(*recs):
     return 600.0
 
 
+def _given(content):
+    """Stored content without its null fields: a field added to the format is
+    null in every record compiled since, and missing from the earlier ones"""
+    if isinstance(content, dict):
+        return {k: _given(v) for k, v in content.items() if v is not None}
+    if isinstance(content, list):
+        return [_given(v) for v in content]
+    return content
+
+
+def _close(a, b):
+    """Equality of computed values but for rounding, which depends on the version of numpy"""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_close(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_close(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) and isinstance(b, float):
+        return math.isclose(a, b, rel_tol=1e-9)
+    return a == b
+
+
+def _same(a, b):
+    """Whether two versions of a record store the same content and give the same values"""
+    stored = lambda r: _given({k: v for k, v in r.items() if k not in DERIVED_KEYS})  # noqa: E731
+    # the error bars can change in the CSV alone, without changing the law
+    errors = lambda r: (r["normalized"].get("points") or {}).get("y_error")  # noqa: E731
+    return stored(a) == stored(b) and _close(law(a), law(b)) and _close(errors(a), errors(b))
+
+
 def diff(base, head):
     """Records added, changed and removed between two compiled databases
 
@@ -69,13 +100,12 @@ def diff(base, head):
     """
     before = {r["id"]: r for r in base["records"]}
     after = {r["id"]: r for r in head["records"]}
-    stored = lambda r: {k: v for k, v in r.items() if k not in DERIVED_KEYS}  # noqa: E731
     return {
         "added": [r for i, r in after.items() if i not in before],
         "changed": [
             (before[i], r)
             for i, r in after.items()
-            if i in before and (stored(before[i]) != stored(r) or law(before[i]) != law(r))
+            if i in before and not _same(before[i], r)
         ],
         "removed": [r for i, r in before.items() if i not in after],
     }
@@ -153,11 +183,24 @@ def plot_record(rec, db, path, before=None):
     if before is not None:
         draw(before, color="black", lw=1.5, ls="--", zorder=3, label="before this PR")
     draw(rec, color="black", lw=2.8, zorder=4, label=f"{_source_label(rec, sources)} ({rec['isotope']}), this PR")
+    A, E, T_range = law(rec)
+    if T_range and T_range[0] < T_range[1]:
+        T = np.linspace(*T_range, 60)
+        band = band_factors(rec["normalized"], T)
+        if band:
+            curve = A * np.exp(-E / (K_B * T))
+            ax.fill_between(1000 / T, curve * band[0], curve * band[1], color="black", alpha=0.12, lw=0, zorder=1)
     pts = rec["normalized"].get("points")
     if pts:
         T, y = np.array(pts["T"]["value"]), np.array(pts["y"]["value"])
         ok = np.isfinite(T) & np.isfinite(y)
         ax.scatter(1000 / T[ok], y[ok], color="black", s=14, zorder=5, marker=ISOTOPE_MARKERS[rec["isotope"]])
+        bars = pts.get("y_error")
+        if bars:
+            # None (no bar on that side) becomes nan, then a length of zero
+            low, high = (np.array(bars[end], dtype=float) for end in ("low", "high"))
+            sizes = np.nan_to_num([y - low, high - y])[:, ok]
+            ax.errorbar(1000 / T[ok], y[ok], yerr=sizes, fmt="none", ecolor="black", lw=1, capsize=2, zorder=5)
 
     ax.set_yscale("log")
     ax.set_xlabel("1000 / T (K$^{-1}$)")
@@ -230,21 +273,52 @@ def checks(rec, db, base=None):
     return out
 
 
+MEANINGS = {
+    "std": "standard deviation",
+    "std_error": "standard error",
+    "ci95": "95% confidence interval",
+    "min_max": "lowest and highest values",
+    "instrument": "accuracy of the instruments",
+    "not_stated": "meaning not stated in the paper",
+}
+
+
+def _fmt_uncertainty(u):
+    """' ± 0.2 cm^2/s (standard deviation)', or nothing"""
+    if not u:
+        return ""
+    unit = "" if u.get("unit", "dimensionless") == "dimensionless" else f" {u['unit']}"
+    size = f"within a factor {u['value']:g}" if u.get("kind") == "factor" else f"± {u['value']:g}{unit}"
+    relative = " of the value" if u.get("kind") == "relative" else ""
+    return f" {size}{relative} ({MEANINGS.get(u.get('meaning'), MEANINGS['not_stated'])})"
+
+
 def _fmt_reported(rec):
     rep = rec["reported"]
-    q = lambda x: f"{x['value']:.4g} {x.get('unit_as_printed') or x['unit']}" if x else "not given"  # noqa: E731
+    value = lambda x: f"{x['value']:.4g} {x.get('unit_as_printed') or x['unit']}" if x else "not given"  # noqa: E731
+    q = lambda x, u=None: value(x) + _fmt_uncertainty(u)  # noqa: E731
     rng = lambda x: f"{x['value'][0]:g} to {x['value'][1]:g} {x.get('unit', 'K')}" if x else "not given"  # noqa: E731
     if rep["form"] == "arrhenius":
-        return f"{q(rep['pre_exp'])}, {q(rep['act_energy'])}, {rng(rep.get('range'))}"
+        whole = rep.get("value_uncertainty")
+        return (
+            f"{q(rep['pre_exp'], rep.get('pre_exp_uncertainty'))},"
+            f" {q(rep['act_energy'], rep.get('act_energy_uncertainty'))}, {rng(rep.get('range'))}"
+            + (f"; the whole law{_fmt_uncertainty(whole)}" if whole else "")
+        )
     if rep["form"] == "points":
         n = len(rec["normalized"]["points"]["T"]["value"])
         fit = rep.get("author_fit")
         fit_txt = ""
         if fit and fit["form"] == "arrhenius":
-            fit_txt = f"; authors' fit {q(fit.get('pre_exp'))}, {q(fit.get('act_energy'))}"
-        return f"{n} points from `{rep['file']}`{fit_txt}"
+            fit_txt = (
+                f"; authors' fit {q(fit.get('pre_exp'), fit.get('pre_exp_uncertainty'))},"
+                f" {q(fit.get('act_energy'), fit.get('act_energy_uncertainty'))}"
+            )
+        bars = rep.get("y_error")
+        bars_txt = f" with error bars ({MEANINGS[bars['meaning']]})" if bars else ""
+        return f"{n} points from `{rep['file']}`{bars_txt}{fit_txt}"
     if rep["form"] == "constant":
-        return f"{q(rep['value'])} at {q(rep['temperature'])}"
+        return f"{q(rep['value'], rep.get('uncertainty'))} at {q(rep['temperature'])}"
     return rep["form"]
 
 
@@ -341,7 +415,7 @@ VERIFY_HELP = (
 
 def _values_changed(before, after):
     """True if a record changed other than in its curation"""
-    keep = lambda r: {k: v for k, v in r.items() if k not in DERIVED_KEYS + ("curation",)}  # noqa: E731
+    keep = lambda r: _given({k: v for k, v in r.items() if k not in DERIVED_KEYS + ("curation",)})  # noqa: E731
     points = lambda r: r["normalized"].get("points")  # noqa: E731
     return keep(before) != keep(after) or law(before) != law(after) or points(before) != points(after)
 
@@ -416,7 +490,8 @@ def report_markdown(base, head, plot_urls=None):
     parts += [
         "",
         "<sub>Plots: this record in black, the other records of the same material and property in colour"
-        " (all isotopes); dotted where the paper gives no range. The checks only warn.</sub>",
+        " (all isotopes); dotted where the paper gives no range. Shaded: the 95% band of HTM's fit, or the"
+        " uncertainty the paper gives on its law. The checks only warn.</sub>",
     ]
     text = "\n".join(parts)
     if len(text) > MAX_CHARS:

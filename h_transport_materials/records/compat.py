@@ -6,6 +6,8 @@ keeps working when the database is loaded from compiled records.
 
 import re
 
+import numpy as np
+
 import h_transport_materials as htm
 
 from .doi import normalize_doi
@@ -115,6 +117,13 @@ def to_property(built, materials, sources):
         # set after construction so the selected fit is kept, not refitted
         prop.data_T = _quantity(n["points"]["T"])
         prop.data_y = _quantity(n["points"]["y"])
+        errors = n["points"].get("y_error")
+        if errors:
+            prop.data_y_low, prop.data_y_high = (
+                # None (no bar on that side) becomes nan
+                ureg.Quantity(np.array(errors[end], dtype=float), ureg.Unit(errors["unit"])).to(prop.units)
+                for end in ("low", "high")
+            )
 
     material = materials[built["material"]]
     legacy = material.get("htm_legacy")

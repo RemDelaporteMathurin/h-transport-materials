@@ -59,6 +59,10 @@ export interface SourceRef {
   via?: string | null;
 }
 export interface ArrheniusReported {
+  /**
+   * on the value given by the law, at any temperature, e.g. 'within 20%'
+   */
+  value_uncertainty?: Uncertainty | null;
   form: "arrhenius";
   pre_exp: Quantity;
   act_energy: Quantity;
@@ -68,6 +72,23 @@ export interface ArrheniusReported {
   range?: Range | null;
   pre_exp_uncertainty?: Uncertainty | null;
   act_energy_uncertainty?: Uncertainty | null;
+}
+/**
+ * An uncertainty as printed, e.g. the 0.2 of "2.7 +/- 0.2"
+ *
+ * - ``absolute``: value +/- this, in ``unit``
+ * - ``relative``: a fraction of the value, or a percentage with unit ``percent``
+ * - ``factor``: the value is known within this factor (from value / f to value x f)
+ */
+export interface Uncertainty {
+  value: number;
+  unit?: string;
+  kind?: "absolute" | "relative" | "factor";
+  /**
+   * what the paper says the uncertainty is: a standard deviation, a standard error, a 95% confidence interval, the lowest and highest values, the accuracy of the instruments, or not_stated. HTM never converts one into another
+   */
+  meaning: "std" | "std_error" | "ci95" | "min_max" | "instrument" | "not_stated";
+  note?: string | null;
 }
 /**
  * A value with a unit string parseable by pint (with HTM's extra units).
@@ -88,11 +109,6 @@ export interface Range {
   value: [number, number];
   unit?: string;
 }
-export interface Uncertainty {
-  value: number;
-  unit: string;
-  kind?: "absolute" | "relative" | "std" | "range";
-}
 /**
  * A law printed in log form, as many papers do:
  *
@@ -103,6 +119,10 @@ export interface Uncertainty {
  * activation energy as printed, e.g. in kJ/mol).
  */
 export interface LogLinear {
+  /**
+   * on the value given by the law, at any temperature, e.g. 'within 20%'
+   */
+  value_uncertainty?: Uncertainty | null;
   form: "log_linear";
   base?: "e" | "10";
   intercept: number;
@@ -114,6 +134,9 @@ export interface LogLinear {
   y_unit: string;
   range?: Range | null;
   location?: string | null;
+  intercept_uncertainty?: Uncertainty | null;
+  slope_uncertainty?: Uncertainty | null;
+  act_energy_uncertainty?: Uncertainty | null;
 }
 /**
  * A single value at a single temperature.
@@ -142,6 +165,7 @@ export interface PointsReported {
   file: string;
   x: Axis;
   y: Axis;
+  y_error?: PointErrors | null;
   /**
    * e.g. 'Fig. 5'
    */
@@ -171,14 +195,44 @@ export interface Axis {
   factor?: number;
 }
 /**
+ * Error bars of the data points, in other columns of the same CSV
+ *
+ * - ``positions``: where the bar ends, as read on a figure. Two columns
+ *   (bottom, top), read like the y column: in log10 if y is in log10.
+ * - ``plus_minus``: the length on each side, as printed in a table. One
+ *   column, or two (minus, plus), in the unit of the value even if the y
+ *   column holds logarithms, and divided by the same factor.
+ *
+ * An empty cell means no bar on that side of the point.
+ */
+export interface PointErrors {
+  /**
+   * @minItems 1
+   * @maxItems 2
+   */
+  columns: [number] | [number, number];
+  given_as: "positions" | "plus_minus";
+  /**
+   * what the paper says the uncertainty is: a standard deviation, a standard error, a 95% confidence interval, the lowest and highest values, the accuracy of the instruments, or not_stated. HTM never converts one into another
+   */
+  meaning: "std" | "std_error" | "ci95" | "min_max" | "instrument" | "not_stated";
+  note?: string | null;
+}
+/**
  * value = pre_exp * exp(-act_energy / (k_B T))
  */
 export interface ArrheniusFit {
+  /**
+   * on the value given by the law, at any temperature, e.g. 'within 20%'
+   */
+  value_uncertainty?: Uncertainty | null;
   form: "arrhenius";
   pre_exp: Quantity;
   act_energy: Quantity;
   range?: Range | null;
   location?: string | null;
+  pre_exp_uncertainty?: Uncertainty | null;
+  act_energy_uncertainty?: Uncertainty | null;
 }
 /**
  * A law computed from other records, e.g. S = permeability / diffusivity.

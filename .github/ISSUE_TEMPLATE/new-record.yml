@@ -186,6 +186,22 @@ body:
   validations:
     required: false
 - type: input
+  id: pre_exp_pm
+  attributes:
+    label: ± on the pre-exponential factor
+    description: 'Only if the paper gives one. Write the number after the ±, in the unit of the factor: for 1.2e-3 ± 0.3e-3, write 0.3e-3. A percentage takes the % sign: for 1.2e-3 ± 25%, write 25%.'
+    placeholder: 0.3e-3 or 25%
+  validations:
+    required: false
+- type: input
+  id: act_energy_pm
+  attributes:
+    label: ± on the activation energy
+    description: 'Only if the paper gives one. Write the number after the ±, in the unit of the energy: for 0.39 ± 0.02 eV, write 0.02. A percentage takes the % sign: for 0.39 eV ± 5%, write 5%.'
+    placeholder: 0.02 or 5%
+  validations:
+    required: false
+- type: input
   id: t_min
   attributes:
     label: Lowest temperature of the range
@@ -216,7 +232,7 @@ body:
   id: points
   attributes:
     label: Data points
-    description: Two columns, x then y, one row per point. Separate them with a comma, a semicolon, a tab or spaces.
+    description: 'Two columns, x then y, one row per point. Separate them with a comma, a semicolon, a tab or spaces. If the paper gives error bars, add them in a third column, or in a third and a fourth: - where a point has none.'
     placeholder: '1.05, 3.2e-9
 
       1.10, 2.1e-9'
@@ -251,6 +267,30 @@ body:
     label: Unit of y
     description: Unit of the value itself, also when the column is its logarithm
     placeholder: m^2/s
+  validations:
+    required: false
+- type: dropdown
+  id: error_bars
+  attributes:
+    label: Error bar columns
+    description: Only with error bars. A length is in the unit of y. The ends of a bar are read like the y column
+    options:
+    - the length of the bar (plus or minus)
+    - where the bar ends (bottom then top)
+  validations:
+    required: false
+- type: dropdown
+  id: meaning
+  attributes:
+    label: What the uncertainties are
+    description: Needed with error bars or a ± above. If the paper uses several kinds, say which in the notes
+    options:
+    - the paper does not say
+    - standard deviation
+    - standard error
+    - 95% confidence interval
+    - lowest and highest values
+    - accuracy of the instruments
   validations:
     required: false
 - type: input
