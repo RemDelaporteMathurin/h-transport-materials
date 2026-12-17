@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function open(page: Page, view = '') {
+  await page.goto(`./${view}`);
+  await expect(page.locator('.plot .curve').first()).toBeVisible();
+}
+
+const plotArea = (page: Page) => page.locator('.plot rect.catch');
+/** a point of the first curve in focus, in the coordinates of the page */
+async function onCurve(page: Page) {
+  const d = (await page.locator('.plot .curve path').first().getAttribute('d'))!;
+  const [px, py] = d.slice(1).split(/[LM]/)[0]!.split(',').map(Number);
+  const svg = (await page.locator('.plot svg').boundingBox())!;
+  // the curves are drawn inside a group moved by the margins of the plot
+  return { x: svg.x + 78 + px!, y: svg.y + 12 + py! };
+}
+
+test('the nearest point answers the pointer, and a click opens its record', async ({ page }) => {
+  await open(page, '?property=diffusivity&material=tungsten');
+  const at = await onCurve(page);
+  await page.mouse.move(at.x, at.y);
+  await expect(page.locator('.plot .tip')).toContainText(/Tungsten, [HDT]/);
+  await expect(page.locator('.plot .tip')).toContainText(/\d+ K: .+ m²\/s/);
+  await page.mouse.click(at.x, at.y);
+  await expect(page.getByRole('complementary', { name: 'Record' })).toBeVisible();
+  await expect(page).toHaveURL(/#htm:W-D-/);
+});
+
+test('dragging zooms, and the whole range comes back', async ({ page }) => {
+  await open(page, '?property=diffusivity&material=tungsten');
+  const ticks = () => page.locator('.plot .tick').allTextContents();
+  const before = await ticks();
+  const box = (await plotArea(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.6, { steps: 5 });
+  await page.mouse.up();
+  await expect(page.getByRole('button', { name: 'Show everything' })).toBeVisible();
+  await expect.poll(ticks).not.toEqual(before);
+  await page.getByRole('button', { name: 'Show everything' }).click();
+  await expect.poll(ticks).toEqual(before);
+  await expect(page.getByRole('button', { name: 'Show everything' })).toHaveCount(0);
+});
+
+test('the plot can be downloaded as an image', async ({ page }) => {
+  await open(page, '?property=diffusivity&material=tungsten');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download image' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('htm-diffusivity.png');
+  const bytes = await (await file.createReadStream()).toArray();
+  expect(Buffer.concat(bytes).subarray(1, 4).toString()).toBe('PNG');
+});
+
+/** The drawings of the curves, sampled while they change */
+async function frames(page: Page) {
+  const seen = new Set<string>();
+  for (let k = 0; k < 12; k++) {
+    seen.add(await page.locator('.plot .curve path').evaluateAll((paths) => paths.map((p) => p.getAttribute('d')).join()));
+    await page.waitForTimeout(40);
+  }
+  return seen.size;
+}
+
+test('adding a material moves the records shown with the axes, unless the reader asks for less motion', async ({ page }) => {
+  await open(page, '?property=diffusivity&material=tungsten');
+  await page.getByRole('button', { name: 'Steels' }).click();
+  await page.getByRole('checkbox', { name: /^316L steel/ }).check();
+  await page.keyboard.press('Escape');
+  expect(await frames(page)).toBeGreaterThan(2);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Remove 316L steel' }).click();
+  expect(await frames(page)).toBeLessThanOrEqual(2);
+});
+
+test('a change of property redraws at once', async ({ page }) => {
+  await open(page, '?property=diffusivity&material=tungsten');
+  await page.getByRole('button', { name: /^Solubility/ }).click();
+  expect(await frames(page)).toBeLessThanOrEqual(2);
+});

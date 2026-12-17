@@ -47,6 +47,12 @@ one. See :doc:`records` for what they mean.
 
 The table under the plot lists the same records.
 
+Pointing at a curve or a point gives its source and value; clicking it opens the
+record. Dragging a box on the plot zooms into it, and a double click (or *Show
+everything*) goes back. *Download image* saves the plot as a PNG file. When the
+selection changes, the records that stay move with the axes and the others fade
+in or out; the plot does not move when the system asks for reduced motion.
+
 Searching
 ---------
 

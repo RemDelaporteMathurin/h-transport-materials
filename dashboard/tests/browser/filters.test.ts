@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 /** Opens a view of the explorer and waits for its records */
 async function open(page: Page, view = '') {
   await page.goto(`./${view}`);
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
 }
 
 const heading = (page: Page) => page.getByRole('heading', { name: /^\d+ records?$/ });
