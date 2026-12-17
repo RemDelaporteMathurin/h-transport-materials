@@ -1,0 +1,7 @@
+id: 321_steel
+code: SS321
+name: 321_steel
+families:
+- steel
+- alloy
+- metal

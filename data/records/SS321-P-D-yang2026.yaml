@@ -1,0 +1,47 @@
+id: htm:SS321-P-D-yang2026
+property: permeability
+law: sieverts
+material: 321_steel
+isotope: D
+method: gas-permeation
+sample:
+  form: polished 321 stainless steel disc, 12 mm diameter, 0.5 mm thick, uncoated (the reference
+    substrate of a coating study)
+source:
+  doi: 10.3390/coatings16080981
+  location: Figure 5a (series 321L); the same points are plotted in Figure 10a (series 321 steel)
+reported:
+  form: points
+  file: SS321-P-D-yang2026.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-1 * s**-1 * Pa**-0.5
+  digitised_from: Fig. 5a, square markers (centres of the filled squares, from the embedded figure image
+    at 5285 x 2195 px)
+note: >-
+  Gas-driven permeation of D2 at 400, 450 and 500 C, 40 kPa upstream, downstream at vacuum
+  (1e-5 Pa before the test); P = J d / p^0.5 with d the sample thickness (Eqs. 1 and 2).
+  Each point is the mean of three specimens; the figure draws error bars the text does not define.
+  The paper gives the composition as Cr 18%, Ni 10%, Mn 2%, Si 1%, balance Fe without saying whether
+  the percentages are by weight. Figure 5a labels the series 321L, Figure 10a and the text 321
+  stainless steel. The authors draw a straight line through the points but print no fit, and say
+  their 321 values agree with Cao et al. (Int. J. Hydrogen Energy 41 (2016) 23125). Consistency check:
+  the digitised value at 500 C (3.76e-12) divided by the permeability the text gives for the aged
+  coating at 500 C (2.59e-15) is 1450, the reduction factor of the abstract. In Figure 10b the 321L
+  values of the three temperatures appear in the reverse order (400 C highest), which contradicts
+  Figures 5a, 5b and 10a; this record does not use Figure 10b. The coated samples of the paper (as
+  prepared, corroded in Li4SiO4, aged in D2) are not recorded: their permeability is that of the
+  coating and substrate together, normalised by the whole sample thickness.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'digitised from Fig. 5a: check the three points against the figure (x digitised at 1.290, 1.380
+    and 1.485, i.e. 502, 451 and 400 C for nominal 500, 450 and 400 C)'

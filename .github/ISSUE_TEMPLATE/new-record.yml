@@ -55,6 +55,7 @@ body:
     options:
     - 304_steel
     - 316l_steel
+    - 321_steel
     - 60pd40cu
     - alumina
     - aluminium
