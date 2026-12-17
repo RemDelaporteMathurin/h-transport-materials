@@ -1,8 +1,8 @@
 <script lang="ts">
   // What the paper prints, for each form of a record
   import type { Entry } from '#lib/data/entries.ts';
-  import { exact, unit } from '#lib/format.ts';
-  import type { Axis, Quantity, Range } from '#lib/data/schema/record.d.ts';
+  import { exact, meaning, uncertainty, unit } from '#lib/format.ts';
+  import type { Axis, Quantity, Range, Uncertainty } from '#lib/data/schema/record.d.ts';
 
   let { entry, link }: { entry: Entry; link: (id: string) => string } = $props();
   const reported = $derived(entry.record.reported);
@@ -18,18 +18,22 @@
   };
 </script>
 
+{#snippet plusminus(u: Uncertainty | null | undefined)}
+  {#if u}{uncertainty(u)} <span class="quiet">({meaning(u.meaning)}{u.note ? `; ${u.note}` : ''})</span>{/if}
+{/snippet}
+
 {#snippet quantity(q: Quantity)}
   {exact(q.value)}
   {unit(q.unit)}
   {#if q.unit_as_printed}<span class="quiet">(printed: {q.unit_as_printed})</span>{/if}
 {/snippet}
 
-{#snippet law(fit: Extract<typeof reported, { form: 'arrhenius' | 'log_linear' }> | { form: 'arrhenius'; pre_exp: Quantity; act_energy: Quantity; range?: Range | null })}
+{#snippet law(fit: Extract<typeof reported, { form: 'arrhenius' | 'log_linear' }> | { form: 'arrhenius'; pre_exp: Quantity; act_energy: Quantity; range?: Range | null; pre_exp_uncertainty?: Uncertainty | null; act_energy_uncertainty?: Uncertainty | null; value_uncertainty?: Uncertainty | null })}
   {#if fit.form === 'arrhenius'}
     <dt>Pre-exponential</dt>
-    <dd>{@render quantity(fit.pre_exp)}</dd>
+    <dd>{@render quantity(fit.pre_exp)} {@render plusminus(fit.pre_exp_uncertainty)}</dd>
     <dt>Energy</dt>
-    <dd>{@render quantity(fit.act_energy)}</dd>
+    <dd>{@render quantity(fit.act_energy)} {@render plusminus(fit.act_energy_uncertainty)}</dd>
   {:else}
     <dt>Law</dt>
     <dd>
@@ -37,6 +41,18 @@
       {#if fit.slope}+ ({@render quantity(fit.slope)}) / T
       {:else if fit.act_energy}− ({@render quantity(fit.act_energy)}) / RT{/if}
     </dd>
+    {#if fit.intercept_uncertainty}
+      <dt>Constant term</dt>
+      <dd>{@render plusminus(fit.intercept_uncertainty)}</dd>
+    {/if}
+    {#if fit.slope_uncertainty ?? fit.act_energy_uncertainty}
+      <dt>{fit.slope ? 'Slope' : 'Energy'}</dt>
+      <dd>{@render plusminus(fit.slope_uncertainty ?? fit.act_energy_uncertainty)}</dd>
+    {/if}
+  {/if}
+  {#if fit.value_uncertainty}
+    <dt>Whole law</dt>
+    <dd>{@render plusminus(fit.value_uncertainty)}</dd>
   {/if}
   <dt>Range</dt>
   <dd>{span(fit.range)}</dd>
@@ -47,7 +63,7 @@
     {@render law(reported)}
   {:else if reported.form === 'constant'}
     <dt>Value</dt>
-    <dd>{@render quantity(reported.value)}</dd>
+    <dd>{@render quantity(reported.value)} {@render plusminus(reported.uncertainty)}</dd>
     <dt>At</dt>
     <dd>{@render quantity(reported.temperature)}</dd>
   {:else if reported.form === 'points'}
@@ -57,6 +73,10 @@
     <dd>{axis(reported.x)}</dd>
     <dt>Vertical axis</dt>
     <dd>{axis(reported.y)}</dd>
+    {#if reported.y_error}
+      <dt>Error bars</dt>
+      <dd>{meaning(reported.y_error.meaning)}{reported.y_error.note ? `; ${reported.y_error.note}` : ''}</dd>
+    {/if}
     {#if reported.author_fit}
       <dt class="part">Fit of the paper</dt>
       {@render law(reported.author_fit)}

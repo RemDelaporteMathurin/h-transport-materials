@@ -38,6 +38,13 @@ publication year or the method.
 *Mean* adds the mean law of the records shown, computed as in the Python
 package. It is a summary of the selection and not a recommended value.
 
+*Spread* shades one geometric standard deviation around the geometric mean of
+the records that cover each temperature, where there are at least three.
+
+The points carry the error bars of the paper, where the record has them. The
+record that is open or pointed at also shows its uncertainty band, if it has
+one. See :doc:`records` for what they mean.
+
 The table under the plot lists the same records.
 
 Searching
@@ -117,6 +124,8 @@ default value.
      - ``no`` hides the data points
    * - ``mean``
      - ``yes`` shows the mean
+   * - ``spread``
+     - ``yes`` shows the spread
    * - ``db``
      - ``main`` shows the state of the ``main`` branch
 

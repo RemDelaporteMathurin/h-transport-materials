@@ -16,17 +16,41 @@ interface FittedLaw {
   act_energy: Value;
 }
 
+/** The two ends of a printed uncertainty, in HTM's units */
+export interface Interval<T = number> {
+  low: T;
+  high: T;
+  unit: string;
+  /** as in the records: std, ci95, not_stated... */
+  meaning: string;
+}
+/** Uncertainties of a printed law; those of "law" are factors on its value */
+export type Uncertainties = { [of in 'pre_exp' | 'act_energy' | 'value' | 'law']?: Interval };
+
+/** How well the points determine HTM's fit. Databases released before the
+ * record format 0.4.0 do not have it, nor any uncertainty. */
+export interface FitStatistics {
+  n: number;
+  ln_pre_exp_std_error: number;
+  act_energy_std_error: Value;
+  correlation: number;
+  residual_std: number;
+  t95: number;
+}
+
 /** The values in HTM's units, added by records/build.py. The schemas of the
  * site do not detail this block: tests/unit/database.test.ts checks that the
  * whole database has this shape. */
 export type Normalized =
-  | { selected: 'constant'; value: Value; temperature: Value }
+  | { selected: 'constant'; value: Value; temperature: Value; uncertainty?: Uncertainties }
   | (FittedLaw & {
       selected: 'reported' | 'derived' | 'htm_refit' | 'author_fit';
       range: Value<[number, number]> | null;
-      points?: { T: Value<number[]>; y: Value<number[]> };
-      htm_refit?: FittedLaw & { rvalue: number };
-      author_fit?: FittedLaw;
+      /** null for the end of an error bar that the paper does not give */
+      points?: { T: Value<number[]>; y: Value<number[]>; y_error?: Interval<(number | null)[]> };
+      htm_refit?: FittedLaw & { rvalue: number; statistics?: FitStatistics };
+      author_fit?: FittedLaw & { uncertainty?: Uncertainties };
+      uncertainty?: Uncertainties;
       fit_discrepancy?: { max_relative: number; at_T: Value };
     });
 

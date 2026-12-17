@@ -41,3 +41,80 @@ export function mean(laws: (Law & { range: [number, number] | null })[]): Mean |
     range: ranges.length ? [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))] : [300, 1000]
   };
 }
+
+/** What is known of the uncertainty of a law: HTM's fit of data points, or an
+ * uncertainty the paper gives on the whole law (factors on its value) */
+export type Band =
+  | {
+      from: 'fit';
+      /** points fitted */
+      n: number;
+      /** standard error of ln(preExp) */
+      lnPreExp: number;
+      /** standard error of the energy, eV */
+      energy: number;
+      /** of ln(preExp) and the energy */
+      correlation: number;
+      /** Student's t for a 95% interval */
+      t95: number;
+    }
+  | { from: 'paper'; low: number; high: number; meaning: string };
+
+/** Factors on the value of a law at the two ends of its band, as
+ * ArrheniusProperty.band of the Python package */
+export function bandFactors(band: Band, T: number): [number, number] {
+  if (band.from === 'paper') return [band.low, band.high];
+  const a = band.lnPreExp;
+  const b = band.energy / (K_B * T);
+  // rounding can make it slightly negative when the points are on the line
+  const variance = Math.max(0, a * a + b * b - 2 * band.correlation * a * b);
+  const factor = Math.exp(band.t95 * Math.sqrt(variance));
+  return [1 / factor, factor];
+}
+
+export interface Spread {
+  T: number;
+  /** geometric mean of the values */
+  mean: number;
+  /** geometric standard deviation: the spread goes from mean / factor to mean x factor */
+  factor: number;
+  /** number of laws that cover the temperature */
+  n: number;
+}
+
+/** Below this number of laws, their spread is not given */
+export const MIN_SPREAD = 3;
+
+/** How much the laws disagree at a temperature, as PropertiesGroup.spread of
+ * the Python package. Only those whose range covers it count: unlike in the
+ * mean law, none is extrapolated. */
+export function spreadAt(laws: (Law & { range: [number, number] | null })[], T: number): Spread | null {
+  const ln = laws
+    .filter((l) => l.range && l.range[0] <= T && T <= l.range[1])
+    .map((l) => Math.log(l.preExp) - l.energy / (K_B * T));
+  const n = ln.length;
+  if (n < MIN_SPREAD) return null;
+  const mean = ln.reduce((sum, v) => sum + v, 0) / n;
+  const variance = ln.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1);
+  return { T, mean: Math.exp(mean), factor: Math.exp(Math.sqrt(variance)), n };
+}
+
+/** The spread over all the temperatures of the laws, in pieces: it stops where
+ * fewer than three of them have a value */
+export function spread(laws: (Law & { range: [number, number] | null })[], steps = 240): Spread[][] {
+  const ranges = laws.flatMap((l) => (l.range ? [l.range] : []));
+  if (ranges.length < MIN_SPREAD) return [];
+  const { T } = curve({ preExp: 1, energy: 0 }, [Math.min(...ranges.map((r) => r[0])), Math.max(...ranges.map((r) => r[1]))], steps);
+  const pieces: Spread[][] = [];
+  let piece: Spread[] = [];
+  for (const t of T) {
+    const at = spreadAt(laws, t);
+    if (at) piece.push(at);
+    else if (piece.length) {
+      pieces.push(piece);
+      piece = [];
+    }
+  }
+  if (piece.length) pieces.push(piece);
+  return pieces.filter((p) => p.length > 1);
+}

@@ -1,7 +1,9 @@
 <script lang="ts">
   // Everything HTM knows of a record, below its title
   import type { Entry } from '#lib/data/entries.ts';
-  import { capital, energy, number, range } from '#lib/format.ts';
+  import type { Interval } from '#lib/data/types.ts';
+  import { bandFactors } from '#lib/arrhenius.ts';
+  import { capital, energy, meaning, number, range } from '#lib/format.ts';
   import HelpLink from './HelpLink.svelte';
   import Reported from './Reported.svelte';
 
@@ -23,6 +25,13 @@
     const s = record.sample;
     const composition = Object.entries(s?.composition ?? {}).map(([element, x]) => `${element} ${x}`);
     return [s?.form, s?.purity, s?.surface, composition.join(', ')].filter(Boolean).join('; ');
+  });
+  const uncertainty = $derived(record.normalized.uncertainty);
+  // the widest of the band over the range of the law
+  const factor = $derived.by(() => {
+    const { band } = entry;
+    if (band?.from !== 'fit' || !entry.range) return null;
+    return Math.max(...entry.range.map((T) => bandFactors(band, T)[1]));
   });
   const python = $derived.by(() => {
     const T = entry.range ? Math.round((entry.range[0] + entry.range[1]) / 2) : 600;
@@ -54,21 +63,39 @@
   }
 </script>
 
+{#snippet between(u: Interval | undefined, text: (v: number) => string)}
+  {#if u}, <span class="quiet">from {text(u.low)} to {text(u.high)} ({meaning(u.meaning)})</span>{/if}
+{/snippet}
+
 <section>
   <h3>Normalised values</h3>
   <dl>
     {#if constant}
       <dt>Value</dt>
-      <dd>{number(entry.preExp)} {entry.unit}</dd>
+      <dd>{number(entry.preExp)} {entry.unit}{@render between(uncertainty?.value, number)}</dd>
       <dt>At</dt>
       <dd>{range(entry.range)} K</dd>
     {:else}
       <dt>Pre-exponential</dt>
-      <dd>{number(entry.preExp)} {entry.unit}</dd>
+      <dd>{number(entry.preExp)} {entry.unit}{@render between(uncertainty?.pre_exp, number)}</dd>
       <dt>Energy</dt>
-      <dd>{energy(entry.energy)} eV</dd>
+      <dd>{energy(entry.energy)} eV{@render between(uncertainty?.act_energy, energy)}</dd>
       <dt>Range</dt>
       <dd>{range(entry.range)}{entry.range ? ' K' : ''}</dd>
+      {#if entry.band?.from === 'fit' && factor}
+        <dt>Fit</dt>
+        <dd>
+          known within a factor {number(factor)} over the range
+          <span class="quiet">(95% band, from the scatter of {entry.band.n} points)</span>
+          <HelpLink to="uncertainty" about="error bars and bands" />
+        </dd>
+      {:else if entry.band?.from === 'paper'}
+        <dt>Whole law</dt>
+        <dd>
+          from {number(entry.band.low)} to {number(entry.band.high)} times the value
+          <span class="quiet">({meaning(entry.band.meaning)})</span>
+        </dd>
+      {/if}
     {/if}
   </dl>
 </section>
