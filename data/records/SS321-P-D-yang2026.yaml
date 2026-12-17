@@ -22,12 +22,18 @@ reported:
     column: 1
     quantity: value
     unit: mol * m**-1 * s**-1 * Pa**-0.5
-  digitised_from: Fig. 5a, square markers (centres of the filled squares, from the embedded figure image
-    at 5285 x 2195 px)
+  y_error:
+    columns: [2, 3]
+    given_as: positions
+    meaning: not_stated
+    note: each point is the mean of three specimens (section 2.6), but the paper does not say what the
+      bars show
+  digitised_from: Fig. 5a, square markers and error-bar caps (centres of the filled squares and of the
+    caps, from the embedded figure image at 5285 x 2195 px)
 note: >-
   Gas-driven permeation of D2 at 400, 450 and 500 C, 40 kPa upstream, downstream at vacuum
   (1e-5 Pa before the test); P = J d / p^0.5 with d the sample thickness (Eqs. 1 and 2).
-  Each point is the mean of three specimens; the figure draws error bars the text does not define.
+  Each point is the mean of three specimens; the error bars are about -33%/+60% and the text does not define them.
   The paper gives the composition as Cr 18%, Ni 10%, Mn 2%, Si 1%, balance Fe without saying whether
   the percentages are by weight. Figure 5a labels the series 321L, Figure 10a and the text 321
   stainless steel. The authors draw a straight line through the points but print no fit, and say
@@ -43,5 +49,5 @@ curation:
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
   flags:
-  - 'digitised from Fig. 5a: check the three points against the figure (x digitised at 1.290, 1.380
+  - 'digitised from Fig. 5a: check the three points and their error bars against the figure (x digitised at 1.290, 1.380
     and 1.485, i.e. 502, 451 and 400 C for nominal 500, 450 and 400 C)'
