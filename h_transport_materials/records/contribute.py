@@ -193,14 +193,16 @@ def _value_fields():
         _input(
             "pre_exp_pm",
             "± on the pre-exponential factor",
-            "Only if the paper gives it: in the unit of the factor, or a percentage",
-            "0.3e-3",
+            "Only if the paper gives one. Write the number after the ±, in the unit of the factor:"
+            " for 1.2e-3 ± 0.3e-3, write 0.3e-3. A percentage takes the % sign: for 1.2e-3 ± 25%, write 25%.",
+            "0.3e-3 or 25%",
         ),
         _input(
             "act_energy_pm",
             "± on the activation energy",
-            "Only if the paper gives it: in the unit of the energy, or a percentage",
-            "0.02",
+            "Only if the paper gives one. Write the number after the ±, in the unit of the energy:"
+            " for 0.39 ± 0.02 eV, write 0.02. A percentage takes the % sign: for 0.39 eV ± 5%, write 5%.",
+            "0.02 or 5%",
         ),
         _input("t_min", "Lowest temperature of the range", "Only if the paper gives it", "1100"),
         _input("t_max", "Highest temperature of the range", placeholder="2400"),
