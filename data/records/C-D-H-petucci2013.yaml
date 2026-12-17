@@ -2,10 +2,10 @@ id: htm:C-D-H-petucci2013
 property: diffusivity
 material: graphite
 isotope: H
-method: unknown
+method: md
 source:
   doi: 10.1063/1.4813919
-  location: null
+  location: Table III (c); fits in section III C and Fig. 12
 reported:
   form: points
   file: C-D-H-petucci2013.csv
@@ -17,9 +17,21 @@ reported:
     column: 1
     quantity: value
     unit: angstrom**2 * ps**-1
-note: H2 diffusion in graphite calculated by molecular dynamics. Data from table III
+note: >-
+  Not a bulk diffusivity of hydrogen in graphite. Classical molecular dynamics (LAMMPS, AIREBO
+  potential, NVT with a Berendsen thermostat) of one H2 molecule in the interlayer space of a perfect
+  graphite bilayer (1024 C atoms, periodic in x and y); D is the two-dimensional, in-plane diffusion
+  coefficient from the mean square displacement of the molecule's centre of mass, <r^2> / (4 t)
+  (Eqs. 1 to 3). No quantum effects (tunnelling, zero-point energy). The paper says one Arrhenius law
+  cannot fit these points and gives two: 51.2 meV and 195 A^2/ps above about 155 K, 11.5 meV and
+  10 A^2/ps below; the single HTM refit (35 meV) is off by up to a factor of 2. At 700 K the values are
+  10^11 to 10^16 times the bulk diffusivities of the other graphite records. The same paper simulated H2
+  on a single graphene sheet: htm:C-D-H-petucci2013-b.
 curation:
   status: draft
   flags:
   - 'migrated automatically: check the values, method and location against the paper'
+  - 'not a bulk diffusivity: in-plane diffusion of the H2 molecule between two perfect graphene layers
+    (classical MD); candidate for deprecation'
+  - 'two regimes (above and below about 155 K) fitted with one Arrhenius law; the paper gives two fits'
   migrated_from: h_transport_materials/property_database/carbon.py:80
