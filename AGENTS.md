@@ -59,7 +59,7 @@ data/
   migration/legacy.yaml         record id -> index in htm.legacy_database()
   migration/todo.md             properties still to transcribe (empty when done)
 pages/build.py                  writes the data of the site (JSON files, schemas)
-dashboard/                      the pages of the site: explorer, record pages, help (SvelteKit, TypeScript)
+dashboard/                      the pages of the site: explorer, record pages, statistics, help (SvelteKit, TypeScript)
   src/routes/                   the pages
   src/lib/                      data loading, pure functions (laws, formats, colours), components
   src/lib/data/schema/          types generated from the JSON Schemas (npm run types)
@@ -80,7 +80,7 @@ permanent.
 data/*.yaml, *.csv -> models.py (validate) -> build.py + transforms.py -> compiled JSON
 compiled JSON -> loader.py -> compat.py -> htm.database -> htm.diffusivities, ...
 compiled JSON -> pages/build.py -> htm-data.json, data/, records/<id>/record.json
-              -> dashboard/ (reads them) -> explorer, record pages, help
+              -> dashboard/ (reads them) -> explorer, record pages, statistics, help
 ```
 
 - `build_record` parses the reported values into pint quantities, applies the

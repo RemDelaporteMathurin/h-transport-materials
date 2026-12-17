@@ -19,6 +19,7 @@
   <a class="name" href={resolve('/')}>H-Transport Materials</a>
   <nav aria-label="Site">
     <a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Explorer</a>
+    <a href={resolve('/statistics')} aria-current={page.route.id === '/statistics' ? 'page' : undefined}>Statistics</a>
     <a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a>
     <a href={siteFile('docs/')} rel="external">Documentation</a>
   </nav>

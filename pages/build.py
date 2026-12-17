@@ -142,6 +142,8 @@ def dashboard_data(shown, ref, dev, dev_ref, released, site):
             "added": [r["id"] for r in d["added"]],
             "changed": [after["id"] for _, after in d["changed"]],
             "removed": [r["id"] for r in d["removed"]],
+            # the last bar of the size of the database per version, on the statistics page
+            "counts": counts(dev),
         }
     materials = {m["id"]: m for db in (shown, dev) for m in db["materials"]}
     return {

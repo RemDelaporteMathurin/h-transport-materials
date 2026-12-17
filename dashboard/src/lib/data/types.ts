@@ -100,7 +100,15 @@ export interface SiteData {
   site: string;
   repository: string;
   shown: { version: string; ref: string; counts: Counts };
-  dev: { version: string; ref: string; added: string[]; changed: string[]; removed: string[] } | null;
+  dev: {
+    version: string;
+    ref: string;
+    added: string[];
+    changed: string[];
+    removed: string[];
+    /** absent from sites built before the statistics page */
+    counts?: Counts;
+  } | null;
   versions: { version: string; counts: Counts }[];
   properties: PropertyInfo[];
   material_groups: string[];
