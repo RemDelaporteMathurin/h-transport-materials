@@ -53,6 +53,9 @@ body:
   attributes:
     label: Material
     options:
+    - 1020_steel
+    - 1050_steel
+    - 1095_steel
     - 304_steel
     - 316l_steel
     - 60pd40cu

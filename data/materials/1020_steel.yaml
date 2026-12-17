@@ -1,0 +1,8 @@
+id: 1020_steel
+code: AISI1020
+name: 1020_steel
+families:
+- steel
+- alloy
+- metal
+note: AISI 1020 plain carbon steel. Composition and density not entered yet.
