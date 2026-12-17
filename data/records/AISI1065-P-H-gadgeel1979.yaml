@@ -1,0 +1,32 @@
+id: htm:AISI1065-P-H-gadgeel1979
+property: permeability
+law: sieverts
+material: 1065_steel
+isotope: H
+method: gas-permeation
+sample:
+  form: normalized, hollow cylinder
+source:
+  doi: 10.1007/BF02833976
+  location: Conclusion 5, p. 39 (also Table I)
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 3.590e-06
+    unit: ccNTP / cm / s / Pa^0.5
+  act_energy:
+    value: 34730
+    unit: J/mol
+  range:
+    value:
+    - 500.0
+    - 900.0
+    unit: K
+note: 'SAE 1065 steel, normalized, 0.63 wt% C (Table I). Table II gives other laws for 1065 steel quenched and tempered, spheroidized, and normalized in situ: they are not in this record.'
+curation:
+  status: draft
+  flags:
+  - 'the range is the one the paper gives for all its experiments (500 to 900 K); the lines of its figures are drawn from 1000/T = 1.3 to 1.9 (about 526 to 769 K): check which one to use'
+  - 'the paper writes cm3 (NTP) without defining it; HTM takes 293.15 K and 1 atm'
+  contributed_by:
+  - github:RemDelaporteMathurin
