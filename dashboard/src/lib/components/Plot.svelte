@@ -163,7 +163,11 @@
     const kept = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-family', 'font-size', 'font-weight'];
     from.forEach((element, k) => {
       const style = getComputedStyle(element);
-      for (const name of kept) to[k]!.setAttribute(name, style.getPropertyValue(name));
+      const copied = to[k]!;
+      for (const name of kept) copied.setAttribute(name, style.getPropertyValue(name));
+      // inline styles name CSS variables, which the image does not have: they would
+      // override the colours just written
+      copied.removeAttribute('style');
     });
     copy.querySelector('.catch')?.remove();
     copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');

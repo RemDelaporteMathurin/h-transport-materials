@@ -48,8 +48,30 @@ test('the plot can be downloaded as an image', async ({ page }) => {
   await page.getByRole('button', { name: 'Download image' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('htm-diffusivity.png');
-  const bytes = await (await file.createReadStream()).toArray();
-  expect(Buffer.concat(bytes).subarray(1, 4).toString()).toBe('PNG');
+  const bytes = Buffer.concat(await (await file.createReadStream()).toArray());
+  expect(bytes.subarray(1, 4).toString()).toBe('PNG');
+  // the curves are in it, in the colour of tungsten
+  const colour = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--series-1').trim());
+  const coloured = await page.evaluate(
+    async ([png, hex]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      [canvas.width, canvas.height] = [image.width, image.height];
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex!.slice(k, k + 2), 16));
+      let n = 0;
+      for (let k = 0; k < data.length; k += 4) {
+        if (Math.abs(data[k]! - r!) < 12 && Math.abs(data[k + 1]! - g!) < 12 && Math.abs(data[k + 2]! - b!) < 12) n++;
+      }
+      return n;
+    },
+    [bytes.toString('base64'), colour]
+  );
+  expect(coloured).toBeGreaterThan(500);
 });
 
 /** The drawings of the curves, sampled while they change */
