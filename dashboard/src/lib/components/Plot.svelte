@@ -1,11 +1,18 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import type { Data, Layout, PlotlyHTMLElement } from 'plotly.js';
-  import { bandFactors, curve, type Mean, type Spread } from '#lib/arrhenius.ts';
-  import { DASHES, GREY } from '#lib/colours.ts';
+  // The plot of the explorer and of the record pages: SVG placed with the scales
+  // of D3. Records are drawn by id: when the selection changes, those that stay
+  // glide with the axes to their new place, new ones fade in and those taken
+  // away fade out, instead of the whole plot being redrawn. A change of what the
+  // axes mean (property, unit, T or 1000/T) redraws at once.
+  import { onMount, untrack } from 'svelte';
+  import { fade } from 'svelte/transition';
+  import { Tween } from 'svelte/motion';
+  import { cubicInOut } from 'svelte/easing';
+  import { scaleLinear, scaleLog } from 'd3-scale';
+  import type { Mean, Spread } from '#lib/arrhenius.ts';
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
-  import { meaning, number } from '#lib/format.ts';
+  import { extent, layers, logTicks, nearest, type Area, type Domain, type Target } from '#lib/plot.ts';
 
   interface Props {
     entries: Entry[];
@@ -26,211 +33,398 @@
   }
   let { entries, property, unit, colours, mean, spread = [], inverse, showPoints, focus, onselect, table = true }: Props = $props();
 
-  let element: HTMLDivElement;
-  let Plotly = $state.raw<typeof import('plotly.js') | null>(null);
-  let failed = $state(false);
-  // changes with the theme, so that the colours read from the page follow
-  let theme = $state(0);
+  /** milliseconds for the axes to reach a new range, and for records to fade */
+  const GLIDE = 450;
+  const FADE = 250;
+  const MARGIN = { top: 12, right: 16, bottom: 52, left: 78 };
+  /** for the clipping path: one page may hold several plots */
+  const uid = $props.id();
+
+  let width = $state(0);
+  let height = $state(0);
+  let still = $state(false);
+  let mounted = $state(false);
+  let svg = $state<SVGSVGElement>();
+
+  const drawn = $derived(layers(entries, colours, { inverse, showPoints, focus, mean, spread, unit }));
+  const plotWidth = $derived(Math.max(0, width - MARGIN.left - MARGIN.right));
+  const plotHeight = $derived(Math.max(0, height - MARGIN.top - MARGIN.bottom));
+
+  // ---- the range of the axes: what the reader zoomed to, or everything drawn ----
+
+  /** what the axes mean: the zoom is kept as long as it does not change */
+  const meaning = $derived(`${property.id} ${unit} ${inverse}`);
+  let zoom = $state<{ meaning: string; domain: Domain } | null>(null);
+  const zoomed = $derived(zoom?.meaning === meaning ? zoom.domain : null);
+  const wanted = $derived<Domain>(zoomed ?? extent(drawn) ?? { x: inverse ? [0.5, 3.5] : [300, 2000], y: [1e-12, 1e-6] });
+
+  /** the range in the units it moves in: T or 1000/T, and powers of ten */
+  type Range = [number, number, number, number];
+  const toRange = (d: Domain): Range => [d.x[0], d.x[1], Math.log10(d.y[0]), Math.log10(d.y[1])];
+  const range = new Tween<Range>(untrack(() => toRange(wanted)), { duration: GLIDE, easing: cubicInOut });
+  let last = '';
+  /** how long records take to fade in or out: none when the plot is redrawn at once */
+  let fading = $state(0);
+  $effect(() => {
+    const target = toRange(wanted);
+    const glide = mounted && !still && meaning === last;
+    last = meaning;
+    fading = glide ? FADE : 0;
+    void range.set(target, { duration: glide ? GLIDE : 0 });
+  });
+
+  const x = $derived(scaleLinear().domain([range.current[0], range.current[1]]).range([0, plotWidth]));
+  const y = $derived(
+    scaleLog()
+      .domain([10 ** range.current[2], 10 ** range.current[3]])
+      .range([plotHeight, 0])
+  );
+  const xTicks = $derived(x.ticks(Math.max(2, Math.round(plotWidth / 90))));
+  const xFormat = $derived(x.tickFormat(Math.max(2, Math.round(plotWidth / 90))));
+  const yTicks = $derived(logTicks([10 ** range.current[2], 10 ** range.current[3]]));
+
+  /** An SVG path through the points that can be drawn on a logarithmic axis */
+  function line(xs: number[], ys: (number | null)[], close = false): string {
+    let d = '';
+    let pen = false;
+    for (const [k, xv] of xs.entries()) {
+      const yv = ys[k];
+      if (yv === null || yv === undefined || !(yv > 0) || !Number.isFinite(xv)) {
+        pen = false;
+        continue;
+      }
+      d += `${pen ? 'L' : 'M'}${x(xv).toFixed(1)},${y(yv).toFixed(1)}`;
+      pen = true;
+    }
+    return d && close ? `${d}Z` : d;
+  }
+  const area = (a: Area) => line(a.x, a.y, true);
+  function diamond(px: number, py: number, r: number): string {
+    const [a, b] = [px.toFixed(1), py.toFixed(1)];
+    return `M${a},${(py - r).toFixed(1)}L${(px + r).toFixed(1)},${b}L${a},${(py + r).toFixed(1)}L${(px - r).toFixed(1)},${b}Z`;
+  }
+
+  /** the record in focus is drawn last, over the others */
+  const curves = $derived([...drawn.curves].sort((a, b) => Number(a.id === focus) - Number(b.id === focus)));
+  const points = $derived([...drawn.points].sort((a, b) => Number(a.id === focus) - Number(b.id === focus)));
+  const dim = (id: string) => (focus && id !== focus ? 0.22 : 1);
+
+  // ---- the pointer: the nearest point answers; a drag zooms; a double click goes back ----
+
+  let hovered = $state<(Target & { px: number; py: number }) | null>(null);
+  let drag = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+
+  function local(event: PointerEvent | MouseEvent): [number, number] {
+    const box = (event.currentTarget as Element).getBoundingClientRect();
+    return [event.clientX - box.left, event.clientY - box.top];
+  }
+  function find(px: number, py: number) {
+    const placed = drawn.targets.map((t) => ({ ...t, px: x(t.x), py: y(t.y) }));
+    return nearest(placed.filter((t) => Number.isFinite(t.py)), px, py);
+  }
+  function down(event: PointerEvent) {
+    if (event.button !== 0) return;
+    const [px, py] = local(event);
+    drag = { x0: px, y0: py, x1: px, y1: py };
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+  }
+  function move(event: PointerEvent) {
+    const [px, py] = local(event);
+    if (drag) {
+      drag = { ...drag, x1: px, y1: py };
+      hovered = null;
+      return;
+    }
+    hovered = find(px, py);
+  }
+  function up(event: PointerEvent) {
+    if (!drag) return;
+    const { x0, y0, x1, y1 } = drag;
+    drag = null;
+    if (Math.abs(x1 - x0) > 8 && Math.abs(y1 - y0) > 8) {
+      const xs = [x.invert(Math.min(x0, x1)), x.invert(Math.max(x0, x1))] as [number, number];
+      const ys = [y.invert(Math.max(y0, y1)), y.invert(Math.min(y0, y1))] as [number, number];
+      zoom = { meaning, domain: { x: xs, y: ys } };
+      return;
+    }
+    const [px, py] = local(event);
+    const target = find(px, py);
+    if (target?.id) onselect?.(target.id);
+  }
+
+  // ---- the figure as an image ----
+
+  /** The plot as a PNG file, with the colours of the theme written into it */
+  async function download() {
+    if (!svg) return;
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    const from = [svg, ...svg.querySelectorAll('*')];
+    const to = [copy, ...copy.querySelectorAll('*')];
+    const kept = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'opacity', 'fill-opacity', 'font-family', 'font-size', 'font-weight'];
+    from.forEach((element, k) => {
+      const style = getComputedStyle(element);
+      const copied = to[k]!;
+      for (const name of kept) copied.setAttribute(name, style.getPropertyValue(name));
+      // inline styles name CSS variables, which the image does not have: they would
+      // override the colours just written
+      copied.removeAttribute('style');
+    });
+    copy.querySelector('.catch')?.remove();
+    copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [width * 2, height * 2];
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = page || '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const link = document.createElement('a');
+    link.download = `htm-${property.id}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
 
   onMount(() => {
-    import('plotly.js-basic-dist-min').then(
-      (module) => (Plotly = module.default),
-      () => (failed = true)
-    );
-    const changed = () => theme++;
-    const system = matchMedia('(prefers-color-scheme: dark)');
-    system.addEventListener('change', changed);
-    const observer = new MutationObserver(changed);
-    observer.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    // Plotly only follows the window: the plot also narrows when a record opens
-    const resize = new ResizeObserver(() => {
-      if (Plotly && (element as Partial<PlotlyHTMLElement>).on) void Plotly.Plots.resize(element);
-    });
-    resize.observe(element);
-    return () => {
-      resize.disconnect();
-      system.removeEventListener('change', changed);
-      observer.disconnect();
-      Plotly?.purge(element);
-    };
+    mounted = true;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    still = motion.matches;
+    const changed = () => (still = motion.matches);
+    motion.addEventListener('change', changed);
+    return () => motion.removeEventListener('change', changed);
   });
 
-  /** A colour of the theme (#rrggbb), see-through: plotly does not fade the fills */
-  function faded(colour: string, alpha: number): string {
-    const [r, g, b] = [1, 3, 5].map((k) => parseInt(colour.slice(k, k + 2), 16));
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-
-  function traces(css: (name: string) => string): Data[] {
-    const x = (T: number) => (inverse ? 1000 / T : T);
-    const out: Data[] = [];
-    // under everything else: the spread is the background of the curves
-    for (const piece of spread) {
-      const edge = (side: 1 | -1, fill: Partial<Data>) =>
-        out.push({
-          type: 'scatter',
-          mode: 'lines',
-          x: piece.map((s) => x(s.T)),
-          y: piece.map((s) => s.mean * s.factor ** side),
-          line: { color: css('--ink-2'), width: 1 },
-          hovertemplate: piece.map(
-            (s) =>
-              `<b>Spread of ${s.n} records</b><br>${Math.round(s.T)} K: ${number(s.mean / s.factor)} to ${number(s.mean * s.factor)} ${unit}<br>within a factor ${number(s.factor)} of their mean<extra></extra>`
-          ),
-          ...fill
-        } as Data);
-      edge(-1, {});
-      edge(1, { fill: 'tonexty', fillcolor: faded(css('--ink'), 0.09) });
-    }
-    // the record in focus is drawn last, over the others
-    const ordered = [...entries].sort((a, b) => Number(a.id === focus) - Number(b.id === focus));
-    for (const e of ordered) {
-      const colour = css((colours.get(e.id) ?? GREY).slice(4, -1)) // var(--name) -> --name;
-      const inFocus = e.id === focus;
-      const opacity = focus && !inFocus ? 0.22 : 1;
-      const name = `<b>${e.label}</b><br>${e.material}, ${e.record.isotope}`;
-      const hover = (T: number, y: number | undefined, how = '') =>
-        `${name}<br>${how}${Math.round(T)} K: ${number(y ?? NaN)} ${unit}<extra></extra>`;
-      const c = curve(e, e.range ?? [300, 1000]);
-      const { band } = e;
-      // one at a time: the bands of a whole selection would hide each other
-      if (band && c.T.length > 1 && (inFocus || entries.length === 1)) {
-        const ends = c.T.map((T, k) => bandFactors(band, T).map((f) => f * (c.y[k] ?? NaN)));
-        out.push({
-          type: 'scatter',
-          mode: 'lines',
-          x: [...c.T, ...c.T.toReversed()].map(x),
-          y: [...ends.map(([low]) => low!), ...ends.map(([, high]) => high!).toReversed()],
-          line: { width: 0 },
-          fill: 'toself',
-          fillcolor: faded(colour, 0.2),
-          hoverinfo: 'skip'
-        });
-      }
-      const own = e.record.normalized.selected === 'constant' ? e.record.normalized.uncertainty?.value : undefined;
-      out.push({
-        type: 'scatter',
-        mode: c.T.length > 1 ? 'lines' : 'markers',
-        x: c.T.map(x),
-        y: c.y,
-        line: { color: colour, width: inFocus ? 3.5 : 2, dash: DASHES[e.record.isotope] },
-        marker: { color: colour, size: inFocus ? 11 : 9, symbol: 'diamond' },
-        ...(own && { error_y: bars(c.y, [own.low], [own.high], colour) }),
-        opacity,
-        hovertemplate: c.T.map((T, k) => hover(T, c.y[k])),
-        customdata: c.T.map(() => e.id)
-      });
-      if (showPoints && e.points) {
-        const { T, y, errors } = e.points;
-        const bar = (k: number) => {
-          const [low, high] = [errors?.low[k] ?? null, errors?.high[k] ?? null];
-          if (!errors || (low === null && high === null)) return '';
-          const text =
-            low === null ? `up to ${number(high!)}` : high === null ? `down to ${number(low)}` : `${number(low)} to ${number(high)}`;
-          return `<br>error bar: ${text} (${meaning(errors.meaning)})<extra></extra>`;
-        };
-        out.push({
-          type: 'scatter',
-          mode: 'markers',
-          x: T.map(x),
-          y,
-          marker: { color: css('--page'), size: inFocus ? 8 : 6, line: { color: colour, width: 1.5 } },
-          ...(errors && { error_y: bars(y, errors.low, errors.high, colour) }),
-          opacity,
-          hovertemplate: T.map((t, k) => hover(t, y[k], 'measured at ') + bar(k)),
-          customdata: T.map(() => e.id)
-        });
-      }
-    }
-    if (mean) {
-      const c = curve(mean, mean.range);
-      const at = (T: number, y: number | undefined) =>
-        `<b>Mean of ${mean.n} records</b><br>${Math.round(T)} K: ${number(y ?? NaN)} ${unit}<extra></extra>`;
-      out.push({
-        type: 'scatter',
-        mode: 'lines',
-        x: c.T.map(x),
-        y: c.y,
-        line: { color: css('--ink'), width: 3, dash: 'dashdot' },
-        hovertemplate: c.T.map((T, k) => at(T, c.y[k]))
-      });
-    }
-    return out;
-  }
-
-  /** Plotly takes lengths. A side without a bar has none, and one that reaches
-   * zero goes down to the edge of the plot. */
-  function bars(y: number[], low: (number | null)[], high: (number | null)[], color: string) {
-    return {
-      type: 'data' as const,
-      symmetric: false,
-      array: y.map((v, k) => (high[k] ?? v) - v),
-      arrayminus: y.map((v, k) => v - (low[k] ?? v)),
-      color,
-      thickness: 1.2,
-      width: 3
-    };
-  }
-
-  $effect(() => {
-    if (!Plotly) return;
-    void theme;
-    const style = getComputedStyle(document.documentElement);
-    const css = (name: string) => style.getPropertyValue(name).trim();
-    const axis = {
-      gridcolor: css('--rule-2'),
-      linecolor: css('--ink-2'),
-      tickcolor: css('--ink-2'),
-      ticks: 'outside' as const,
-      showline: true,
-      zeroline: false
-    };
-    const symbol = property.subscript ? `${property.symbol}<sub>${property.subscript}</sub>` : property.symbol;
-    const layout: Partial<Layout> = {
-      margin: { l: 76, r: 16, t: 12, b: 52 },
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      font: { family: css('--font'), color: css('--ink'), size: 14 },
-      xaxis: { ...axis, title: { text: inverse ? '1000 / T (K⁻¹)' : 'Temperature (K)' } },
-      yaxis: { ...axis, type: 'log', exponentformat: 'power', title: { text: `${symbol} (${unit})`, standoff: 14 }, automargin: true },
-      hoverlabel: {
-        bgcolor: css('--raised'),
-        bordercolor: css('--rule'),
-        font: { family: css('--font'), color: css('--ink'), size: 14 },
-        align: 'left'
-      },
-      modebar: { bgcolor: 'rgba(0,0,0,0)', color: css('--ink-2'), activecolor: css('--accent') },
-      hovermode: 'closest',
-      showlegend: false,
-      // keeps the zoom as long as the axes mean the same
-      uirevision: `${property.id} ${unit} ${inverse}`
-    };
-    const plot = element as unknown as PlotlyHTMLElement;
-    const first = !plot.on;
-    void Plotly.react(element, traces(css), layout, {
-      displaylogo: false,
-      modeBarButtonsToRemove: ['lasso2d', 'select2d', 'autoScale2d']
-    });
-    if (first) {
-      plot.on('plotly_click', (event) => {
-        const id = event.points[0]?.customdata;
-        if (typeof id === 'string') onselect?.(id);
-      });
-    }
-  });
+  const symbol = $derived(property.symbol);
 </script>
 
-{#if failed}<p class="quiet">The plot could not be loaded.{table ? ' The table below lists the same records.' : ''}</p>{/if}
+<div class="tools">
+  <span class="quiet">Drag to zoom{zoomed ? ', double-click to go back' : ''}</span>
+  {#if zoomed}<button class="link" type="button" onclick={() => (zoom = null)}>Show everything</button>{/if}
+  <button class="link" type="button" onclick={download}>Download image</button>
+</div>
 <div
   class="plot"
-  bind:this={element}
+  bind:clientWidth={width}
+  bind:clientHeight={height}
   role="img"
   aria-label="{property.label} against temperature{table ? '. The table below lists the same records.' : ''}"
-></div>
+>
+  {#if width && height}
+    <svg bind:this={svg} {width} {height} aria-hidden="true" font-family="var(--font)">
+      <defs>
+        <clipPath id="plot-area-{uid}"><rect width={plotWidth} height={plotHeight} /></clipPath>
+      </defs>
+      <g transform="translate({MARGIN.left},{MARGIN.top})">
+        <!-- the axes: hairlines at the ticks, the lines of the axes, their names -->
+        {#each yTicks as t (t.value)}
+          <line class="grid" x1="0" x2={plotWidth} y1={y(t.value)} y2={y(t.value)} />
+          <text class="tick" x="-8" y={y(t.value)} dy="0.32em" text-anchor="end">
+            {t.mantissa ? `${t.mantissa}×` : ''}10<tspan dy="-0.55em" font-size="10">{String(t.exponent).replace('-', '−')}</tspan>
+          </text>
+        {/each}
+        {#each xTicks as t (t)}
+          <line class="grid" x1={x(t)} x2={x(t)} y1="0" y2={plotHeight} />
+          <text class="tick" x={x(t)} y={plotHeight + 18} text-anchor="middle">{xFormat(t)}</text>
+        {/each}
+        <line class="axis" x1="0" x2={plotWidth} y1={plotHeight} y2={plotHeight} />
+        <line class="axis" x1="0" x2="0" y1="0" y2={plotHeight} />
+        <text class="title" x={plotWidth / 2} y={plotHeight + 44} text-anchor="middle">
+          {inverse ? '1000 / T (K⁻¹)' : 'Temperature (K)'}
+        </text>
+        <text class="title" transform="translate({-64},{plotHeight / 2}) rotate(-90)" text-anchor="middle">
+          {symbol}{#if property.subscript}<tspan baseline-shift="sub" font-size="11">{property.subscript}</tspan>{/if} ({unit})
+        </text>
+
+        <g clip-path="url(#plot-area-{uid})">
+          <!-- under the curves: the spread of the selection and the band of the record in focus -->
+          <g class="fills">
+            {#each drawn.spread as piece, k (k)}
+              <path d={area(piece.area)} style:fill="var(--ink)" fill-opacity="0.09" />
+            {/each}
+            {#if drawn.band}
+              {#key drawn.band.id}
+                <path d={area(drawn.band)} style:fill={drawn.band.colour} fill-opacity="0.2" transition:fade={{ duration: fading }} />
+              {/key}
+            {/if}
+          </g>
+          {#each drawn.spread as piece, k (k)}
+            <path class="edge" d={line(piece.low.x, piece.low.y)} />
+            <path class="edge" d={line(piece.high.x, piece.high.y)} />
+          {/each}
+
+          {#each curves as c (c.id)}
+            {@const inFocus = c.id === focus}
+            <g class="curve" style:opacity={dim(c.id)} transition:fade={{ duration: fading }}>
+              {#if c.single}
+                {@const px = x(c.x[0]!)}
+                {@const py = y(c.y[0]!)}
+                {#if c.bar}
+                  <line x1={px} x2={px} y1={y(c.bar[0])} y2={y(c.bar[1])} style:stroke={c.colour} stroke-width="1.2" />
+                {/if}
+                <path d={diamond(px, py, inFocus ? 7 : 5.5)} style:fill={c.colour} />
+              {:else}
+                <path
+                  d={line(c.x, c.y)}
+                  fill="none"
+                  style:stroke={c.colour}
+                  stroke-width={inFocus ? 3.5 : 2}
+                  stroke-dasharray={c.dash}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              {/if}
+            </g>
+          {/each}
+
+          {#each points as p (p.id)}
+            {@const inFocus = p.id === focus}
+            <g class="points" style:opacity={dim(p.id)} transition:fade={{ duration: fading }}>
+              {#each p.x as xv, k (k)}
+                {@const px = x(xv)}
+                {@const low = p.low[k] ?? null}
+                {@const high = p.high[k] ?? null}
+                {#if low !== null || high !== null}
+                  {@const top = y(high ?? p.y[k]!)}
+                  {@const bottom = low !== null && low > 0 ? y(low) : plotHeight}
+                  <line x1={px} x2={px} y1={top} y2={bottom} style:stroke={p.colour} stroke-width="1.2" />
+                  {#if high !== null}<line x1={px - 3} x2={px + 3} y1={top} y2={top} style:stroke={p.colour} stroke-width="1.2" />{/if}
+                  {#if low !== null && low > 0}<line x1={px - 3} x2={px + 3} y1={bottom} y2={bottom} style:stroke={p.colour} stroke-width="1.2" />{/if}
+                {/if}
+                <circle cx={px} cy={y(p.y[k]!)} r={inFocus ? 4 : 3} style:fill="var(--page)" style:stroke={p.colour} stroke-width="1.5" />
+              {/each}
+            </g>
+          {/each}
+
+          {#if drawn.mean}
+            <path
+              class="curve mean"
+              d={line(drawn.mean.x, drawn.mean.y)}
+              fill="none"
+              style:stroke="var(--ink)"
+              stroke-width="3"
+              stroke-dasharray="9 3 3 3"
+              transition:fade={{ duration: fading }}
+            />
+          {/if}
+
+          {#if hovered}
+            <circle class="ring" cx={hovered.px} cy={hovered.py} r="6" />
+          {/if}
+          {#if drag}
+            <rect
+              class="zoom"
+              x={Math.min(drag.x0, drag.x1)}
+              y={Math.min(drag.y0, drag.y1)}
+              width={Math.abs(drag.x1 - drag.x0)}
+              height={Math.abs(drag.y1 - drag.y0)}
+            />
+          {/if}
+        </g>
+
+        <!-- svelte-ignore a11y_no_static_element_interactions (the pointer adds labels and opens records: the table below does both) -->
+        <rect
+          class="catch"
+          class:pointing={hovered?.id}
+          width={plotWidth}
+          height={plotHeight}
+          onpointerdown={down}
+          onpointermove={move}
+          onpointerup={up}
+          onpointerleave={() => !drag && (hovered = null)}
+          ondblclick={() => (zoom = null)}
+        />
+      </g>
+    </svg>
+  {/if}
+  {#if hovered}
+    {@const left = MARGIN.left + hovered.px}
+    <div
+      class="tip"
+      style:left="{Math.min(left + 14, width - 300)}px"
+      style:top="{Math.max(0, Math.min(MARGIN.top + hovered.py + 14, height - 110))}px"
+    >
+      <b>{hovered.hover.title}</b>
+      {#each hovered.hover.lines as l, k (k)}<div>{l}</div>{/each}
+    </div>
+  {/if}
+</div>
 
 <style>
   .plot {
+    position: relative;
     width: 100%;
     height: clamp(340px, 56vh, 620px);
+  }
+  svg {
+    display: block;
+    font-size: 13px;
+    user-select: none;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 16px;
+    margin-top: 6px;
+    font-size: 14px;
+  }
+  .grid {
+    stroke: var(--rule-2);
+    shape-rendering: crispEdges;
+  }
+  .axis {
+    stroke: var(--ink-2);
+    shape-rendering: crispEdges;
+  }
+  .tick {
+    fill: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .title {
+    fill: var(--ink);
+    font-size: 14px;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 1;
+  }
+  .curve,
+  .points {
+    transition: opacity 0.15s;
+  }
+  .ring {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    pointer-events: none;
+  }
+  .zoom {
+    fill: var(--accent);
+    fill-opacity: 0.08;
+    stroke: var(--accent);
+    stroke-width: 1;
+  }
+  .catch {
+    fill: transparent;
+    cursor: crosshair;
+  }
+  .catch.pointing {
+    cursor: pointer;
+  }
+  .tip {
+    position: absolute;
+    z-index: 5;
+    max-width: 300px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--raised);
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+    font-size: 14px;
+    line-height: 1.4;
+    pointer-events: none;
   }
 </style>
