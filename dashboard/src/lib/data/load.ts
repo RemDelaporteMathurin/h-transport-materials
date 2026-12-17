@@ -2,10 +2,22 @@ import { siteFile } from '#lib/links.ts';
 import type { Prefill } from '#lib/contribute.ts';
 import type { Database, SiteData } from './types';
 
-async function json<T>(path: string): Promise<T> {
+/** The files read so far: the explorer and the search share the databases */
+const files = new Map<string, Promise<unknown>>();
+
+async function read(path: string): Promise<unknown> {
   const response = await fetch(siteFile(path));
   if (!response.ok) throw new Error(`${path}: ${response.status} ${response.statusText}`);
   return response.json();
+}
+function json<T>(path: string): Promise<T> {
+  let file = files.get(path);
+  if (!file) {
+    file = read(path);
+    files.set(path, file);
+    file.catch(() => files.delete(path)); // to try again later
+  }
+  return file as Promise<T>;
 }
 
 export const loadSite = () => json<SiteData>('data/dashboard.json');

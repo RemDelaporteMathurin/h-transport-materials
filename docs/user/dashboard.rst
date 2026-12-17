@@ -40,6 +40,18 @@ package. It is a summary of the selection and not a recommended value.
 
 The table under the plot lists the same records.
 
+Searching
+---------
+
+*Search the records*, at the top of every page, looks in the whole database,
+whatever the filters: materials and their other names, authors, titles,
+journals, DOIs, identifiers, notes, open questions and the reasons given for
+HTM's choices. A record is listed when it holds every word. Choosing a result
+opens the record in the explorer.
+
+The search is made in the database shown: the latest release, or ``main`` after
+*Show main*.
+
 One record
 ----------
 

@@ -35,5 +35,12 @@ await shot('record-page-dark', { ...desktop, colorScheme: 'dark' }, undefined, '
 await shot('record-page-phone', { viewport: { width: 375, height: 1400 } }, undefined, 'records/LiPb-D-H-fauvet1988/');
 await shot('help', { viewport: { width: 1440, height: 1500 } }, undefined, 'help/#mean');
 await shot('help-phone', { viewport: { width: 375, height: 900 } }, undefined, 'help/');
+const find = (text) => async (page) => {
+  await page.getByRole('searchbox').fill(text);
+  await page.locator('.results li').first().waitFor();
+};
+await shot('search', desktop, find('tungsten permeation'));
+await shot('search-dark', { ...desktop, colorScheme: 'dark' }, find('typo'));
+await shot('search-phone', { viewport: { width: 375, height: 800 } }, find('traps'));
 await shot('phone', { viewport: { width: 375, height: 800 } });
 await browser.close();
