@@ -79,6 +79,7 @@
   <p class="message quiet">Loading the database…</p>
 {:else}
   {@const { filters, shown, current, site, property, unit, colouring } = explorer}
+  {@const focused = shown.find((e) => e.id === (hovered ?? current?.id))}
   <VersionBar {explorer} />
   <FilterBar {explorer} />
 
@@ -120,6 +121,7 @@
           </label>
           <label><input type="checkbox" bind:checked={filters.points} /> Data points</label>
           <label><input type="checkbox" bind:checked={filters.mean} /> Mean</label>
+          <label><input type="checkbox" bind:checked={filters.spread} /> Spread</label>
           <div class="switch" role="group" aria-label="Horizontal axis">
             <button type="button" aria-pressed={filters.inverse} onclick={() => (filters.inverse = true)}>1000/T</button>
             <button type="button" aria-pressed={!filters.inverse} onclick={() => (filters.inverse = false)}>T</button>
@@ -141,6 +143,7 @@
         {unit}
         colours={colouring.colours}
         mean={explorer.mean}
+        spread={explorer.spread}
         inverse={filters.inverse}
         showPoints={filters.points}
         focus={hovered ?? current?.id ?? null}
@@ -171,6 +174,25 @@
             </svg>
             mean law of {explorer.mean.n} records, over all their temperatures: {number(explorer.mean.preExp)} {unit}, {energy(explorer.mean.energy)} eV
             <HelpLink to="mean" about="what the mean shows" />
+          </span>
+        {/if}
+        {#if filters.spread}
+          <span>
+            {#if explorer.spread.length}
+              <svg width="30" height="12" aria-hidden="true">
+                <rect x="0.5" y="0.5" width="29" height="11" fill="currentColor" fill-opacity="0.12" stroke="currentColor" />
+              </svg>
+              spread of the records that cover each temperature (one geometric standard deviation)
+            {:else}
+              no spread: fewer than three records cover the same temperature
+            {/if}
+            <HelpLink to="spread" about="what the spread shows" />
+          </span>
+        {/if}
+        {#if focused?.band}
+          <span>
+            shaded: {focused.band.from === 'fit' ? "95% band of HTM's fit" : 'uncertainty given by the paper'}, {focused.label}
+            <HelpLink to="uncertainty" about="error bars and bands" />
           </span>
         {/if}
         <span>Each curve covers the temperature range of its source.</span>

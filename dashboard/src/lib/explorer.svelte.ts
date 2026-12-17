@@ -1,4 +1,4 @@
-import { mean } from './arrhenius.ts';
+import { mean, spread } from './arrhenius.ts';
 import { assignSlots, groups, type Colouring, type Group } from './colours.ts';
 import { entries as toEntries, type Entry } from './data/entries.ts';
 import { loadDatabase, loadMain } from './data/load.ts';
@@ -46,6 +46,7 @@ export class Explorer {
   );
   current = $derived.by(() => this.shown.find((e) => e.id === this.filters.record));
   mean = $derived.by(() => (this.filters.mean ? mean(this.shown) : null));
+  spread = $derived.by(() => (this.filters.spread ? spread(this.shown) : []));
 
   /** the colour of each record shown, and what the colours mean */
   colouring = $derived.by((): { colours: Map<string, string>; legend: Group[] } => {

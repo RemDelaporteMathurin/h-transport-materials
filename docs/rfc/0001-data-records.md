@@ -113,6 +113,37 @@ The blocks:
   (`origin`) and why, and an HTM derivation is listed with HTM's
   assumptions. The current database has 14 of these, all computed in HTM.
 
+### Uncertainties
+
+Added in record format 0.4.0 (decided by Rémi on 17 December 2026).
+
+- A printed uncertainty has a `value`, a `unit`, a `kind` (`absolute`,
+  `relative` or `factor`) and a `meaning`: `std`, `std_error`, `ci95`,
+  `min_max`, `instrument` or `not_stated`. The meaning is required, and the
+  build never converts one into another.
+- Laws, author fits included, take `pre_exp_uncertainty` and
+  `act_energy_uncertainty`; a `log_linear` law takes `intercept_uncertainty`
+  and `slope_uncertainty` or `act_energy_uncertainty`. `value_uncertainty` is
+  for an uncertainty on the whole law ("within 20%").
+- The error bars of data points are columns of the same CSV:
+
+  ```yaml
+  y_error:
+    columns: [2, 3]
+    given_as: positions    # where the bar ends, read on a figure (bottom, top)
+    meaning: not_stated    #   or plus_minus: the length printed in a table
+  ```
+
+- The build applies the transformations to the two ends and writes `low` and
+  `high` in normalised units (`normalized.uncertainty`,
+  `normalized.points.y_error`).
+- HTM's own fit comes with its statistics (`normalized.htm_refit.statistics`)
+  from 4 points at 3 temperatures. With 3 points the 95% interval is typically
+  a factor of 2.6 and reaches several hundred: it says nothing.
+- Uncertainties of the pre-exponential factor and the energy are not turned
+  into a band: they are strongly correlated and papers do not say how much.
+- Error bars do not weight the fits, so adding them changes no value.
+
 ### Author fit or data points
 
 Published fits are sometimes wrong, and so are published points; nothing

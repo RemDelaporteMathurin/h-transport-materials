@@ -24,6 +24,7 @@ describe('addresses', () => {
     ['?property=diffusivity&year=-2010', { years: [null, 2010] }],
     ['?property=diffusivity&year=1969', { years: [1969, 1969] }],
     ['?property=diffusivity&x=T&points=no&db=main', { inverse: false, points: false, main: true }],
+    ['?property=diffusivity&mean=yes&spread=yes', { mean: true, spread: true }],
     ['?property=diffusivity#htm:W-D-H-frauenfelder1969', { record: 'htm:W-D-H-frauenfelder1969' }]
   ];
   test.each(views)('%s is read and written back', (address, expected) => {

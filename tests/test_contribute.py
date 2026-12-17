@@ -167,6 +167,15 @@ def test_parse_points_skips_header_and_reports_bad_lines():
         contribute.parse_points("500, 1e-9\n600, 2e-9\n700, 3e-9, 4\n")
 
 
+def test_parse_points_with_error_bars():
+    assert contribute.parse_points("500, 2, 1\n600 3 -\n") == [(500, 2, 1), (600, 3, None)]
+    assert contribute.points_csv([(500, 2, 1, None)]) == "500.0,2.0,1.0,\n"
+    with pytest.raises(ContributionError, match="line 2.*expected 4 numbers"):
+        contribute.parse_points("500, 2, 1, 4\n600, 3\n")
+    with pytest.raises(ContributionError, match="line 1"):
+        contribute.parse_points("500, 2, 1, 4, 5\n")
+
+
 # --- new records -------------------------------------------------------------------------
 
 
@@ -214,6 +223,41 @@ def test_new_points_record_from_github_body(data):
     n = next(r for r in db["records"] if r["id"] == "htm:Ni-D-D-doe2025")["normalized"]
     assert n["selected"] == "author_fit"
     assert n["act_energy"]["value"] == pytest.approx(0.4, rel=1e-3)
+
+
+def test_new_record_with_uncertainties(data):
+    fields = {**FRAUENFELDER, "pre_exp_pm": "± 0.3e-3", "act_energy_pm": "5 %", "meaning": "standard deviation"}
+    c = contribute.new_record(fields, data, fetch=fetch)
+    rep = _record(c)["reported"]
+    assert rep["pre_exp_uncertainty"] == {"value": 3e-4, "unit": "cm^2/s", "meaning": "std"}
+    assert rep["act_energy_uncertainty"] == {"value": 5.0, "unit": "percent", "kind": "relative", "meaning": "std"}
+    assert "3.8e-07 to 4.4e-07 (standard deviation)" in c.summary
+
+    del fields["meaning"]
+    with pytest.raises(ContributionError, match="What the uncertainties are.* is empty"):
+        contribute.new_record(fields, data, fetch=fetch)
+    with pytest.raises(ContributionError, match="cannot read `small`"):
+        contribute.new_record({**fields, "meaning": "standard deviation", "pre_exp_pm": "small"}, data, fetch=fetch)
+
+
+BARS = "2.0, -11.0, -11.2, -10.9\n1.6, -10.3, -, -\n1.4, -9.9, -10, -9.8\n1.2, -9.5, -9.6, -9.4"
+
+
+def test_new_points_with_error_bars(data):
+    fields = _points_fields(
+        points=BARS, form="Data points", error_bars="where the bar ends (bottom then top)", meaning="the paper does not say"
+    )
+    c = contribute.new_record(fields, data, fetch=fetch)
+    rep = _record(c)["reported"]
+    assert rep["y_error"] == {"columns": [2, 3], "given_as": "positions", "meaning": "not_stated"}
+    assert c.files["records/Ni-D-D-doe2025.csv"].splitlines()[1] == "1.6,-10.3,,"
+    assert "| Error bars | the paper does not say |" in c.summary
+
+    # extra columns without a word on what they are: maybe decimal commas
+    with pytest.raises(ContributionError, match="Error bar columns"):
+        contribute.new_record(_points_fields(points=BARS, form="Data points"), data, fetch=fetch)
+    with pytest.raises(ContributionError, match="take two columns"):
+        contribute.new_record({**fields, "points": "2.0, -11, -11.2\n1.6, -10, -11"}, data, fetch=fetch)
 
 
 def _points_fields(**extra):
@@ -483,6 +527,56 @@ def test_change_points_of_a_migrated_record(data, built):
     c = contribute.change_record(fields, data, issue=5)
     assert c.files["records/Ag-S-H-mclellan1973.csv"] == "941.0,0.6\n921.0,0.58\n881.0,0.41\n"
     assert "EXPECTED_DIFFERENCES" in c.summary
+
+
+def test_points_keep_the_uncertainties_of_the_printed_law(data, built):
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Change the values", "reason": "Table 2",
+              "pre_exp_pm": "0.5e-3", "meaning": "standard error"}
+    contribute.change_record(fields, data).write(data)
+    law = built["htm:W-D-H-frauenfelder1969"]["normalized"]
+    D = {t: law["pre_exp"]["value"] * math.exp(-law["act_energy"]["value"] / (8.617333262e-5 * t)) for t in (1100, 1700, 2400)}
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Change the values", "reason": "Table 2 gives the points",
+              "points": "\n".join(f"{t}, {d}" for t, d in D.items()), "x_axis": "T (K)", "y_unit": "m^2/s"}
+    rep = _record(contribute.change_record(fields, data))["reported"]
+    assert rep["form"] == "points"
+    assert rep["author_fit"]["pre_exp_uncertainty"]["meaning"] == "std_error"
+
+
+def test_an_uncertainty_follows_the_unit_of_its_value(data):
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Change the values", "reason": "Table 2",
+              "pre_exp_pm": "0.5e-3", "meaning": "standard error"}
+    contribute.change_record(fields, data).write(data)
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Change the values", "reason": "unit", "pre_exp_unit": "mm^2/s"}
+    rep = _record(contribute.change_record(fields, data))["reported"]
+    assert (rep["pre_exp"]["unit"], rep["pre_exp_uncertainty"]["unit"]) == ("mm^2/s", "mm^2/s")
+
+
+def test_change_error_bars(data):
+    fields = {"record": "Ag-S-H-mclellan1973", "kind": "Change the values", "reason": "bars of Fig. 2",
+              "points": "941, 0.6, 0.1\n921, 0.58, 0.1\n881, 0.41, 0.1",
+              "error_bars": "the length of the bar (plus or minus)", "meaning": "standard deviation"}
+    c = contribute.change_record(fields, data)
+    assert _record(c)["reported"]["y_error"] == {"columns": [2], "given_as": "plus_minus", "meaning": "std"}
+    c.write(data)
+
+    # only what they mean
+    only = {"record": "Ag-S-H-mclellan1973", "kind": "Change the values", "reason": "p. 3", "meaning": "standard error"}
+    c = contribute.change_record(only, data)
+    assert _record(c)["reported"]["y_error"]["meaning"] == "std_error"
+    assert "| What the uncertainties are | standard deviation | standard error |" in c.summary
+
+    # new points without bars: the old bars go, and it is said
+    fields = {**only, "points": "941, 0.6\n921, 0.58\n881, 0.41"}
+    del fields["meaning"]
+    c = contribute.change_record(fields, data)
+    assert "y_error" not in _record(c)["reported"]
+    assert "| Error bars | the length of the bar (plus or minus), standard deviation | none |" in c.summary
+
+
+def test_meaning_without_any_uncertainty(data):
+    fields = {"record": "W-D-H-frauenfelder1969", "kind": "Change the values", "reason": "r", "meaning": "standard error"}
+    with pytest.raises(ContributionError, match="the record has none"):
+        contribute.change_record(fields, data)
 
 
 def test_flag_only(data, built):

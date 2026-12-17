@@ -217,6 +217,13 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
 
 - [x] **2.3b Problems are open flags.** Decided by Rémi on 16 December 2026. A problem raised on a record is an open flag, and the flags are the only place for it: no status, no separate kind of flag, no tag on the website. The change form adds a flag and makes a verified record a draft again. Record format 0.3.0. `htm:LiPb-D-H-fauvet1988` is a draft with its question kept.
 
+- [ ] **2.3c Error bars.** Decided by Rémi on 17 December 2026. Four kinds, kept apart: error bars on points, uncertainties printed for the parameters, the 95% band of HTM's fits, the spread between records. Printed uncertainties on the parameters are shown as text and not turned into a band; what an uncertainty means is always given, `not_stated` included; error bars do not weight the fits, so no published value changes. Record format 0.4.0.
+  - [x] Format, build and Python interface (`band`, `spread`, `data_y_low`, `data_y_high`, `plot(show_uncertainty=True)`).
+  - [x] Dashboard: error bars, band of the record in focus, spread of the selection.
+  - [x] Contribution form and record report.
+  - [x] Data: the uncertainties printed in Grant 1987 (five records).
+  - [ ] Data: the error bars of `htm:SS321-P-D-yang2026`, once its pull request is merged.
+
 - [ ] **2.4 Pipeline to add a material.**
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
   Done when: a material goes from the form to the dashboard dropdown without a hand-written file.

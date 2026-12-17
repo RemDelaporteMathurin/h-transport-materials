@@ -31,6 +31,7 @@ class State:
     temperature: object = None
     points_T: object = None
     points_y: object = None
+    points_ends: tuple | None = None  # (low, high) of the error bars, before the transformations
     points_raw: object = None  # all columns of the point file, for extra columns
     author_fit_pre_exp: object = None
     author_fit_act_energy: object = None
@@ -251,7 +252,8 @@ def fit_arrhenius(T, y, unit):
     """Unweighted least squares on ln(y) vs 1/T (same algorithm as ArrheniusProperty.fit)
 
     Returns:
-        dict: pre_exp, act_energy, range and rvalue of the fit
+        dict: pre_exp, act_energy, range and rvalue of the fit, and its
+            statistics (see fit_statistics)
     """
     T = T.to(ureg.K)
     y = y.to(unit)
@@ -263,6 +265,37 @@ def fit_arrhenius(T, y, unit):
         "act_energy": -(res.slope * ureg.K) * htm.k_B,
         "range": (T.min(), T.max()),
         "rvalue": res.rvalue,
+        "statistics": fit_statistics(1 / T.magnitude, np.log(y.magnitude), res),
+    }
+
+
+# Below this, the 95% interval says nothing: with three points it is typically a
+# factor of 2.6 on the value, up to several hundred
+MIN_POINTS, MIN_TEMPERATURES = 4, 3
+
+
+def fit_statistics(x, ln_y, res):
+    """How well the points determine the line ln y = intercept + slope x, x = 1/T
+
+    Enough to compute the confidence band of the law (ArrheniusProperty.band):
+    the two parameters are strongly correlated, so their standard errors alone
+    are not. It measures the scatter of the points, not the errors they share.
+
+    Returns:
+        dict: None with fewer than 4 points or 3 temperatures (to 1 K)
+    """
+    n = len(x)
+    if n < MIN_POINTS or len(np.unique(np.round(1 / x))) < MIN_TEMPERATURES:
+        return None
+    residuals = ln_y - res.intercept - res.slope * x
+    return {
+        "n": n,
+        "residual_std": np.sqrt(np.sum(residuals**2) / (n - 2)),
+        "ln_pre_exp_std_error": res.intercept_stderr,
+        "act_energy_std_error": res.stderr * ureg.K * htm.k_B,
+        # of ln(pre_exp) and act_energy
+        "correlation": x.mean() / np.sqrt(np.mean(x**2)),
+        "t95": stats.t.ppf(0.975, n - 2),
     }
 
 

@@ -67,6 +67,19 @@ FIT_CHOICES = {
     "Use the authors' fit": "author_fit",
     "Use HTM's fit of the points": "htm_refit",
 }
+ERROR_BARS = {
+    "the length of the bar (plus or minus)": "plus_minus",
+    "where the bar ends (bottom then top)": "positions",
+}
+# id -> option of the form
+MEANINGS = {
+    "the paper does not say": "not_stated",
+    "standard deviation": "std",
+    "standard error": "std_error",
+    "95% confidence interval": "ci95",
+    "lowest and highest values": "min_max",
+    "accuracy of the instruments": "instrument",
+}
 CHANGE_KINDS = {"Change the values": "change", "Only flag it for a verifier": "flag"}
 METHODS = list(typing.get_args(Method))
 OTHER_MATERIAL = "other (describe it in the notes)"
@@ -177,6 +190,20 @@ def _value_fields():
             "eV, kJ/mol, kcal/mol, or K when the paper gives E/k_B",
             "eV",
         ),
+        _input(
+            "pre_exp_pm",
+            "± on the pre-exponential factor",
+            "Only if the paper gives one. Write the number after the ±, in the unit of the factor:"
+            " for 1.2e-3 ± 0.3e-3, write 0.3e-3. A percentage takes the % sign: for 1.2e-3 ± 25%, write 25%.",
+            "0.3e-3 or 25%",
+        ),
+        _input(
+            "act_energy_pm",
+            "± on the activation energy",
+            "Only if the paper gives one. Write the number after the ±, in the unit of the energy:"
+            " for 0.39 ± 0.02 eV, write 0.02. A percentage takes the % sign: for 0.39 eV ± 5%, write 5%.",
+            "0.02 or 5%",
+        ),
         _input("t_min", "Lowest temperature of the range", "Only if the paper gives it", "1100"),
         _input("t_max", "Highest temperature of the range", placeholder="2400"),
         _dropdown("t_unit", "Unit of the temperature range", T_UNITS),
@@ -187,13 +214,27 @@ def _value_fields():
         _textarea(
             "points",
             "Data points",
-            "Two columns, x then y, one row per point. Separate them with a comma, a semicolon, a tab or spaces.",
+            "Two columns, x then y, one row per point. Separate them with a comma, a semicolon, a tab or spaces."
+            " If the paper gives error bars, add them in a third column, or in a third and a fourth: - where"
+            " a point has none.",
             "1.05, 3.2e-9\n1.10, 2.1e-9",
             render="csv",
         ),
         _dropdown("x_axis", "x column", X_AXES),
         _dropdown("y_scale", "y column", Y_SCALES),
         _input("y_unit", "Unit of y", "Unit of the value itself, also when the column is its logarithm", "m^2/s"),
+        _dropdown(
+            "error_bars",
+            "Error bar columns",
+            ERROR_BARS,
+            "Only with error bars. A length is in the unit of y. The ends of a bar are read like the y column",
+        ),
+        _dropdown(
+            "meaning",
+            "What the uncertainties are",
+            MEANINGS,
+            "Needed with error bars or a ± above. If the paper uses several kinds, say which in the notes",
+        ),
         _input("digitised_from", "Points read from", placeholder="Fig. 5"),
         _dropdown(
             "fit_choice",
@@ -420,21 +461,30 @@ def parse_unit(text):
 
 
 def parse_points(text):
-    """Rows of two numbers -> list of (x, y). Raises ContributionError"""
-    rows, problems = [], []
+    """Rows of numbers -> list of (x, y) tuples, or of (x, y, error bars...) with
+    None for a missing bar. Raises ContributionError
+
+    Every row has as many columns as the first one: a decimal comma, which
+    would split a number in two, does not go unnoticed.
+    """
+    rows, problems, width = [], [], None
     for n, line in enumerate(text.splitlines(), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         cells = [c for c in re.split(r"[,;\t ]+", line) if c]
         try:
-            if len(cells) != 2:
+            if not 2 <= len(cells) <= 4 or len(cells) != (width or len(cells)):
                 raise ValueError
-            rows.append(tuple(parse_number(c) for c in cells))
+            rows.append(
+                tuple(None if k > 1 and c in ("-", "–", "−") else parse_number(c) for k, c in enumerate(cells))
+            )
+            width = len(cells)
         except ValueError:
             if not rows and re.search(r"[A-DF-Za-df-z]", line):
                 continue  # a header, e.g. "1000/T, log10 D" (letters other than e/E)
-            problems.append(f"**Data points**, line {n}: expected two numbers, found `{line}`.")
+            expected = {None: "two numbers", 2: "two numbers"}.get(width, f"{width} numbers (- for no error bar)")
+            problems.append(f"**Data points**, line {n}: expected {expected}, found `{line}`.")
     if problems:
         raise ContributionError(problems[:10])
     if len(rows) < 2:
@@ -446,7 +496,7 @@ def parse_points(text):
 
 def points_csv(rows):
     # plain floats: numpy 2 scalars would write np.float64(...)
-    return "".join(f"{float(x)!r},{float(y)!r}\n" for x, y in rows)
+    return "".join(",".join("" if v is None else repr(float(v)) for v in row) + "\n" for row in rows)
 
 
 # --- shared helpers ----------------------------------------------------------------
@@ -507,6 +557,12 @@ def _one_of(options, value=None):
     )
 
 
+PLUS_MINUS = {
+    "pre_exp": "± on the pre-exponential factor",
+    "act_energy": "± on the activation energy",
+}
+
+
 class _Reader:
     """Reads form fields, collecting problems instead of stopping at the first"""
 
@@ -563,6 +619,48 @@ class _Reader:
         if value is None or unit is None:
             return None
         return _quantity(value, unit)
+
+    def meaning(self):
+        """What the uncertainties of the issue are: asked for only when there are some"""
+        return self.choice("meaning", "What the uncertainties are", MEANINGS, required=True)
+
+    def plus_minus(self, fid, label, unit):
+        """The printed uncertainty of a quantity in this unit, or None"""
+        text = self.text(f"{fid}_pm", label)
+        if text is None:
+            return None
+        percent = text.rstrip().endswith("%")
+        try:
+            value = parse_number(re.sub(r"^\s*(±|\+/-|\+-)|%\s*$", "", text))
+            if value <= 0:
+                raise ValueError
+        except ValueError:
+            self.problems.append(f"**{label}**: cannot read `{text}`. Write a positive number, or a percentage like 10%.")
+            return None
+        out = {"value": value, "unit": "percent", "kind": "relative"} if percent else {"value": value, "unit": unit}
+        meaning = self.meaning()
+        return None if meaning is _UNSET else {**out, "meaning": meaning}
+
+    def law_uncertainties(self, law):
+        """Adds the printed uncertainties of the two parameters to a law"""
+        for key, label in PLUS_MINUS.items():
+            if law.get(key):
+                found = self.plus_minus(key, label, law[key]["unit"])
+                if found:
+                    law[f"{key}_uncertainty"] = found
+
+    def y_error(self, rows):
+        """How to read the error bar columns of the points, or None without any"""
+        columns = list(range(2, len(rows[0]))) if rows else []
+        if not columns:
+            return None
+        given_as = self.choice("error_bars", "Error bar columns", ERROR_BARS, required=True)
+        meaning = self.meaning()
+        if given_as == "positions" and len(columns) == 1:
+            self.problems.append("**Data points**: the ends of the bars take two columns after y: the bottom, then the top.")
+        if _UNSET in (given_as, meaning):
+            return None
+        return {"columns": columns, "given_as": given_as, "meaning": meaning}
 
     def range(self):
         t_min, t_max = self.number("t_min", "Lowest temperature"), self.number("t_max", "Highest temperature")
@@ -651,11 +749,17 @@ def _normalized_rows(built):
     rows = []
     if "pre_exp" in n:
         rows += [("Pre-exponential factor", _fmt(n["pre_exp"])), ("Activation energy", f"{n['act_energy']['value']:.4g} eV")]
+    for key, label in {"pre_exp": "Pre-exponential factor", "act_energy": "Activation energy"}.items():
+        u = (n.get("uncertainty") or {}).get(key)
+        if u:
+            rows.append((f"{label}, uncertainty", f"{u['low']:.4g} to {u['high']:.4g} ({_label(MEANINGS, u['meaning'])})"))
     if n.get("range"):
         rows.append(("Range", _fmt(n["range"])))
     if "points" in n:
         fit = {"author_fit": "the authors' fit", "htm_refit": "HTM's fit of the points"}[n["selected"]]
         rows.append(("Data points", f"{len(n['points']['T']['value'])}, law from {fit}"))
+        if "y_error" in n["points"]:
+            rows.append(("Error bars", _label(MEANINGS, n["points"]["y_error"]["meaning"])))
     if "fit_discrepancy" in n:
         rows.append(("Fits differ by", f"{n['fit_discrepancy']['max_relative']:.1%} at most"))
     return rows
@@ -719,6 +823,7 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
         pre_exp = r.quantity("pre_exp", "Pre-exponential factor", required=True)
         act_energy = r.quantity("act_energy", "Activation energy", required=True)
         reported = {"form": "arrhenius", "pre_exp": pre_exp, "act_energy": act_energy}
+        r.law_uncertainties(reported)
         T_range = r.range()
         if T_range:
             reported["range"] = T_range
@@ -729,6 +834,9 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
         x, y = r.axes()
         csv_text = points_csv(rows) if rows else None
         reported = {"form": "points", "file": None, "x": x, "y": y}
+        y_error = r.y_error(rows)
+        if y_error:
+            reported["y_error"] = y_error
         digitised = r.text("digitised_from", "Points read from")
         if digitised:
             reported["digitised_from"] = digitised
@@ -738,6 +846,7 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
                 "pre_exp": r.quantity("pre_exp", "Pre-exponential factor", required=True),
                 "act_energy": r.quantity("act_energy", "Activation energy", required=True),
             }
+            r.law_uncertainties(fit)
             T_range = r.range()
             if T_range:
                 fit["range"] = T_range
@@ -822,10 +931,15 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
         ("Pre-exponential factor", _fmt(reported.get("pre_exp") or fit.get("pre_exp"), printed=True)),
         ("Activation energy", _fmt(reported.get("act_energy") or fit.get("act_energy"), printed=True)),
     ]
+    for key, label in PLUS_MINUS.items():
+        u = reported.get(f"{key}_uncertainty") or fit.get(f"{key}_uncertainty")
+        typed.append((label, _fmt_uncertainty(u)))
     rng = reported.get("range") or reported.get("author_fit", {}).get("range")
     typed.append(("Range", _fmt(rng)))
     if csv_text:
         typed.append(("Data points", f"{len(csv_text.splitlines())} in `{stem}.csv`"))
+        if reported.get("y_error"):
+            typed.append(("Error bars", _fmt_error_bars(reported["y_error"])))
     summary = "\n\n".join(
         [
             f"**New record** `{record_id}`: {prop.replace('_', ' ')} of {isotope} in {material}.",
@@ -934,6 +1048,63 @@ def _changed_quantity(r, block, key, label, changes):
     if new != old:
         block[key] = new
         changes.append((label, _fmt(old), _fmt(new)))
+        # the ± was printed in the same unit as the value
+        u = block.get(f"{key}_uncertainty")
+        if u and old and u["unit"] == old["unit"] != new["unit"]:
+            before = _fmt_uncertainty(u)
+            u["unit"] = new["unit"]
+            changes.append((PLUS_MINUS[key], before, _fmt_uncertainty(u)))
+
+
+def _fmt_uncertainty(u):
+    if u is None:
+        return "not given"
+    size = {"relative": f"± {u['value']:g} {u.get('unit', '')}", "factor": f"within a factor {u['value']:g}"}.get(
+        u.get("kind"), f"± {u['value']:g} {u['unit']}"
+    )
+    return f"{size} ({_label(MEANINGS, u['meaning'])})"
+
+
+def _fmt_error_bars(y_error):
+    if y_error is None:
+        return "none"
+    return f"{_label(ERROR_BARS, y_error['given_as'])}, {_label(MEANINGS, y_error['meaning'])}"
+
+
+def _changed_uncertainties(r, block, changes):
+    """Updates the printed uncertainties of the two parameters of a law"""
+    for key, label in PLUS_MINUS.items():
+        if not block.get(key):
+            continue
+        new, old = r.plus_minus(key, label, block[key]["unit"]), block.get(f"{key}_uncertainty")
+        if new and new != old:
+            block[f"{key}_uncertainty"] = new
+            changes.append((label, _fmt_uncertainty(old), _fmt_uncertainty(new)))
+
+
+def _gives_uncertainty(r, fields):
+    """Whether the issue gives uncertainties, rather than only what those of the record are"""
+    if any(fields.get(f"{key}_pm") for key in PLUS_MINUS):
+        return True
+    try:
+        return bool(fields.get("points")) and len(parse_points(fields["points"])[0]) > 2
+    except ContributionError:
+        return True  # reported with the points
+
+
+def _changed_meaning(r, rep, changes):
+    """Changes what the uncertainties of the record are, when the issue gives no new one"""
+    meaning = r.meaning()
+    if meaning is _UNSET:
+        return
+    laws = [rep, rep.get("author_fit") or {}]
+    found = [law[k] for law in laws for k in law if (k == "y_error" or k.endswith("uncertainty")) and law[k]]
+    if not found:
+        r.problems.append("**What the uncertainties are**: the record has none. Give the error bars or the ± as well.")
+    for u in found:
+        if u["meaning"] != meaning:
+            changes.append(("What the uncertainties are", _label(MEANINGS, u["meaning"]), _label(MEANINGS, meaning)))
+            u["meaning"] = meaning
 
 
 def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
@@ -988,12 +1159,10 @@ def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
         n_before = len(changes)
         converted = False
         if rep["form"] != "points" and fields.get("points"):
-            if rep["form"] != "arrhenius" or content.get("transformations") or any(
-                rep.get(k) for k in ("pre_exp_uncertainty", "act_energy_uncertainty")
-            ):
+            if rep["form"] != "arrhenius" or content.get("transformations"):
                 raise ContributionError(
                     f"`{record_id}` cannot take data points from the form: it is a `{rep['form']}` record, or it"
-                    " has transformations or uncertainties that must be told whether they apply to the points"
+                    " has transformations that must be told whether they apply to the points"
                     f" or to the fit. The change asked for: {_oneline(reason)}",
                     maintainer=True,
                 )
@@ -1002,9 +1171,13 @@ def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
             x, y = r.axes()
             r.check()
             fit = {"form": "arrhenius", "pre_exp": rep["pre_exp"], "act_energy": rep["act_energy"]}
-            if rep.get("range"):
-                fit["range"] = rep["range"]
+            for key in ("range", "pre_exp_uncertainty", "act_energy_uncertainty", "value_uncertainty"):
+                if rep.get(key):
+                    fit[key] = rep[key]
             rep = content["reported"] = {"form": "points", "file": f"{stem}.csv", "x": x, "y": y}
+            y_error = r.y_error(rows)
+            if y_error:
+                rep["y_error"] = y_error
             digitised = r.text("digitised_from", "Points read from")
             if digitised:
                 rep["digitised_from"] = digitised
@@ -1026,6 +1199,7 @@ def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
         if block is not None:
             _changed_quantity(r, block, "pre_exp", "Pre-exponential factor", changes)
             _changed_quantity(r, block, "act_energy", "Activation energy", changes)
+            _changed_uncertainties(r, block, changes)
             T_range = r.range()
             if T_range is not None and T_range != block.get("range"):
                 changes.append(("Range", _fmt(block.get("range")), _fmt(T_range)))
@@ -1040,6 +1214,11 @@ def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
                 files[f"records/{rep['file']}"] = points_csv(rows)
                 old_rows = (path.parent / rep["file"]).read_text(encoding="utf-8").strip().splitlines()
                 changes.append(("Data points", f"{len(old_rows)} rows", f"{len(rows)} rows, replaced"))
+                old_error, new_error = rep.pop("y_error", None), r.y_error(rows)
+                if new_error:
+                    rep["y_error"] = new_error
+                if old_error or new_error:
+                    changes.append(("Error bars", _fmt_error_bars(old_error), _fmt_error_bars(new_error)))
             x = r.choice("x_axis", "x column", X_AXES)
             if x is not _UNSET and x != {k: rep["x"].get(k, 1.0) for k in ("quantity", "unit", "factor")}:
                 new_x = {"column": rep["x"].get("column", 0), **x}
@@ -1064,6 +1243,8 @@ def change_record(fields, data_dir=build.DATA_DIR, author=None, issue=None):
                 else:
                     rep["selected"] = choice
                     rep["selection_note"] = r.text("fit_note", "Why that fit", required=True)
+        if fields.get("meaning") and not _gives_uncertainty(r, fields):
+            _changed_meaning(r, rep, changes)
         values_changed = values_changed or len(changes) > n_before
         r.check()
         if not changes:
