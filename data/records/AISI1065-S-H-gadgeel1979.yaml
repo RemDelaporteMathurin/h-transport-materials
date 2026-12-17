@@ -24,9 +24,21 @@ reported:
     unit: K
 note: 'SAE 1065 steel, normalized, 0.63 wt% C (Table I). Computed by the authors as permeability / diffusivity (Eq. 9): C = S p^0.5, in cm3 H2 per cm3 of metal with p in Pa. Table VI gives other laws for 1065 steel quenched and tempered, spheroidized, and normalized in situ: they are not in this record.'
 curation:
-  status: draft
-  flags:
-  - 'the range is the one the paper gives for all its experiments (500 to 900 K); the lines of its figures are drawn from 1000/T = 1.3 to 1.9 (about 526 to 769 K): check which one to use'
-  - 'the paper gives the solubility in cm3 H2 per cm3 of metal; the gas volume is taken as NTP, as for the permeability it is computed from. NTP is not defined in the paper; HTM takes 293.15 K and 1 atm'
+  status: verified
   contributed_by:
   - github:RemDelaporteMathurin
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 374
+    commit: 155736de31046dc1837ce66d34a62f31c833229d
+    note: 'Checked against the conclusion numbers
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'the range is the one the paper gives for all its experiments (500 to 900 K); the lines of its figures
+      are drawn from 1000/T = 1.3 to 1.9 (about 526 to 769 K): check which one to use'
+    - the paper gives the solubility in cm3 H2 per cm3 of metal; the gas volume is taken as NTP, as for
+      the permeability it is computed from. NTP is not defined in the paper; HTM takes 293.15 K and 1
+      atm
