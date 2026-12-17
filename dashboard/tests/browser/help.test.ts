@@ -29,3 +29,13 @@ test('the explorer leads to the answer about what it shows', async ({ page }) =>
     await expect(page.getByRole('button', { name: 'Solubility' })).toHaveAttribute('aria-pressed', 'true');
   }
 });
+
+test('what a help link is about shows on keyboard focus', async ({ page }) => {
+  await page.goto('./?property=solubility&material=tungsten');
+  const link = page.getByRole('link', { name: 'Help: Sieverts or Henry' });
+  await link.focus();
+  await expect(page.getByRole('tooltip')).toHaveText('Help: Sieverts or Henry');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await expect(link).toBeFocused();
+});

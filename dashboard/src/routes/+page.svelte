@@ -69,7 +69,7 @@
   />
 </svelte:head>
 
-<svelte:window onhashchange={read} onkeydown={(event) => event.key === 'Escape' && explorer?.select(null)} />
+<svelte:window onhashchange={read} onkeydown={(event) => event.key === 'Escape' && !event.defaultPrevented && explorer?.select(null)} />
 
 <h1 class="hidden">Explorer</h1>
 

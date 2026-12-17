@@ -27,6 +27,7 @@
     "@types/d3-scale": "^4.0.9",
     "@types/node": "^26.6.12",
     "@types/plotly.js": "^3.0.16",
+    "bits-ui": "^2.24.1",
     "d3-scale": "^4.0.3",
     "json-schema-to-typescript": "^16.0.0",
     "marked": "^18.4.2",

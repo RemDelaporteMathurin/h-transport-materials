@@ -47,7 +47,7 @@ test('every choice is in the address', async ({ page }) => {
   await page.getByRole('button', { name: /^Diffusivity/ }).click();
   await page.getByRole('button', { name: 'D', exact: true }).click();
   await page.getByRole('button', { name: 'Pure metals' }).click();
-  await page.getByRole('checkbox', { name: /^Tungsten/ }).check();
+  await page.getByRole('menuitemcheckbox', { name: /^Tungsten/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Decade' }).click();
   await page.getByLabel('Split the papers by').selectOption('isotope');

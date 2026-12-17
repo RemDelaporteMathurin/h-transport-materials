@@ -36,9 +36,29 @@ test('choosing a property and materials changes the records shown', async ({ pag
   await expect(page.getByRole('button', { name: 'Sieverts' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Clear all' }).click();
   await page.getByRole('button', { name: 'Pure metals' }).click();
-  await page.getByRole('checkbox', { name: /^Copper/ }).check();
+  const copper = page.getByRole('menuitemcheckbox', { name: /^Copper/ });
+  await copper.click();
+  await expect(copper).toHaveAttribute('aria-checked', 'true'); // the menu stays open
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('checkbox', { name: /^Copper/ })).toBeHidden();
+  await expect(copper).toBeHidden();
+  expect(new Set(await page.locator('tbody td:nth-child(2)').allTextContents())).toEqual(new Set(['Copper']));
+});
+
+test('a material menu works with the keyboard', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Clear all' }).click();
+  const trigger = page.getByRole('button', { name: 'Pure metals' });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.type('Cop');
+  await expect(page.getByRole('menuitemcheckbox', { name: /^Copper/ })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('menuitemcheckbox', { name: /^Copper/ })).toHaveAttribute('aria-checked', 'true');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toContainText('1');
   expect(new Set(await page.locator('tbody td:nth-child(2)').allTextContents())).toEqual(new Set(['Copper']));
 });
 
@@ -95,8 +115,24 @@ test('nothing overflows on a phone', async ({ page }) => {
   await expect(rows(page).first()).toBeVisible();
   for (const name of ['Liquid metals', 'Ceramics and carbon']) {
     await page.getByRole('button', { name }).click();
-    const box = await page.locator('.panel').boundingBox();
+    const box = await page.locator('.material-menu').boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= width, name).toBe(true);
     await page.keyboard.press('Escape'); // the open menu covers the next one
   }
+});
+
+test('the years panel takes the focus and gives it back', async ({ page }) => {
+  await open(page);
+  const trigger = page.getByRole('button', { name: 'Publication year' });
+  await trigger.click();
+  await expect(page.getByLabel('From')).toBeFocused();
+  await page.keyboard.type('1990');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('From')).toBeHidden();
+  const button = page.getByRole('button', { name: 'Published from 1990' });
+  await expect(button).toBeFocused();
+  const sources = await page.locator('tbody td:nth-child(1)').allTextContents();
+  expect(sources.length).toBeGreaterThan(0);
+  for (const s of sources) expect(Number(s.match(/\d{4}/)![0]), s).toBeGreaterThanOrEqual(1990);
 });
