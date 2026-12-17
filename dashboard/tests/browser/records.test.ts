@@ -36,7 +36,7 @@ test('a record page gives the same JSON as the file of the record', async ({ pag
   ]);
   const shown = JSON.parse((await page.locator('details pre').textContent())!);
   expect(shown).toEqual(await (await request.get(address)).json());
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
 });
 
 test('from the explorer to a record page and back', async ({ page }) => {
@@ -66,7 +66,7 @@ test('a computed record links to the pages of the records it comes from', async 
 test('a record page fits on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto('./records/Fe-D-H-addach2005/');
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   const details = (await page.locator('.details').boundingBox())!;
   expect(details.x + details.width).toBeLessThanOrEqual(375 - 16);

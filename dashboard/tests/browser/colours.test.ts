@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page, view = '') {
   await page.goto(`./${view}`);
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
 }
 const legend = (page: Page) => page.getByRole('list', { name: 'Colours' }).getByRole('listitem');
 const swatches = (page: Page) =>
@@ -31,7 +31,7 @@ for (const colour of ['isotope', 'year', 'method']) {
 
 test('the mean is drawn and given', async ({ page }) => {
   await open(page, '?property=diffusivity&material=tungsten');
-  const curves = page.locator('.plot .scatterlayer .trace');
+  const curves = page.locator('.plot .curve');
   const before = await curves.count();
   await page.getByRole('checkbox', { name: 'Mean' }).check();
   await expect(curves).toHaveCount(before + 1);

@@ -19,7 +19,7 @@ test('a selection too small for a spread says so', async ({ page }) => {
 test('the band of a fit shows with the record that is open', async ({ page, request }) => {
   const site = await (await request.get('data/dashboard.json')).json();
   await page.goto(`./?property=solubility&material=lipb${site.dev ? '&db=main' : ''}`);
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
   await expect(page.locator('.plot .fills path')).toHaveCount(0);
   await page.getByRole('button', { name: 'Reiter 1991' }).first().click();
   await expect(page.locator('.key')).toContainText("95% band of HTM's fit, Reiter 1991");

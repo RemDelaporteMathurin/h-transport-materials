@@ -7,7 +7,7 @@ async function open(page: Page) {
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('requestfailed', (r) => problems.push(`${r.url()}: ${r.failure()?.errorText}`));
   await page.goto('./');
-  await expect(page.locator('.plot .main-svg').first()).toBeVisible();
+  await expect(page.locator('.plot svg').first()).toBeVisible();
   expect(problems).toEqual([]);
 }
 
@@ -70,7 +70,7 @@ test('the plot makes room for the record', async ({ page }) => {
   const left = (await drawer.boundingBox())!.x;
   await expect
     .poll(async () => {
-      const plot = (await page.locator('.plot .main-svg').first().boundingBox())!;
+      const plot = (await page.locator('.plot svg').first().boundingBox())!;
       return plot.x + plot.width;
     })
     .toBeLessThanOrEqual(left);
