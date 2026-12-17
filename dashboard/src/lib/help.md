@@ -89,6 +89,14 @@ How much the records shown disagree. At each temperature it takes the records th
 
 The mean law extrapolates every record and the spread extrapolates none, so the mean can run outside the spread. Records of different isotopes and methods count alike: use the filters to compare like with like.
 
+## What do the statistics count? {#statistics}
+
+The Statistics page counts the records of the latest release, or of `main` when it is chosen. A record is one property of one material for one isotope from one paper, so a paper often gives several records. The charts of properties, kinds of material and isotopes count records; those of publication years and journals count papers, each once.
+
+The journal comes from the description of the paper's source. Reports, theses, and books and chapters are counted by kind, and the journals beyond the twelve with most papers are counted together.
+
+The filters work as in the explorer and apply to every chart but the size of each version. To compare materials, choose them and split the papers by material: a paper that covers two of them counts once in each. The address keeps these choices, so a view can be shared.
+
 ## How do I download the data? {#download}
 
 - The whole database: [htm-data.json](site:htm-data.json), the latest release.

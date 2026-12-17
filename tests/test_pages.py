@@ -134,6 +134,14 @@ def test_dashboard_data_agrees_with_the_database_shown(site):
     assert list(sizes.items()) == [("2026.1", 3), ("2026.2", 4), ("2026.10", 5)]
 
 
+def test_dashboard_data_counts_main(site):
+    """The statistics page ends the size per version with main, not released"""
+    dev = json.loads((site / "data" / "dev" / "htm-data.json").read_text(encoding="utf-8"))
+    main = _dashboard(site)["dev"]["counts"]
+    assert main["records"] == len(dev["records"]) > 5
+    assert main["sources"] == len({r["source"]["key"] for r in dev["records"]})
+
+
 def test_dashboard_data_without_a_release(dev_site):
     data = _dashboard(dev_site)
     assert data["dev"] is None and data["versions"] == []

@@ -138,6 +138,49 @@ browser keeps.
 The page of one record is at ``records/`` followed by its identifier without
 ``htm:``, for example ``records/W-D-H-frauenfelder1969/``.
 
+Statistics
+----------
+
+The *Statistics* page counts what the database holds: records, materials,
+papers and records with data points; records per property, per kind of
+material and per isotope; papers per publication year (or decade) and per
+journal; and the size of the database at each release.
+
+It has the same filters as the explorer, except that the property can be left
+open, and they apply to every chart but the size per release. *Split the
+papers by* draws one series per material, isotope or property in the charts of
+years and journals: choose two materials and split by material to compare
+them. A paper that covers several of them counts once in each.
+
+The charts of years and journals count papers, each once; the others count
+records. Reports, theses, and books and chapters are counted by kind rather
+than by title.
+
+Its address follows the same rules as that of the explorer, for example the
+papers per decade on tritium in tungsten and nickel::
+
+    https://iaea-nds.github.io/h-transport-materials/statistics/?material=tungsten,nickel&isotope=T&by=decade&split=material
+
+It reads ``property`` (all by default), ``material``, ``isotope``, ``year`` and
+``db`` as above, and also:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Parameter
+     - Values
+   * - ``by``
+     - ``decade`` counts the papers per decade rather than per year
+   * - ``split``
+     - ``material``, ``isotope`` or ``property``: one series of each in the
+       charts of papers. Without any material chosen, the eight with most
+       records in the whole database, and the others together. A series is
+       kept while the other filters change, even when it counts nothing
+
+*Show these records in the explorer* opens the explorer on the same records
+when one property is chosen.
+
 Downloading
 -----------
 
