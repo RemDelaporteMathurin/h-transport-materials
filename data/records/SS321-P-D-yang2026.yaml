@@ -45,9 +45,18 @@ note: >-
   prepared, corroded in Li4SiO4, aged in D2) are not recorded: their permeability is that of the
   coating and substrate together, normalised by the whole sample thickness.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'digitised from Fig. 5a: check the three points and their error bars against the figure (x digitised at 1.290, 1.380
-    and 1.485, i.e. 502, 451 and 400 C for nominal 500, 450 and 400 C)'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 375
+    commit: 54c3433b4e0acc564c57e7e5332a449faaf50a19
+    note: 'Checked against the figure of the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'digitised from Fig. 5a: check the three points and their error bars against the figure (x digitised
+      at 1.290, 1.380 and 1.485, i.e. 502, 451 and 400 C for nominal 500, 450 and 400 C)'
