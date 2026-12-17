@@ -85,7 +85,18 @@ The mean law is drawn from the lowest to the highest temperature of all the reco
 
 ## What does the spread show? {#spread}
 
-How much the records shown disagree. At each temperature it takes the records that have a value there, and goes one geometric standard deviation below and above their geometric mean: a factor, since the values often differ by orders of magnitude. It needs three records at least, and jumps where a record starts or ends.
+How much the records shown disagree. It is computed at each temperature T, from the lowest to the highest of their ranges:
+
+1. Take the records whose temperature range contains T, and the value of each at T, from the law the record uses (the paper's, or HTM's fit of its points). No record is extrapolated, and a single value counts only at its own temperature.
+2. With fewer than three records, there is no spread at T.
+3. Take the natural logarithm of each value, then the mean *m* of these logarithms and their standard deviation *s* (sample standard deviation, divided by n − 1).
+4. The geometric mean is e<sup>*m*</sup> and the factor is e<sup>*s*</sup>. The band goes from the geometric mean divided by the factor to the geometric mean multiplied by it.
+
+Logarithms are used because the values often differ by orders of magnitude. A factor of 3 means a band from a third of the geometric mean to three times it.
+
+For example, three records give 1 × 10⁻⁹, 4 × 10⁻⁹ and 1.6 × 10⁻⁸ m² s⁻¹ at 600 K. Their geometric mean is 4 × 10⁻⁹ m² s⁻¹ and the factor is 4: the band goes from 1 × 10⁻⁹ to 1.6 × 10⁻⁸ m² s⁻¹.
+
+Every record counts once, whatever its method, its number of points or its uncertainty. The band jumps where the range of a record starts or ends, since the records counted change there. Pointing at the band gives the temperature, the number of records, the two ends and the factor. The Python package computes the same with [`PropertiesGroup.spread`](site:docs/user/groups.html#spread-of-a-group).
 
 The mean law extrapolates every record and the spread extrapolates none, so the mean can run outside the spread. Records of different isotopes and methods count alike: use the filters to compare like with like.
 
