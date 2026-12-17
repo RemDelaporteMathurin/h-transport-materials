@@ -1,0 +1,49 @@
+id: htm:EUROFER97-S-H-penalva2026
+property: solubility
+law: sieverts
+material: eurofer_97
+isotope: H
+method: isovolumetric-desorption
+sample:
+  form: Eurofer-97 batch 2, five cylindrical rods (10 mm diameter, about 104 mm long, 318.42 g in total)
+    prepared by CIEMAT
+  surface: ultrasonic cleaning in acetone then isopropyl alcohol
+source:
+  doi: 10.1016/j.nme.2026.102090
+  location: Table 3
+reported:
+  form: points
+  file: EUROFER97-S-H-penalva2026.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: degC
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-3 * Pa**-0.5
+  digitised_from: Table 3 (typed from the table)
+note: >-
+  Sieverts' constant measured directly by gas absorption-desorption in a calibrated closed volume
+  (EHU facility): 24 h loading at 78,262, 79,649 and 88,015 Pa (350, 450 and 550 C, Table 2), 20 s pump-down, then
+  24 h of desorption recorded every 5 s. K_S comes from a fit of the cylindrical diffusion model
+  (Eqs. 1 and 2, diffusion-limited regime) to the desorption curve, after subtracting a run without
+  sample. One run per temperature, no replicates; the paper gives no uncertainty and no Arrhenius
+  law. The abstract rounds the values (1.13e-2 and 1.33e-2 for H, 1.15e-2 and 1.26e-2 for D at 450
+  and 550 C); this record uses Table 3. The fit also gives a diffusivity, which the paper does not
+  report. The same campaign measured D: htm:EUROFER97-S-D-penalva2026.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-17
+    pr: 382
+    commit: a151e3553e6870ae1fdc9f44099410bbdd343b61
+    note: 'Checked against the paper.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table 3: check the values and the units'
