@@ -202,6 +202,71 @@ chooses one and writes why in the record.
 The points are also in ``S.data_T`` and ``S.data_y``, as for any property
 defined from experimental data.
 
+Uncertainties
+-------------
+
+HTM keeps apart what the paper says and what HTM computes.
+
+**Printed in the paper.** The error bars of the data points and the
+uncertainties of the parameters are stored as printed, and normalised like the
+values. Each one has a ``meaning``: ``std`` (standard deviation), ``std_error``
+(standard error), ``ci95`` (95% confidence interval), ``min_max`` (lowest and
+highest values), ``instrument`` (accuracy of the instruments) or ``not_stated``
+when the paper does not say. HTM never converts one into another, so check the
+meaning before comparing two records.
+
+.. testcode::
+
+    S = htm.get("htm:LiPb-S-H-fauvet1988")
+
+    print(S.record["reported"]["uncertainty"]["value"])
+    uncertainty = S.record["normalized"]["uncertainty"]["value"]   # in SI units
+    print(uncertainty["low"] < S.pre_exp.magnitude < uncertainty["high"])
+    print(uncertainty["meaning"])
+
+.. testoutput::
+
+    2e-09
+    True
+    not_stated
+
+The keys of ``normalized["uncertainty"]`` are ``pre_exp``, ``act_energy``,
+``value`` (for a single value) and ``law`` (for an uncertainty on the whole law,
+such as "within 20%": ``low`` and ``high`` are then factors on the value). The
+error bars of the points are in ``S.data_y_low`` and ``S.data_y_high``, or
+``None`` when the record has none.
+
+**Computed by HTM.** When the law is HTM's fit of the data points, and there are
+at least 4 points at 3 temperatures, :meth:`~h_transport_materials.ArrheniusProperty.band`
+gives the 95% confidence band of the fit:
+
+.. testcode::
+
+    D = next(
+        prop for prop in htm.diffusivities
+        if prop.record["normalized"]["selected"] == "htm_refit"
+        and prop.band(600 * htm.ureg.K) is not None
+    )
+    low, high = D.band(600 * htm.ureg.K)
+    print(low < D.value(600 * htm.ureg.K) < high)
+
+.. testoutput::
+
+    True
+
+The band says how well the points determine the line. It does not include the
+errors the points share, such as those of the sample, its surface or the method:
+a narrow band does not make a value reliable. The differences between papers are
+often much larger (see :ref:`spread`).
+
+The band also covers a printed uncertainty on the whole law. It is ``None`` for
+the other records. In particular, uncertainties printed for the pre-exponential
+factor and the activation energy do not give a band: the two are strongly
+correlated, papers do not say how much, and ignoring it would make the band much
+too wide.
+
+The error bars do not change the fits: every point has the same weight.
+
 Derived properties
 ------------------
 

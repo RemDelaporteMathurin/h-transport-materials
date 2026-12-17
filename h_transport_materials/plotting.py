@@ -24,6 +24,7 @@ def plot(
     scatter_kwargs={},
     colour_by="property",
     key_to_colour=None,
+    show_uncertainty=False,
     **kwargs,
 ):
     """Plots a Property object on a temperature plot
@@ -47,6 +48,10 @@ def plot(
             "material"). Defaults to "property".
         key_to_colour (dict, optional): a dictionary with keys (eg. material)
             corresponding to colours. Defaults to None
+        show_uncertainty (bool, optional): If True, draws the error bars of the
+            experimental datapoints (with show_datapoints) and the band given by
+            ArrheniusProperty.band, for the properties that have them.
+            Defaults to False.
         kwargs: other matplotlib.pyplot.plot arguments
     Returns:
         matplotlib.lines.Line2D: the Line2D artist
@@ -59,6 +64,7 @@ def plot(
             auto_label,
             show_datapoints,
             scatter_kwargs,
+            show_uncertainty,
             **kwargs,
         )
     elif isinstance(prop, PropertiesGroup):
@@ -98,6 +104,7 @@ def plot(
                 auto_label=auto_label,
                 show_datapoints=show_datapoints,
                 scatter_kwargs=scatter_kwargs,
+                show_uncertainty=show_uncertainty,
                 **current_kwargs,
             )
             lines.append(l)
@@ -112,6 +119,7 @@ def _plot_property(
     auto_label=True,
     show_datapoints=True,
     scatter_kwargs={},
+    show_uncertainty=False,
     **kwargs,
 ):
     """Plots a Property object on a temperature plot
@@ -131,6 +139,8 @@ def _plot_property(
             scattered too. Defaults to True.
         scatter_kwargs (dict, optional): other matplotlib.pyplot.scatter arguments.
             Defaults to {}.
+        show_uncertainty (bool, optional): If True, draws the error bars and
+            the uncertainty band, if any. Defaults to False.
         kwargs: other matplotlib.pyplot.plot arguments
     Returns:
         matplotlib.lines.Line2D: the Line2D artist
@@ -165,7 +175,41 @@ def _plot_property(
         if "alpha" not in scatter_kwargs:
             scatter_kwargs["alpha"] = l.get_alpha()
         plt.scatter(scat_x, scat_y, color=l.get_color(), **scatter_kwargs)
+        if show_uncertainty and prop.data_y_low is not None:
+            _plot_error_bars(prop, inverse_temperature, l)
+    band = prop.band(T) if show_uncertainty else None
+    if band is not None:
+        low, high = band
+        plt.fill_between(
+            (1 / T if inverse_temperature else T).magnitude,
+            low.magnitude,
+            high.magnitude,
+            color=l.get_color(),
+            alpha=0.2,
+            lw=0,
+        )
     return l
+
+
+def _plot_error_bars(prop, inverse_temperature, line):
+    """Draws the error bars of the experimental points of a property"""
+    units = prop.data_y.units
+    y = prop.data_y.magnitude
+    # nothing is drawn on the side of a point that has no bar (nan)
+    sizes = [
+        np.nan_to_num(y - prop.data_y_low.m_as(units)),
+        np.nan_to_num(prop.data_y_high.m_as(units) - y),
+    ]
+    plt.errorbar(
+        (1 / prop.data_T if inverse_temperature else prop.data_T).magnitude,
+        y,
+        yerr=np.maximum(sizes, 0),
+        fmt="none",
+        ecolor=line.get_color(),
+        alpha=line.get_alpha(),
+        capsize=2,
+        lw=1,
+    )
 
 
 def get_prop_to_color(

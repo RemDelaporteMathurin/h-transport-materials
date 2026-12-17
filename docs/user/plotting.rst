@@ -211,6 +211,25 @@ When using the ``colour_by`` argument it is possible to specify the colour corre
    plt.yscale("log")
    plt.show()
 
+Showing uncertainties
+---------------------
+
+``show_uncertainty=True`` draws the error bars of the experimental points and the
+uncertainty band of the laws, for the properties that have them. See
+:doc:`records` for what they mean.
+
+.. plot::
+   :include-source: true
+
+   import h_transport_materials as htm
+   from h_transport_materials.plotting import plot
+   import matplotlib.pyplot as plt
+
+   plot(htm.get("htm:LiPb-S-H-reiter1991"), show_uncertainty=True)
+
+   plt.yscale("log")
+   plt.show()
+
 Interactive visualisation
 -------------------------
 

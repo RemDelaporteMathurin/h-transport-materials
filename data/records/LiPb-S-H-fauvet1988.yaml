@@ -16,7 +16,7 @@ reported:
     unit: "atfr / Pa^0.5"
     unit_as_printed: "atomic fraction. Pa^-1/2"
   temperature: {value: 450, unit: degC}
-  uncertainty: {value: 0.2e-8, unit: "atfr / Pa^0.5", kind: absolute}
+  uncertainty: {value: 0.2e-8, unit: "atfr / Pa^0.5", kind: absolute, meaning: not_stated}
 transformations:
   - op: mole_fraction_to_concentration
     params:

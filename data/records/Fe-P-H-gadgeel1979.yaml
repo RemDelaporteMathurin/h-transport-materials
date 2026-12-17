@@ -26,6 +26,7 @@ reported:
     value: 2400
     unit: J/mol
     kind: absolute
+    meaning: ci95
 note: 'Armco ingot iron (alpha iron), normalized, 0.008 wt% C (Table I). Table I gives the activation energy with its 95% confidence limit.'
 curation:
   status: verified

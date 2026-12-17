@@ -11,6 +11,32 @@ import warnings
 DEFAULT_ENERGY_UNITS = ureg.eV * ureg.particle**-1
 
 
+def band_factors(normalized, T):
+    """Factors on the value of a law at the two ends of its uncertainty band
+
+    See ArrheniusProperty.band.
+
+    Args:
+        normalized (dict): the ``normalized`` block of a compiled record
+        T (float or np.ndarray): temperature(s) in K
+
+    Returns:
+        tuple: (low, high), or None when the record has no band
+    """
+    statistics = normalized.get("htm_refit", {}).get("statistics")
+    if normalized.get("selected") == "htm_refit" and statistics:
+        error = statistics["act_energy_std_error"]
+        error = ureg.Quantity(error["value"], ureg.Unit(error["unit"]))
+        a = statistics["ln_pre_exp_std_error"]
+        b = (error / k_B).m_as(ureg.K) / T
+        variance = a**2 + b**2 - 2 * statistics["correlation"] * a * b
+        # rounding can make it slightly negative when the points are on the line
+        factor = np.exp(statistics["t95"] * np.sqrt(np.maximum(variance, 0)))
+        return 1 / factor, factor
+    law = normalized.get("uncertainty", {}).get("law")
+    return (law["low"], law["high"]) if law else None
+
+
 class Property:
     """Base Property class
 
@@ -193,6 +219,11 @@ class ArrheniusProperty(Property):
         data_y (list, optional): list of y data. Used to automatically
             fit experimental points. Defaults to None.
         kwargs: other Property arguments
+
+    Attributes:
+        data_y_low, data_y_high (pint.Quantity): ends of the error bars of the
+            experimental points, as the source gives them (nan where a point has
+            none). None when there are no error bars.
     """
 
     def __init__(
@@ -207,6 +238,8 @@ class ArrheniusProperty(Property):
         self.act_energy = act_energy
         self.data_T = data_T
         self.data_y = data_y
+        self.data_y_low = None
+        self.data_y_high = None
         super().__init__(**kwargs)
 
     def __str__(self) -> str:
@@ -419,6 +452,36 @@ class ArrheniusProperty(Property):
             warnings.warn(f"no units were given with T, assuming {ureg.K}")
             T *= ureg.K
         return self.pre_exp * exp(-self.act_energy / k_B / T)
+
+    def band(self, T):
+        """Uncertainty band of the law of a record of the database
+
+        - When the law is HTM's fit of data points: the 95% confidence band of
+          that fit. It measures the scatter of the points around the line, not
+          the errors they all share (sample, surface, method).
+        - When the source gives an uncertainty on the whole law ("within 20%"):
+          that uncertainty. ``record["normalized"]["uncertainty"]["law"]`` says
+          what it means.
+
+        Uncertainties printed for the pre-exponential factor and the activation
+        energy do not make a band: the two are correlated, and sources do not
+        say how much.
+
+        Args:
+            T (pint.Quantity): temperature(s)
+
+        Returns:
+            tuple: (low, high), or None when the record has neither
+        """
+        if not isinstance(T, pint.Quantity):
+            warnings.warn(f"no units were given with T, assuming {ureg.K}")
+            T = ureg.Quantity(T, ureg.K)
+        normalized = getattr(self, "record", {}).get("normalized", {})
+        factors = band_factors(normalized, T.m_as(ureg.K))
+        if factors is None:
+            return None
+        low, high = factors
+        return self.value(T) * low, self.value(T) * high
 
     def to_json(self):
         """Returns a dictionary with the relevant attributes of the property
