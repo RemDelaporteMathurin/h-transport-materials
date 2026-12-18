@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from h_transport_materials.records import build, contribute, report
+from h_transport_materials.records import units, build, contribute, report
 from h_transport_materials.records.contribute import ContributionError
 
 HERE = Path(__file__).parent
@@ -77,6 +77,24 @@ def _record(contribution):
 def test_issue_forms_are_up_to_date(name, kind):
     """Regenerate them with `htm contribute form` after changing contribute.py or data/materials"""
     assert (FORMS / name).read_text(encoding="utf-8") == contribute.form_yaml(kind)
+
+
+def test_the_wizard_form_is_read_as_the_new_record_form(data):
+    """The website fills wizard-record.yml, whose dropdowns are text fields: same
+    ids, same labels, same label of the issue, and an issue from it builds"""
+    materials = contribute._materials(data)
+    new, wizard = contribute.new_record_form(materials), contribute.wizard_record_form(materials)
+    fields_of = lambda form: [(i["id"], i["attributes"]["label"]) for i in form["body"] if "id" in i]  # noqa: E731
+    assert fields_of(wizard) == fields_of(new)
+    assert wizard["labels"] == new["labels"] == ["new-record"]
+    assert not [i for i in wizard["body"] if i["type"] == "dropdown"]
+    body = contribute.render_issue_body(wizard, FRAUENFELDER)
+    from_form = contribute.render_issue_body(new, FRAUENFELDER)
+    assert contribute.parse_issue_body(body, new) == contribute.parse_issue_body(from_form, new)
+    issue = {"number": 7, "body": body, "labels": [{"name": "new-record"}], "user": {"login": "janedoe"}}
+    result = contribute.from_issue(issue, data, dry_run=True, fetch=fetch)
+    assert result["ok"], result["comment"]
+    assert result["record_id"] == "htm:W-D-H-doe2025"
 
 
 def test_form_lists_every_material():
@@ -192,6 +210,41 @@ def test_new_arrhenius_record(data):
     assert rec["curation"]["contributed_by"] == ["https://orcid.org/0000-0002-1825-0097"]
     assert "issue #42" in rec["curation"]["flags"][0]
     assert "0.3903 eV" in c.summary  # same as Frauenfelder 1969: 9000 cal/mol
+
+
+@pytest.mark.parametrize(
+    "prop, law, unit, energy, expected",
+    [
+        ("Diffusivity", None, "m^2/s", "eV", ("m^2/s", None, "eV/particle", "eV")),
+        ("Recombination coefficient", None, "m^4/s", "eV", ("m^4/s/particle", "m^4/s", "eV/particle", "eV")),
+        (
+            "Solubility", "Sieverts' law (pressure^0.5)", "m^-3 Pa^-0.5", "kJ/mol",
+            ("m^-3 Pa^-0.5*particle", "m^-3 Pa^-0.5", "kJ/mol", None),
+        ),
+        ("Dissociation coefficient", None, "m⁻² s⁻¹ Pa⁻¹", "K", ("m^-2 s^-1 Pa^-1*particle", "m⁻² s⁻¹ Pa⁻¹", "K", None)),
+    ],
+)
+def test_units_that_count_without_saying_what_count_particles(data, prop, law, unit, energy, expected):
+    """eV, m^4/s or m^-3 Pa^-0.5, as the form suggests and papers print them, build"""
+    fields = {
+        **FRAUENFELDER,
+        "property": prop,
+        "law": law or "Not applicable (diffusivity and surface coefficients)",
+        "pre_exp_unit": unit,
+        "act_energy": "0.4",
+        "act_energy_unit": energy,
+    }
+    c = contribute.new_record(fields, data, fetch=fetch)  # builds, or raises
+    rep = _record(c)["reported"]
+    assert (rep["pre_exp"]["unit"], rep["pre_exp"].get("unit_as_printed")) == expected[:2]
+    assert (rep["act_energy"]["unit"], rep["act_energy"].get("unit_as_printed")) == expected[2:]
+
+
+def test_per_particle_leaves_other_units():
+    target = units.NORMALIZED_UNITS[("solubility", "sieverts")]
+    assert contribute.per_particle("mol/m^3/Pa^0.5", target) == "mol/m^3/Pa^0.5"
+    assert contribute.per_particle("m^2/s", target) == "m^2/s"  # wrong, and said so by the build
+    assert contribute.per_particle("K", units.ENERGY_UNIT) == "K"
 
 
 def test_written_record_builds_and_loads(data):

@@ -204,3 +204,57 @@ def test_only_releases_in_the_releases_folder(pages_build, tmp_path):
 def test_no_release_yet(pages_build, tmp_path):
     assert pages_build.add_releases(tmp_path, None) == ([], None)
     assert json.loads((tmp_path / "data" / "versions.json").read_text(encoding="utf-8")) == {"latest": None, "versions": []}
+
+
+def test_the_wizard_fills_the_new_record_form(pages_build, dev_site):
+    """data/contribute.json holds the fields of the form the bot reads, with their options"""
+    from h_transport_materials.records import contribute
+
+    data = _strict((dev_site / "data" / "contribute.json").read_text(encoding="utf-8"))
+    form = contribute.new_record_form(contribute._materials(pages_build.build.DATA_DIR))
+    ids = [item["id"] for item in form["body"] if "id" in item]
+    assert list(data["fields"]) == ids
+    assert data["template"] == "wizard-record.yml"
+    assert data["fields"]["property"]["options"] == list(contribute.PROPERTIES)
+    assert data["fields"]["form"]["options"] == list(contribute.FORMS)
+    assert contribute.OTHER_MATERIAL in data["fields"]["material"]["options"]
+
+
+def test_the_units_of_the_wizard_build_to_its_factors(pages_build):
+    """A law typed in each unit the wizard offers builds, through the bot's reading
+    and the build, to the value its preview draws"""
+    from h_transport_materials.records import build, contribute, models, units
+
+    data_dir = build.DATA_DIR
+    materials = contribute._materials(data_dir)
+    elements = models.ElementTable(**build._load_yaml(data_dir / "elements.yaml"))
+    energies = {u["label"]: u["factor"] for u in pages_build.wizard_energy_units()}
+
+    def as_read(label, target):
+        return contribute.per_particle(contribute.parse_unit(label)[0], target)
+    codes = {
+        "diffusivity": "D", "solubility": "S", "permeability": "P", "recombination_coeff": "Kr", "dissociation_coeff": "Kd",
+    }
+    for (prop, law), _ in pages_build.WIZARD_UNITS.items():
+        target = units.NORMALIZED_UNITS[(prop, law)]
+        for u in pages_build.wizard_units(prop, law):
+            for energy, eV in energies.items():
+                record = {
+                    "id": f"htm:W-{codes[prop]}-H-wizard2026",
+                    "property": prop,
+                    "material": "tungsten",
+                    "isotope": "H",
+                    "method": "unknown",
+                    "source": {"doi": "10.1116/1.1492699"},
+                    "reported": {
+                        "form": "arrhenius",
+                        "pre_exp": {"value": 2.0, "unit": as_read(u["label"], target)},
+                        "act_energy": {"value": 3.0, "unit": as_read(energy, units.ENERGY_UNIT)},
+                    },
+                    "curation": {"status": "draft"},
+                }
+                if law:
+                    record["law"] = law
+                built = build.build_record(models.Record(**record), data_dir / "records", materials, elements)["normalized"]
+                assert built["pre_exp"]["value"] == pytest.approx(2.0 * u["factor"]), (prop, law, u["label"])
+                assert built["act_energy"]["value"] == pytest.approx(3.0 * eV), energy

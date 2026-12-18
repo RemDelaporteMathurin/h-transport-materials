@@ -170,3 +170,16 @@ test('the fit of a dataset is drawn and answers the pointer, when asked', () => 
   const tip = l.targets.find((t) => t.hover.title === 'Arrhenius fit of a')!;
   expect(tip.hover.lines[0]).toBe('1.00 m²/s, 0.500 eV, from 3 points');
 });
+
+test('a law typed is drawn as a line, and the axes take it in', () => {
+  const given = { preExp: 1e-2, energy: 2, range: [300, 400] as [number, number] };
+  const own: Dataset[] = [{ id: 'law', name: 'Your law', property: 'diffusivity', law: null, T: [], y: [], given }];
+  const options = { inverse: false, showPoints: true, focus: null, mean: null, spread: [], unit: 'm²/s', own };
+  const l = layers([], new Map(), options);
+  expect(l.own[0]!.given).toBe(true);
+  expect(l.own[0]!.fit!.y[0]).toBeCloseTo(valueAt(given, 300), 40);
+  const domain = extent(l)!;
+  expect(domain.x[0]).toBeLessThan(300);
+  expect(domain.x[1]).toBeGreaterThan(400);
+  expect(domain.y[0]).toBeLessThan(valueAt(given, 300));
+});

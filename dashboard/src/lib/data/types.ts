@@ -98,6 +98,30 @@ export interface PropertyInfo {
   laws: LawInfo[];
 }
 
+/** A field of the new-record issue form, as data/contribute.json gives it */
+export interface FormField {
+  type: 'input' | 'textarea' | 'dropdown' | 'checkboxes';
+  label: string;
+  required: boolean;
+  description?: string;
+  placeholder?: string;
+  options?: string[];
+}
+/** A unit as typed in the form, with its factor to the unit of the database */
+export interface UnitFactor {
+  label: string;
+  factor: number;
+}
+/** data/contribute.json, written by contribution in pages/build.py */
+export interface ContributeData {
+  template: string;
+  title: string;
+  fields: { [id: string]: FormField };
+  units: { property: Property; law: Law; units: UnitFactor[] }[];
+  /** factors to eV; K is E / k_B */
+  energy_units: UnitFactor[];
+}
+
 /** data/dashboard.json, written by dashboard_data in pages/build.py */
 export interface SiteData {
   site: string;

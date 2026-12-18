@@ -245,7 +245,29 @@ fixed addresses: see :doc:`data_access`.
 Adding or correcting a record
 -----------------------------
 
-*Contribute a record*, at the top of the page, opens a form for a new record,
-filled in with the property and the material being looked at. *Propose a
+*Contribute a record*, at the top of the page, opens a wizard for a new
+record (``contribute/``): the paper (its DOI, looked up at Crossref from the
+reader's browser, and the records HTM already has from it), what it measures,
+its values as printed, with a preview over the records of the same property
+and material, then the sample and notes. It ends by opening the new-record
+issue form on GitHub, filled in. *Add a missing paper* in the explorer, *Add a
+record from this paper* on a record and the empty cells of the table of
+records per material and property open it with what they know, through these
+parameters of its address:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Parameter
+     - Values
+   * - ``doi``
+     - the DOI of the paper
+   * - ``property``, ``law``, ``material``, ``isotope``
+     - as in the explorer, one value each
+   * - ``method``
+     - a method of the form, e.g. ``tds``
+
+What is typed stays in the browser tab until the form is opened. *Propose a
 change*, on an open record, opens the form to correct that record. Both
 require a GitHub account: see :ref:`contributing`.
