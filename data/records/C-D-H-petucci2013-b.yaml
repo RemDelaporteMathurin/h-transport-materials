@@ -2,10 +2,10 @@ id: htm:C-D-H-petucci2013-b
 property: diffusivity
 material: graphite
 isotope: H
-method: unknown
+method: md
 source:
   doi: 10.1063/1.4813919
-  location: null
+  location: Table III (a); fit in section III B and Fig. 9
 reported:
   form: points
   file: C-D-H-petucci2013-b.csv
@@ -17,9 +17,17 @@ reported:
     column: 1
     quantity: value
     unit: angstrom**2 * ps**-1
-note: H2 diffusion in graphene calculated by molecular dynamics. Data from table III
+note: >-
+  Not a property of graphite. Classical molecular dynamics (LAMMPS, AIREBO potential, NVT with a
+  Berendsen thermostat) of one H2 molecule on a single free-standing graphene sheet (2048 C atoms,
+  periodic in all three directions); D is the two-dimensional surface diffusion coefficient from the
+  mean square displacement of the molecule's centre of mass, <r^2> / (4 t) (Eqs. 1 to 3), at 40 to 100 K.
+  No quantum effects. The paper's fit, 9.8 meV and 3276 A^2/ps, matches the HTM refit. The same paper
+  simulated H2 between two graphene layers: htm:C-D-H-petucci2013.
 curation:
   status: draft
   flags:
   - 'migrated automatically: check the values, method and location against the paper'
+  - 'wrong material: surface diffusion of H2 on one graphene sheet, filed under graphite; HTM has no graphene
+    material; candidate for deprecation'
   migrated_from: h_transport_materials/property_database/carbon.py:93
