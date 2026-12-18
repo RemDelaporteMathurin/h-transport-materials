@@ -27,8 +27,17 @@ note: >-
   specimens (1.2 and 0.8 mm). Only the tests at 420 to 676 K were kept: at higher temperatures the
   surface oxidised and the flux became surface limited (Figs. 5 and 6). The permeability is fitted directly on the steady-state fluxes; it equals the product of the lattice diffusivity and Sieverts' constant (htm:ODSEUROFER-D-H-esteban2007b, htm:ODSEUROFER-S-H-esteban2007b).
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from section 4 and Table 1: check the values and the units'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 416
+    commit: 972222136edc36d11776fe1163c05b052c6cc143
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'

@@ -27,8 +27,17 @@ note: >-
   specimens (1.2 and 0.8 mm). Only the tests at 420 to 676 K were kept: at higher temperatures the
   surface oxidised and the flux became surface limited (Figs. 5 and 6). Lattice Sieverts' constant: from the effective values (Ks,eff = permeability / Deff) fitted with the trapping model of Eqs. 2 to 5, with Nl = 5.2e29 m-3 assumed, giving traps of Nt = 2.0e25 m-3 and Et = 44.9 kJ/mol. The effective Sieverts' constant is about ten times higher at low temperature (Fig. 4) and is not stored.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from section 4 and Table 1: check the values and the units'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 416
+    commit: 972222136edc36d11776fe1163c05b052c6cc143
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'
