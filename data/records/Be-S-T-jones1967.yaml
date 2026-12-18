@@ -48,9 +48,18 @@ note: >-
   (Table 1) cite S0 = 1.964e-3 mol m-3 Pa-0.5 and -1.82e-3 kJ/mol over 673 to 1173 K, which is this
   law in moles of T2 with a density of 1.85 g/cm3.
 curation:
-  status: draft
-  flags:
-  - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
-  - 'amount of gas: moles of T2 molecules, as for the other std. ml records; check whether HTM counts atoms
-    (a factor 2)'
-  - 'the density of beryllium in the material registry needs a cited source'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 413
+    commit: bb70b82131a49dc9c850fc41b0ead2e39165aa14
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
+    - 'amount of gas: moles of T2 molecules, as for the other std. ml records; check whether HTM counts
+      atoms (a factor 2)'
+    - the density of beryllium in the material registry needs a cited source

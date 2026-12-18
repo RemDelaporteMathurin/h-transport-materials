@@ -38,12 +38,21 @@ note: >-
   as 3e-11 m2/s and 18.47 kJ/mol over 673 to 1173 K. The solubility of the same paper is
   htm:Be-S-T-jones1967.
 curation:
-  status: draft
-  flags:
-  - 'migrated automatically: check the values, method and location against the paper'
-  - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
-  - 'method: stepwise isothermal release of tritium into a circulating hydrogen stream, measured with an ion
-    chamber; no method of the list matches'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 413
+    commit: bb70b82131a49dc9c850fc41b0ead2e39165aa14
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'migrated automatically: check the values, method and location against the paper'
+    - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
+    - 'method: stepwise isothermal release of tritium into a circulating hydrogen stream, measured with
+      an ion chamber; no method of the list matches'
   errata:
   - 'base: the law is in log10 (the record had base e, which gave values 1.4e4 to 3.2e4 times too high
     and an activation energy of 0.083 eV instead of 0.191 eV); range: 400 to 900 C, not K'
