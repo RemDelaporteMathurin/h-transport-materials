@@ -71,3 +71,25 @@ test('a record page fits on a phone', async ({ page }) => {
   const details = (await page.locator('.details').boundingBox())!;
   expect(details.x + details.width).toBeLessThanOrEqual(375 - 16);
 });
+
+test('a record gives the lines that load it, with HTM, the JSON or FESTIM 2', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('./records/W-D-H-frauenfelder1969/');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('htm.get("htm:W-D-H-frauenfelder1969")');
+  await page.getByRole('tab', { name: 'HTM' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(panel).toContainText(/urlopen\("http:\/\/[^"]+\/records\/W-D-H-frauenfelder1969\/record\.json"\)/);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(panel).toContainText('D_0=D.pre_exp.to("m**2/s").magnitude,');
+  await page.getByRole('button', { name: 'Copy' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('import festim as F');
+
+  // the tab chosen stays for the next record
+  await page.goto('./?property=diffusivity&material=tungsten#htm:W-D-H-frauenfelder1969');
+  await expect(drawer(page).getByRole('tab', { name: 'HTM' })).toHaveAttribute('aria-selected', 'true');
+  await drawer(page).getByRole('tab', { name: 'FESTIM 2' }).click();
+  await page.locator('tbody tr').nth(1).getByRole('button').first().click();
+  await expect(drawer(page).getByRole('tab', { name: 'FESTIM 2' })).toHaveAttribute('aria-selected', 'true');
+});

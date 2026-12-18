@@ -64,7 +64,7 @@
     </p>
   {/if}
 
-  <RecordDetails {entry} snippet={difference !== 'added'} link={(id) => `#${id}`} />
+  <RecordDetails {entry} inPackage={difference !== 'added'} {main} link={(id) => `#${id}`} />
 
   <div class="actions">
     <ContributeLinks {entry} {repository} forms={prefill[entry.id]} />

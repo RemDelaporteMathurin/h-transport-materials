@@ -113,7 +113,7 @@ The filters work as in the explorer and apply to every chart but the size of eac
 - The whole database: [htm-data.json](site:htm-data.json), the latest release.
 - One record: "Download as JSON" on its page.
 - The plot: "Download image", above it, saves it as a PNG file, as it is shown (zoom included).
-- In Python: `pip install h-transport-materials`. Each record gives the lines that load it.
+- In Python: each record gives the lines that load it, under "In Python": with the package (`pip install h-transport-materials`), with the standard library alone, or as the parameters of [FESTIM 2](https://festim.readthedocs.io). The tab chosen stays for the next record.
 
 The addresses of all the releases are in [Downloading the database](site:docs/user/data_access.html).
 

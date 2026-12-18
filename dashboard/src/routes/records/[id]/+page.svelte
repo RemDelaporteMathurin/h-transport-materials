@@ -41,7 +41,7 @@
 
   <div class="columns">
     <div class="details">
-      <RecordDetails {entry} snippet link={(id) => resolve('/records/[id]', { id: id.replace(/^htm:/, '') })} />
+      <RecordDetails {entry} inPackage link={(id) => resolve('/records/[id]', { id: id.replace(/^htm:/, '') })} />
     </div>
     <div class="figure">
       <Plot
