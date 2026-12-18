@@ -22,29 +22,36 @@ reported:
     quantity: value
     unit: mol/m/s/Pa^0.5
     scale: ln
-  digitised_from: Fig 4
+  digitised_from: Fig. 4
   author_fit:
     form: arrhenius
     pre_exp:
-      value: 0.1745
+      value: 3.669e-10
       unit: mol/m/s/Pa^0.5
     act_energy:
-      value: 30691.0
+      value: 2679.8
       unit: K
     range:
       value:
-      - 1473.0
-      - 1573.0
+      - 673.0
+      - 1273.0
       unit: K
-note: 'The membrane oxidised during the tests (SEM-EDS shows oxygen rising from about 3 to 8 wt%), so
-  these are permeabilities of oxidised Ta
+note: 'conditions: 5% H2 in Ar at 1 bar outside, vacuum inside.
 
 
-  The Fig. 4 legend labels the high-temperature series "1273 K < T < 1473 K", while the text and Table
-  1 say 1473 to 1573 K.'
+  The membrane oxidised during the tests (SEM-EDS shows oxygen rising from about 3 to 8 wt%)'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #406: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 405
+    commit: 0f5897ea0c9fa4f71f4337f7323542afdaed4da3
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #404: check the values, units and location against the paper'
