@@ -3,12 +3,14 @@ property: diffusivity
 material: beryllium
 isotope: T
 method: unknown
+sample:
+  form: arc-cast beryllium disc, 2.5 cm diameter, 0.79 cm thick, outgassed in vacuum at 900 C
 source:
   doi: 10.1016/0022-3115(67)90190-0
-  location: null
+  location: p. 354, log10 D
 reported:
   form: log_linear
-  base: e
+  base: '10'
   intercept: -6.53
   y_unit: cm**2 * s**-1
   slope:
@@ -18,10 +20,40 @@ reported:
     value:
     - 400.0
     - 900.0
+    unit: degC
+  intercept_uncertainty:
+    value: 0.15
+    meaning: not_stated
+  slope_uncertainty:
+    value: 106.0
     unit: K
-note: Jones also gives a solubility but the units are weird
+    meaning: not_stated
+note: >-
+  log10 D (cm2/s) = -(6.53 +/- 0.15) - (965 +/- 106)/T. The sample was saturated with tritium for days
+  at high temperature (for example 24 h at 826 C in 15.9 Torr of T2), then the tritium was released in
+  steps of temperature into hydrogen circulating through an ion chamber; D comes from the isothermal
+  release curves, log10(T_inf - T) = k t (Eq. 1, Fig. 1). The release stops at a new limit at each
+  temperature, which the authors attribute to trapping, possibly of molecular tritium. The paper gives
+  no temperature range: 400 to 900 C are the steps of Fig. 2. Abramov et al. 1990 (Table 1) cite this law
+  as 3e-11 m2/s and 18.47 kJ/mol over 673 to 1173 K. The solubility of the same paper is
+  htm:Be-S-T-jones1967.
 curation:
-  status: draft
-  flags:
-  - 'migrated automatically: check the values, method and location against the paper'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 413
+    commit: bb70b82131a49dc9c850fc41b0ead2e39165aa14
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'migrated automatically: check the values, method and location against the paper'
+    - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
+    - 'method: stepwise isothermal release of tritium into a circulating hydrogen stream, measured with
+      an ion chamber; no method of the list matches'
+  errata:
+  - 'base: the law is in log10 (the record had base e, which gave values 1.4e4 to 3.2e4 times too high
+    and an activation energy of 0.083 eV instead of 0.191 eV); range: 400 to 900 C, not K'
   migrated_from: h_transport_materials/property_database/beryllium.py:28

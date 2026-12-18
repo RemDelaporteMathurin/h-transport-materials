@@ -9,3 +9,10 @@ symbol: Be
 composition:
   Be: 100
 htm_legacy: BERYLLIUM
+density:
+  form: constant
+  value: 1.85
+  unit: g/cm^3
+  note: room temperature density of beryllium
+  flags:
+    - cite a handbook for 1.85 g/cm3

@@ -1,0 +1,65 @@
+id: htm:Be-S-T-jones1967
+property: solubility
+law: sieverts
+material: beryllium
+isotope: T
+method: unknown
+sample:
+  form: arc-cast beryllium disc, 2.5 cm diameter, 0.79 cm thick, outgassed in vacuum at 900 C
+source:
+  doi: 10.1016/0022-3115(67)90190-0
+  location: p. 354, log10 S
+reported:
+  form: log_linear
+  base: '10'
+  intercept: -2.12
+  y_unit: atm * mL * g**-1 * atm**-0.5
+  slope:
+    value: 0.095
+    unit: K
+  range:
+    value:
+    - 400.0
+    - 900.0
+    unit: degC
+  intercept_uncertainty:
+    value: 0.27
+    meaning: not_stated
+  slope_uncertainty:
+    value: 0.211
+    unit: K
+    meaning: not_stated
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: htm
+  rationale: The paper gives std. ml of tritium gas per gram of beryllium per atm^0.5. A standard
+    millilitre is taken at 0 C and 1 atm, so the unit holds atm x mL, converted to moles of T2 at 273.15 K.
+- op: mass_to_volume_basis
+  origin: htm
+  rationale: From per gram of beryllium to per m3, with the room temperature density of beryllium.
+note: >-
+  log10 S (std. ml / g atm^0.5) = (-2.12 +/- 0.27) + (0.095 +/- 0.211)/T, that is a solubility independent
+  of temperature within its uncertainty. Measured with the release experiments of htm:Be-D-T-jones1967:
+  the tritium recovered at each temperature reaches a limit, attributed to trapping, so this is the
+  tritium released from saturated beryllium rather than an equilibrium solubility in the lattice. The
+  paper gives no temperature range: 400 to 900 C are the temperatures of Fig. 2. Abramov et al. 1990
+  (Table 1) cite S0 = 1.964e-3 mol m-3 Pa-0.5 and -1.82e-3 kJ/mol over 673 to 1173 K, which is this
+  law in moles of T2 with a density of 1.85 g/cm3.
+curation:
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 413
+    commit: bb70b82131a49dc9c850fc41b0ead2e39165aa14
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'range: the paper gives none; 400 to 900 C are the temperatures of Fig. 2'
+    - 'amount of gas: moles of T2 molecules, as for the other std. ml records; check whether HTM counts
+      atoms (a factor 2)'
+    - the density of beryllium in the material registry needs a cited source
