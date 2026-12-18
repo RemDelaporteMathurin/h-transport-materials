@@ -19,6 +19,7 @@
   } from '#lib/statistics.ts';
   import BarChart from '#lib/components/BarChart.svelte';
   import CoverageMap from '#lib/components/CoverageMap.svelte';
+  import X from '@lucide/svelte/icons/x';
   import HelpLink from '#lib/components/HelpLink.svelte';
   import MaterialMenu from '#lib/components/MaterialMenu.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -190,7 +191,7 @@
         <div class="chosen">
           {#each filters.materials as id (id)}
             {@const name = site.materials[id]?.name ?? id}
-            <button class="chip" type="button" onclick={() => toggleMaterial(id)} aria-label="Remove {name}">{name} <span class="quiet">×</span></button>
+            <button class="chip" type="button" onclick={() => toggleMaterial(id)} aria-label="Remove {name}">{name} <X class="quiet" size={14} /></button>
           {/each}
           {#if chosen}
             <button class="link" type="button" onclick={() => (filters = { ...nothingChosen(), main: filters.main, decades: filters.decades, split: filters.split })}>Count everything</button>

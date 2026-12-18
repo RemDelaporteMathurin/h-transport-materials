@@ -3,6 +3,7 @@
   // filters of the explorer. A combobox: the focus stays in the field while
   // the arrow keys move through the results, and Enter opens the one shown
   import { Combobox } from 'bits-ui';
+  import SearchIcon from '@lucide/svelte/icons/search';
   import { resolve } from '$app/paths';
   import { entries } from '#lib/data/entries.ts';
   import { loadDatabase, loadMain, loadSite } from '#lib/data/load.ts';
@@ -81,10 +82,7 @@
 {/snippet}
 
 <div class="search" role="search">
-  <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-    <circle cx="8.5" cy="8.5" r="5.2" />
-    <path d="M12.5 12.5l4.2 4.2" />
-  </svg>
+  <SearchIcon class="search-icon" />
   <Combobox.Root type="single" value="" inputValue={question} bind:open={() => open && asked, (v) => (open = v)}>
     <Combobox.Input
       bind:ref={input}
@@ -164,7 +162,7 @@
     position: relative;
     width: 260px;
   }
-  svg {
+  .search :global(.search-icon) {
     position: absolute;
     top: 9px;
     left: 10px;

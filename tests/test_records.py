@@ -53,6 +53,8 @@ EXPECTED_DIFFERENCES = {
     # the printed law is in log10, the current entry read it in ln: 1.4e4 to 3.2e4 times
     # too high; the range is 400-900 degC (Fig. 2), not 400-900 K
     "htm:Be-D-T-jones1967": {"range": True, "value_ratio": (3.0e-5, 7.1e-5)},
+    # issue #408: the points of Fig. 3 span 700-775 K, not 620-775 K; same law
+    "htm:Be-D-D-abramov1990": {"range": True},
 }
 
 

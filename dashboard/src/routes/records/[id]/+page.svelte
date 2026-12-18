@@ -1,5 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Download from '@lucide/svelte/icons/download';
+  import FileCode from '@lucide/svelte/icons/file-code';
   import { siteFile } from '#lib/links.ts';
   import { jsonLd, title } from '#lib/metadata.ts';
   import Citation from '#lib/components/Citation.svelte';
@@ -65,9 +67,9 @@
   <div class="actions">
     <ContributeLinks {entry} repository={data.repository} forms={data.forms} />
     <a class="button" href={siteFile(`records/${entry.file}/record.json`)} download="{entry.file}.json" rel="external">
-      Download as JSON
+      <Download />Download as JSON
     </a>
-    <a class="button" href={yaml} rel="external">YAML file</a>
+    <a class="button" href={yaml} rel="external"><FileCode />YAML file</a>
   </div>
 
   <details>

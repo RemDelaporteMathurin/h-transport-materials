@@ -2,6 +2,8 @@
   import { onMount, untrack } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
   import { resolve } from '$app/paths';
+  import Plus from '@lucide/svelte/icons/plus';
+  import X from '@lucide/svelte/icons/x';
   import { COLOURINGS, DASHES } from '#lib/colours.ts';
   import { newRecord } from '#lib/contribute.ts';
   import { loadSite } from '#lib/data/load.ts';
@@ -121,7 +123,7 @@
             {@const colour = explorer.materialColour(id)}
             <button class="chip" type="button" onclick={() => explorer?.toggleMaterial(id)} aria-label="Remove {name}">
               {#if colour}<span class="line" style:background={colour}></span>{/if}
-              {name} <span class="quiet">×</span>
+              {name} <X class="quiet" size={14} />
             </button>
           {:else}
             <span class="quiet">All materials{filters.colour === 'material' ? '. Choose some above to give each a colour.' : ''}</span>
@@ -240,7 +242,7 @@
             version={site.shown.version}
             hasPage={(e) => explorer?.difference(e.id) !== 'added'}
           />
-          <a href="{resolve('/contribute')}{newRecord(filters)}">Add a missing paper</a>
+          <a href="{resolve('/contribute')}{newRecord(filters)}"><Plus />Add a missing paper</a>
         </span>
       </div>
       {#if shown.length}
