@@ -1,0 +1,49 @@
+id: htm:GlidCop-D-H-esteban2009
+property: diffusivity
+material: glidcop_al25
+isotope: H
+method: gas-permeation
+sample:
+  form: two discs, 30 mm in diameter and 0.8 mm thick, cut by spark erosion and grinding (OMG America,
+    heat C-8334)
+  surface: mechanically polished and cleaned
+source:
+  doi: 10.1016/j.fusengdes.2008.12.007
+  location: section 4, Table 1, Fig. 5
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 5.70e-5
+    unit: m^2/s
+  act_energy:
+    value: 76.8
+    unit: kJ/mol
+  range:
+    value: [573, 793]
+    unit: K
+note: >-
+  Gas evolution permeation (Eq. 1), 29 tests at 573 to 793 K and 1e3 to 1.5e5 Pa of H2 on two
+  specimens; diffusion limited over the whole range (flux proportional to p^0.53 at 748 K, Fig. 3). Lattice diffusivity. The effective diffusivity and Sieverts constant of each test (points of Figs. 5 and 6) were fitted
+  with the trapping model of Eqs. 2 to 5, with Nl = 8.5e28 m-3 assumed (octahedral sites of an fcc
+  lattice), giving Nt = 3.1e22 m-3 and Et = 75.4 kJ/mol. The effective values are not stored: they do
+  not follow an Arrhenius law (Ks,eff goes through a minimum) and are given by Eqs. 3 and 5 with these
+  parameters.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 417
+    commit: d92f97b5fc94801a51913b9a299f506a6180a55e
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'
+    - 'the printed D0 = 5.70e-5 m2/s looks misprinted: with it, the effective diffusivity of Eq. 5 is
+      a median 1.69 times below the 22 squares of Fig. 5, and D0 x Ks0 = 3.43e-7, not the printed permeability
+      5.87e-7; with D0 = permeability0 / Ks0 = 9.77e-5 m2/s the median ratio is 0.99. Table 1 also prints
+      5.70e-5 (and 5.70e-7 for ELBRODUR HF). Keep the printed value until checked with the authors'

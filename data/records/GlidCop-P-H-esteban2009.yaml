@@ -1,0 +1,42 @@
+id: htm:GlidCop-P-H-esteban2009
+property: permeability
+law: sieverts
+material: glidcop_al25
+isotope: H
+method: gas-permeation
+sample:
+  form: two discs, 30 mm in diameter and 0.8 mm thick, cut by spark erosion and grinding (OMG America,
+    heat C-8334)
+  surface: mechanically polished and cleaned
+source:
+  doi: 10.1016/j.fusengdes.2008.12.007
+  location: section 4, Table 1, Fig. 4
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 5.87e-7
+    unit: mol m^-1 Pa^-0.5 s^-1
+  act_energy:
+    value: 80.6
+    unit: kJ/mol
+  range:
+    value: [573, 793]
+    unit: K
+note: >-
+  Gas evolution permeation (Eq. 1), 29 tests at 573 to 793 K and 1e3 to 1.5e5 Pa of H2 on two
+  specimens; diffusion limited over the whole range (flux proportional to p^0.53 at 748 K, Fig. 3). Fitted directly on the steady-state fluxes (points of Fig. 4); not affected by trapping. The lattice diffusivity and Sieverts constant of the same paper (htm:GlidCop-D-H-esteban2009, htm:GlidCop-S-H-esteban2009) multiply to 3.43e-7 mol m-1 Pa-0.5 s-1 for the pre-exponential factor, not 5.87e-7: see the flag on the diffusivity.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 417
+    commit: d92f97b5fc94801a51913b9a299f506a6180a55e
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'
