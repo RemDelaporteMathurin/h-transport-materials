@@ -230,3 +230,37 @@ dd {
   border-radius: 4px;
   background: var(--caution-wash);
 }
+
+/* Menus of Bits UI (MaterialMenu, ExportMenu), which are moved to the end of the page */
+.menu-panel {
+  z-index: 20;
+  min-width: 240px;
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 6px 0;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  outline: none;
+}
+.menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  cursor: pointer;
+  outline: none;
+}
+.menu-option[data-highlighted] {
+  background: var(--sunken);
+}
+.menu-option:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.menu-option span {
+  margin-left: auto;
+  padding-left: 24px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}

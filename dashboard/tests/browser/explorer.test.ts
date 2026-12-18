@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 /** Opens the explorer and fails the test on any error of the page */
 async function open(page: Page) {
@@ -115,7 +116,7 @@ test('nothing overflows on a phone', async ({ page }) => {
   await expect(rows(page).first()).toBeVisible();
   for (const name of ['Liquid metals', 'Ceramics and carbon']) {
     await page.getByRole('button', { name }).click();
-    const box = await page.locator('.material-menu').boundingBox();
+    const box = await page.locator('.menu-panel').boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= width, name).toBe(true);
     await page.keyboard.press('Escape'); // the open menu covers the next one
   }
@@ -135,4 +136,22 @@ test('the years panel takes the focus and gives it back', async ({ page }) => {
   const sources = await page.locator('tbody td:nth-child(1)').allTextContents();
   expect(sources.length).toBeGreaterThan(0);
   for (const s of sources) expect(Number(s.match(/\d{4}/)![0]), s).toBeGreaterThanOrEqual(1990);
+});
+
+test('the records shown can be downloaded as JSON or CSV', async ({ page }) => {
+  await page.goto('./?property=diffusivity&material=tungsten&isotope=H');
+  const n = parseInt((await page.getByRole('heading', { name: /^\d+ records$/ }).textContent())!);
+  const download = async (format: string) => {
+    await page.getByRole('button', { name: 'Download these records' }).click();
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: new RegExp(`^${format}`) }).click()]);
+    return { name: file.suggestedFilename(), text: readFileSync((await file.path())!, 'utf-8') };
+  };
+  const json = await download('JSON');
+  expect(json.name).toMatch(/^htm-diffusivity-tungsten-[\w.]+\.json$/);
+  const db = JSON.parse(json.text);
+  expect(db.records).toHaveLength(n);
+  expect(db.selection.view).toContain('material=tungsten');
+  const csv = await download('CSV');
+  expect(csv.name).toMatch(/\.csv$/);
+  expect(csv.text.split('\r\n').filter((l) => l && !l.startsWith('#'))).toHaveLength(n + 1);
 });

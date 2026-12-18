@@ -24,10 +24,10 @@ and gives the focus back to its button -->
     </svg>
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
-    <DropdownMenu.Content class="material-menu" sideOffset={4} align="start" collisionPadding={8} loop>
+    <DropdownMenu.Content class="menu-panel" sideOffset={4} align="start" collisionPadding={8} loop>
       {#each members as m (m.id)}
         <DropdownMenu.CheckboxItem
-          class="material-option{m.n ? '' : ' quiet'}"
+          class="menu-option{m.n ? '' : ' quiet'}"
           checked={selected.includes(m.id)}
           onCheckedChange={() => ontoggle(m.id)}
           closeOnSelect={false}
@@ -52,39 +52,6 @@ and gives the focus back to its button -->
   }
   b {
     color: var(--accent);
-  }
-  /* The menu is moved to the end of the page, out of this component's reach */
-  :global(.material-menu) {
-    z-index: 20;
-    min-width: 240px;
-    max-height: min(60vh, 420px);
-    overflow-y: auto;
-    padding: 6px 0;
-    border: 1px solid var(--rule);
-    border-radius: 4px;
-    background: var(--raised);
-    box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
-    outline: none;
-  }
-  :global(.material-option) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    cursor: pointer;
-    outline: none;
-  }
-  :global(.material-option[data-highlighted]) {
-    background: var(--sunken);
-  }
-  :global(.material-option:focus-visible) {
-    box-shadow: inset 0 0 0 2px var(--accent);
-  }
-  :global(.material-option span) {
-    margin-left: auto;
-    padding-left: 24px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
   }
   .box {
     flex: none;

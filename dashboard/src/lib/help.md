@@ -112,6 +112,7 @@ The filters work as in the explorer and apply to every chart but the size of eac
 
 - The whole database: [htm-data.json](site:htm-data.json), the latest release.
 - One record: "Download as JSON" on its page.
+- The records the explorer shows: "Download these records", above the table. The JSON file has the format of the whole database, with only these records, their sources and materials, and the address of the view; the Python package reads it with `htm.load(path)`. The CSV file has one row per record, with its law in SI units, for a spreadsheet; the data points of the records are only in the JSON file.
 - The plot: "Download image", above it, saves it as a PNG file, as it is shown (zoom included).
 - In Python: each record gives the lines that load it, under "In Python": with the package (`pip install h-transport-materials`), with the standard library alone, or as the parameters of [FESTIM 2](https://festim.readthedocs.io). The tab chosen stays for the next record.
 
