@@ -1,0 +1,47 @@
+id: htm:Al2O3-D-T-fowler1977-e
+property: diffusivity
+material: alumina
+isotope: T
+method: unknown
+sample:
+  form: alpha-Al2O3 powder, <50 ppm MgO, 0.2 um effective particle size (Alcoa)
+source:
+  doi: 10.1111/j.1151-2916.1977.tb15493.x
+  location: Table II, Fig. 2A (triangles)
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 3.23e-08
+    unit: cm**2 * s**-1
+  act_energy:
+    value: 23.3
+    unit: kcal * mol**-1
+  range:
+    value:
+    - 250
+    - 600
+    unit: degC
+  act_energy_uncertainty:
+    value: 3.0
+    unit: kcal * mol**-1
+    meaning: std
+note: >-
+  alpha-Al2O3 powder, condensables (tritiated water) trapped in a liquid-N2 cold trap before the ion chamber,
+  9 points. Table II prints D0 limits of 3.36e-8 and 3.10e-10 cm2/s: the upper one is barely above D0
+  (likely 3.36e-6), so they are not stored as an uncertainty. The same powder without the cold trap is
+  htm:Al2O3-D-T-fowler1977-b. Tritium was injected by recoil from a surface layer of 6LiF or 6Li2CO3 irradiated
+  with thermal neutrons (6Li(n,alpha)T, about 0.1 wppm T), then released by isothermal heating in He or
+  H2-He swept to an ion chamber (a proportional counter for powders). D comes from the short-time release
+  fraction: Eq. 1 (recoil profile) for bulk specimens, Eq. 2 (uniform, spheres) for powders.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table II: check the values and the units'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)
+  - >-
+    pre_exp: Table II prints an upper limit of D0 (3.36e-8) barely above D0 (3.23e-8) while the lower
+    limit is 100 times below: misprint?

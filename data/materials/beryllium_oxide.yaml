@@ -1,0 +1,6 @@
+id: beryllium_oxide
+code: BeO
+name: beryllium oxide
+families: [ceramic, compound]
+composition: {Be: 50, O: 50}
+formula_units: {BeO: 100}

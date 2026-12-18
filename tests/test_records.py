@@ -55,6 +55,12 @@ EXPECTED_DIFFERENCES = {
     "htm:Be-D-T-jones1967": {"range": True, "value_ratio": (3.0e-5, 7.1e-5)},
     # issue #408: the points of Fig. 3 span 700-775 K, not 620-775 K; same law
     "htm:Be-D-D-abramov1990": {"range": True},
+    # Fowler 1977: the authors' Table II fits are used instead of refits of the points
+    # digitised from the scanned Fig. 3, over the ranges of Table II
+    "htm:Al2O3-D-T-fowler1977": {"range": True, "value_ratio": (1.18, 1.87)},
+    "htm:Al2O3-D-T-fowler1977-b": {"range": True, "value_ratio": (0.73, 1.50)},
+    "htm:Al2O3-D-T-fowler1977-c": {"range": True, "value_ratio": (1.00, 1.03)},
+    "htm:Al2O3-D-T-fowler1977-d": {"range": True, "value_ratio": (0.65, 1.23)},
 }
 
 

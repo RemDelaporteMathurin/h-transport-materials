@@ -1,0 +1,51 @@
+id: htm:BeO-D-T-fowler1977-b
+property: diffusivity
+material: beryllium_oxide
+isotope: T
+method: unknown
+sample:
+  form: sintered BeO, 0.2% Mg, 0.32% Si, 9 um grains (Brush Wellman)
+source:
+  doi: 10.1111/j.1151-2916.1977.tb15493.x
+  location: Table II, Fig. 4 (curve 2)
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 0.07
+    unit: cm**2 * s**-1
+  act_energy:
+    value: 48.5
+    unit: kcal * mol**-1
+  range:
+    value:
+    - 500
+    - 950
+    unit: degC
+  pre_exp_uncertainty:
+    value: 6.36
+    kind: factor
+    meaning: not_stated
+    note: 'Table II: upper and lower limits of D0 0.445 and 1.10e-2 cm2/s'
+  act_energy_uncertainty:
+    value: 3.6
+    unit: kcal * mol**-1
+    meaning: std
+note: >-
+  sintered BeO, 11 points; D computed with the BET surface area (0.11 m2/g), not the geometric dimensions.
+  Table II prints D0 = 7.00e-1 cm2/s, which lies outside its own limits (1.10e-2 to 0.445, whose geometric
+  mean is 7.0e-2) and gives values 10 times above curve 2 of Fig. 4, which reads 1.8e-12 cm2/s at 1000/T = 1.0
+  (7.00e-2 gives 1.8e-12, 7.00e-1 gives 1.8e-11): 7.00e-2 is stored. Tritium was injected by recoil from a surface layer
+  of 6LiF or 6Li2CO3 irradiated with thermal neutrons (6Li(n,alpha)T, about 0.1 wppm T), then released
+  by isothermal heating in He or H2-He swept to an ion chamber (a proportional counter for powders). D
+  comes from the short-time release fraction: Eq. 1 (recoil profile) for bulk specimens, Eq. 2 (uniform,
+  spheres) for powders.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table II: check the values and the units'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)
+  - 'pre_exp: Table II prints 7.00e-1 cm2/s; 7.00e-2 is stored (D0 limits and Fig. 4): confirm'

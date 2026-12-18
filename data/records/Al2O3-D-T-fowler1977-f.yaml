@@ -1,0 +1,40 @@
+id: htm:Al2O3-D-T-fowler1977-f
+property: diffusivity
+material: alumina
+isotope: T
+method: unknown
+sample:
+  form: single-crystal, sintered and powder alpha-Al2O3 (Table I)
+source:
+  doi: 10.1111/j.1151-2916.1977.tb15493.x
+  location: Table II, Fig. 3 (curve 5)
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 6.4e-05
+    unit: cm**2 * s**-1
+  act_energy:
+    value: 31.5
+    unit: kcal * mol**-1
+  range:
+    value:
+    - 300
+    - 1000
+    unit: degC
+note: >-
+  least-squares fit of all the undoped Al2O3 data of this paper (single crystal, sintered, powder: curves
+  1 to 3 of Fig. 3, htm:Al2O3-D-T-fowler1977, -b and -c), not an independent measurement. The authors
+  regard the single-crystal results as the most reliable. Tritium was injected by recoil from a surface
+  layer of 6LiF or 6Li2CO3 irradiated with thermal neutrons (6Li(n,alpha)T, about 0.1 wppm T), then released
+  by isothermal heating in He or H2-He swept to an ion chamber (a proportional counter for powders). D
+  comes from the short-time release fraction: Eq. 1 (recoil profile) for bulk specimens, Eq. 2 (uniform,
+  spheres) for powders.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table II: check the values and the units'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)
