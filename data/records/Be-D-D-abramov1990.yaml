@@ -40,11 +40,20 @@ reported:
       - 775.0
       unit: K
 curation:
-  status: draft
-  flags:
-  - 'migrated automatically: check the values, method and location against the paper'
-  - 'changed through issue #408 (missing method, wrong range, and missing error bars): check against the
-    paper'
-  migrated_from: h_transport_materials/property_database/beryllium.py:8
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 411
+    commit: 161af770be732eb4a149f35e5d6f6af3932844b5
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'migrated automatically: check the values, method and location against the paper'
+    - 'changed through issue #408 (missing method, wrong range, and missing error bars): check against
+      the paper'
+  migrated_from: h_transport_materials/property_database/beryllium.py:8
