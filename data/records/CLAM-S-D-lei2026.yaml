@@ -1,0 +1,50 @@
+id: htm:CLAM-S-D-lei2026
+property: solubility
+law: sieverts
+material: clam
+isotope: D
+method: gas-permeation
+sample:
+  form: disc, about 1 mm thick, 6 mm diameter permeation area (VCR gaskets)
+  surface: ground, polished with 3 um diamond suspension, cleaned ultrasonically in ethanol
+source:
+  doi: 10.1016/j.fusengdes.2026.116169
+  location: Fig. 4c (points), Table 2 (fit)
+reported:
+  form: points
+  file: CLAM-S-D-lei2026.csv
+  digitised_from: Fig. 4c
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol * m**-3 * Pa**-0.5
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 11.4
+      unit: mol * m**-3 * Pa**-0.5
+    act_energy:
+      value: 0.57
+      unit: eV * particle**-1
+    range:
+      value:
+      - 673.0
+      - 873.0
+      unit: K
+    location: Table 2
+note: >-
+  CLAM, deuterium, apparent Sieverts solubility, computed by the authors as permeability / effective diffusivity (Eq. 4). Gas-driven permeation at 673 to 873 K in steps of 50 K, QMS calibrated with a D2 standard leak (10% uncertainty).
+curation:
+  status: draft
+  contributed_by:
+  - github:RemDelaporteMathurin
+  flags:
+  - >-
+    Digitised from the embedded Fig. 4 raster (1900 x 521 px) with frame and log-grid calibration. Where
+    another series hides a marker, its centre was read from the series' own line in the marker column
+    (checked on the visible markers: within 2.5%).

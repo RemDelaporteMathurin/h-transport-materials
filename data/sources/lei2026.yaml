@@ -1,0 +1,35 @@
+key: lei2026
+type: article
+title: Deuterium transport and retention in CLAM, SIMP, and 9Cr-ODS RAFM steels
+authors:
+- family: Lei
+  given: Qin
+- family: Li
+  given: Yongxu
+- family: Mei
+  given: Siyang
+- family: Liu
+  given: Shangyin
+- family: Zhang
+  given: Baining
+- family: Hao
+  given: Sijie
+- family: Wang
+  given: Hao
+- family: Zhang
+  given: Jiarong
+- family: Yan
+  given: Wei
+- family: Cheng
+  given: Long
+- family: Yuan
+  given: Yue
+- family: Lu
+  given: Guang-Hong
+year: 2026
+journal: Fusion Engineering and Design
+volume: '235'
+pages: '116169'
+doi: 10.1016/j.fusengdes.2026.116169
+note: Written by hand from the article PDF (available online 27 November 2026, volume 235 dated 2027; the key uses
+  the earliest date, as Crossref's issued date does). Run `htm source sync` to refresh from doi.org.

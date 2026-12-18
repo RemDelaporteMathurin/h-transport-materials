@@ -1,0 +1,14 @@
+id: 9cr_ods
+code: 9CrODS
+name: 9cr_ods
+families:
+- steel
+- alloy
+- metal
+aliases:
+- 9Cr-ODS
+- 9Cr oxide-dispersion-strengthened RAFM steel
+note: >-
+  Oxide-dispersion-strengthened RAFM steel. Composition given by Lei et al. 2026
+  (10.1016/j.fusengdes.2026.116169, Table 1), wt%: C 0.1, Cr 9, W 2, Ti 0.3, Y2O3 0.4, Fe balance.
+  Consolidated by hot isostatic pressing, forged, rolled, normalised (1050 C, 60 min) and tempered (800 C, 60 min).

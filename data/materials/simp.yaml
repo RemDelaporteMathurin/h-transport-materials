@@ -1,0 +1,13 @@
+id: simp
+code: SIMP
+name: simp
+families:
+- steel
+- alloy
+- metal
+aliases:
+- Silicon involved martensitic Pb-resistant steel
+note: >-
+  Ferritic/martensitic steel developed for liquid-metal (Pb, LBE) compatibility. Composition of the heat
+  measured by Lei et al. 2026 (10.1016/j.fusengdes.2026.116169, Table 1), wt%: C 0.206, Cr 10.45, W 1.44,
+  Si 1.18, Mn 0.51, V 0.19, Ta 0.13, P 0.002, S 0.002, Ti below 0.015, Fe balance.

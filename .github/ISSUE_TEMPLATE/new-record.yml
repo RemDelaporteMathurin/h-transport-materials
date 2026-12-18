@@ -63,11 +63,13 @@ body:
     - 316l_steel
     - 321_steel
     - 60pd40cu
+    - 9cr_ods
     - alumina
     - aluminium
     - apmt
     - beryllium
     - chromium
+    - clam
     - copper
     - cucrzr
     - eurofer_97
@@ -98,6 +100,7 @@ body:
     - series_300_steel
     - sic
     - silver
+    - simp
     - t35y
     - t54y
     - tantalum

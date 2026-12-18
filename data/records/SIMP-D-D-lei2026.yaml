@@ -1,0 +1,51 @@
+id: htm:SIMP-D-D-lei2026
+property: diffusivity
+material: simp
+isotope: D
+method: gas-permeation
+sample:
+  form: disc, about 1 mm thick, 6 mm diameter permeation area (VCR gaskets)
+  surface: ground, polished with 3 um diamond suspension, cleaned ultrasonically in ethanol
+source:
+  doi: 10.1016/j.fusengdes.2026.116169
+  location: Fig. 4a (points), Table 2 (fit)
+reported:
+  form: points
+  file: SIMP-D-D-lei2026.csv
+  digitised_from: Fig. 4a
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m**2 * s**-1
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 4.35e-08
+      unit: m**2 * s**-1
+    act_energy:
+      value: 0.11
+      unit: eV * particle**-1
+    range:
+      value:
+      - 673.0
+      - 873.0
+      unit: K
+    location: Table 2
+  selected: author_fit
+  selection_note: The law the paper prints (Table 2) is kept; see the note on the gap with the points.
+note: >-
+  SIMP, deuterium, effective diffusivity, from fitting the normalised rising permeation transients (Eq. 1, 100 terms). Gas-driven permeation at 673 to 873 K in steps of 50 K, QMS calibrated with a D2 standard leak (10% uncertainty). The axis of Fig. 4a is labelled m^-2 s^-1; Table 2 and the text give m^2 s^-1. There seems to be a discrepancy in the paper: the Fig. 4a points sit up to 21% from the Table 2 law over 673-873 K, at every temperature. The digitised points agree with each other (S = P / D within 10% at each temperature), so the gap is between the figure and the table; nothing in the paper says which is right.
+curation:
+  status: draft
+  contributed_by:
+  - github:RemDelaporteMathurin
+  flags:
+  - >-
+    Digitised from the embedded Fig. 4 raster (1900 x 521 px) with frame and log-grid calibration. Where
+    another series hides a marker, its centre was read from the series' own line in the marker column
+    (checked on the visible markers: within 2.5%).
