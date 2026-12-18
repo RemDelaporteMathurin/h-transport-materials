@@ -71,6 +71,42 @@ PROPERTIES = [
 ]
 LAW_LABELS = {"sieverts": "Sieverts", "henry": "Henry"}
 
+# The units a reader's own data can be given in, to draw it on the plot: the
+# first is the unit of the plot. The dashboard multiplies by the factor pint gives
+INPUT_UNITS = {
+    ("diffusivity", None): [("m²/s", "m**2/s"), ("cm²/s", "cm**2/s"), ("mm²/s", "mm**2/s")],
+    ("solubility", "sieverts"): [
+        ("m⁻³ Pa⁻⁰·⁵", "particle/m**3/Pa**0.5"),
+        ("mol m⁻³ Pa⁻⁰·⁵", "mol/m**3/Pa**0.5"),
+        ("mol m⁻³ MPa⁻⁰·⁵", "mol/m**3/MPa**0.5"),
+    ],
+    ("solubility", "henry"): [("m⁻³ Pa⁻¹", "particle/m**3/Pa"), ("mol m⁻³ Pa⁻¹", "mol/m**3/Pa")],
+    ("permeability", "sieverts"): [
+        ("m⁻¹ s⁻¹ Pa⁻⁰·⁵", "particle/m/s/Pa**0.5"),
+        ("mol m⁻¹ s⁻¹ Pa⁻⁰·⁵", "mol/m/s/Pa**0.5"),
+        ("mol m⁻¹ s⁻¹ MPa⁻⁰·⁵", "mol/m/s/MPa**0.5"),
+    ],
+    ("permeability", "henry"): [("m⁻¹ s⁻¹ Pa⁻¹", "particle/m/s/Pa"), ("mol m⁻¹ s⁻¹ Pa⁻¹", "mol/m/s/Pa")],
+    ("recombination_coeff", None): [
+        ("m⁴/s", "m**4/s/particle"),
+        ("cm⁴/s", "cm**4/s/particle"),
+        ("m⁴ mol⁻¹ s⁻¹", "m**4/mol/s"),
+    ],
+    ("dissociation_coeff", None): [("m⁻² s⁻¹ Pa⁻¹", "particle/m**2/s/Pa"), ("mol m⁻² s⁻¹ Pa⁻¹", "mol/m**2/s/Pa")],
+}
+
+
+def input_units(prop, law):
+    """Each unit of INPUT_UNITS with the factor to the unit of the database"""
+    from h_transport_materials import ureg
+    from h_transport_materials.records.units import NORMALIZED_UNITS
+
+    return [
+        {"label": label, "factor": ureg.Quantity(1, unit).to(NORMALIZED_UNITS[(prop, law)]).magnitude}
+        for label, unit in INPUT_UNITS[(prop, law)]
+    ]
+
+
 # Names shown for the materials whose registry name is only an identifier. The
 # others are shown as their id, with a capital and without underscores
 MATERIAL_NAMES = {
@@ -163,6 +199,7 @@ def dashboard_data(shown, ref, dev, dev_ref, released, site):
                         "label": LAW_LABELS.get(law),
                         "unit": unit,
                         "form_label": next(label for label, id in contribute.LAWS.items() if id == law),
+                        "input_units": input_units(prop, law),
                     }
                     for (prop, law), unit in UNITS.items()
                     if prop == p["id"]

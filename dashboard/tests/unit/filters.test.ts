@@ -3,7 +3,7 @@ import type { Entry } from '#lib/data/entries.ts';
 import type { PropertyInfo } from '#lib/data/types.ts';
 import { everything, format, matches, parse, reveal, type Filters } from '#lib/filters.ts';
 
-const law = (id: 'sieverts' | 'henry' | null) => ({ id, label: id, unit: '', form_label: '' });
+const law = (id: 'sieverts' | 'henry' | null) => ({ id, label: id, unit: '', form_label: '', input_units: [] });
 const properties = [
   { id: 'diffusivity', laws: [law(null)] },
   { id: 'solubility', laws: [law('sieverts'), law('henry')] }

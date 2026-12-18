@@ -65,6 +65,16 @@ opens the record in the explorer.
 The search is made in the database shown: the latest release, or ``main`` after
 *Show main*.
 
+Your own data
+-------------
+
+*Add your data*, under the plot, draws a reader's points over the records: a
+table of temperatures and values, pasted or read from a file (CSV, TSV, text).
+The dialog asks for the unit of each column (K, °C or 1000/T; the unit of the
+plot or another one, converted with the factors of the Python package) and
+says how many lines it left out. The data stays in the browser tab: it is not
+sent, nor written in the address of the view.
+
 Downloading the records shown
 -----------------------------
 

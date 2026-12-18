@@ -100,6 +100,14 @@ Every record counts once, whatever its method, its number of points or its uncer
 
 The mean law extrapolates every record and the spread extrapolates none, so the mean can run outside the spread. Records of different isotopes and methods count alike: use the filters to compare like with like.
 
+## Can I compare my own data with the records? {#own}
+
+Yes: "Add your data", under the plot, draws your points over the records. Paste a table or choose a file (CSV, TSV or text) of two columns, the temperature and the value; when there are more columns, choose which ones. Lines starting with `#` and a header are left out, and the dialog says how many lines it could not read. The separator can be a comma, a semicolon, a tab or spaces, and a decimal comma is read when the separator is not a comma.
+
+Say the unit of each column: the temperature in K, °C or 1000/T, the value in the unit of the plot or another one offered (cm² s⁻¹, mol m⁻³ Pa⁻⁰·⁵, ...). The factors between units are those of the Python package. Points with a zero or negative value cannot be drawn on the logarithmic axis and are left out.
+
+Each dataset has its own marker, in the colour of the text, and belongs to the property it was added for. Your data stays in this tab of the browser until it is closed: nothing is sent, and the address of the view does not hold it. "Download image" includes it.
+
 ## What do the statistics count? {#statistics}
 
 The Statistics page counts the records of the latest release, or of `main` when it is chosen. A record is one property of one material for one isotope from one paper, so a paper often gives several records. The charts of properties, kinds of material and isotopes count records; those of publication years and journals count papers, each once.

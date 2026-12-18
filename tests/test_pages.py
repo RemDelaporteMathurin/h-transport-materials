@@ -162,6 +162,20 @@ def test_dashboard_data_covers_every_record(pages_build, dev_site):
         assert texts[r["id"]]["change"]["record"] == r["id"]
 
 
+def test_input_units_start_with_the_unit_of_the_plot(pages_build, dev_site):
+    """A reader's data is drawn after multiplying by the factor pint gives"""
+    data = _dashboard(dev_site)
+    for p in data["properties"]:
+        for law in p["laws"]:
+            first, *others = law["input_units"]
+            assert first == {"label": law["unit"], "factor": 1}
+            assert all(u["factor"] > 0 and u["factor"] != 1 for u in others)
+    sieverts = next(law for p in data["properties"] if p["id"] == "solubility" for law in p["laws"] if law["id"] == "sieverts")
+    factors = {u["label"]: u["factor"] for u in sieverts["input_units"]}
+    assert factors["mol m⁻³ Pa⁻⁰·⁵"] == pytest.approx(6.02214076e23)
+    assert factors["mol m⁻³ MPa⁻⁰·⁵"] == pytest.approx(6.02214076e20)
+
+
 def test_material_names_are_for_existing_materials(pages_build, dev_site):
     db = json.loads((dev_site / "htm-data.json").read_text(encoding="utf-8"))
     assert set(pages_build.MATERIAL_NAMES) <= {m["id"] for m in db["materials"]}
