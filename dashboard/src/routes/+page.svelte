@@ -7,7 +7,7 @@
   import { Explorer } from '#lib/explorer.svelte.ts';
   import { ISOTOPES } from '#lib/filters.ts';
   import { energy, number } from '#lib/format.ts';
-  import { keep, restore, type Dataset } from '#lib/overlay.ts';
+  import { keep, keepFitted, restore, restoreFitted, type Dataset } from '#lib/overlay.ts';
   import HelpLink from '#lib/components/HelpLink.svelte';
   import ExportMenu from '#lib/components/ExportMenu.svelte';
   import FilterBar from '#lib/components/FilterBar.svelte';
@@ -24,13 +24,17 @@
   let hovered = $state<string | null>(null);
   /** the reader's own points, kept for the tab of the browser */
   let own = $state<Dataset[]>([]);
+  let ownFit = $state(false);
   let ownRestored = $state(false);
   onMount(() => {
     own = restore();
+    ownFit = restoreFitted();
     ownRestored = true;
   });
   $effect(() => {
-    if (ownRestored) keep(own);
+    if (!ownRestored) return;
+    keep(own);
+    keepFitted(ownFit);
   });
   /** the address this page wrote last: any other one comes from the reader */
   let written: string | null = null;
@@ -162,12 +166,17 @@
         focus={hovered ?? current?.id ?? null}
         onselect={(id) => explorer?.select(id)}
         own={own.filter((d) => d.property === property.id && d.law === filters.law)}
+        {ownFit}
       />
 
       <OwnData
         datasets={own}
         {property}
         law={property.laws.find((l) => l.id === filters.law) ?? property.laws[0]!}
+        {unit}
+        {shown}
+        fitted={ownFit}
+        onfit={(v) => (ownFit = v)}
         onadd={(d) => (own = [...own, d])}
         onremove={(id) => (own = own.filter((d) => d.id !== id))}
       />

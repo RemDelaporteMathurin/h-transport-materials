@@ -2,11 +2,11 @@
 // (components/Plot.svelte) only places it with the scales of D3. Nothing here
 // computes a value of the database: the curves are the laws of the records,
 // evaluated as the Python package does (arrhenius.ts).
-import { bandFactors, curve, type Mean, type Spread } from './arrhenius.ts';
+import { bandFactors, curve, fit, type Mean, type Spread } from './arrhenius.ts';
 import { DASHES, GREY } from './colours.ts';
 import type { Entry } from './data/entries.ts';
 import type { Dataset } from './overlay.ts';
-import { meaning, number } from './format.ts';
+import { energy, meaning, number } from './format.ts';
 
 /** stroke-dasharray of each line style, in pixels */
 export const DASH_ARRAYS = { solid: '', dash: '8 5', dot: '2 3' } as const;
@@ -58,6 +58,8 @@ export interface Own {
   marker: number;
   x: number[];
   y: number[];
+  /** the Arrhenius law fitted to the points, when asked and possible */
+  fit: Area | null;
 }
 /** The marker of each dataset, centred on the point: cross, plus, square, triangle */
 export const MARKER_PATHS = ['M-4.5 -4.5L4.5 4.5M-4.5 4.5L4.5 -4.5', 'M-6 0H6M0 -6V6', 'M-4 -4H4V4H-4Z', 'M0 -5.5L5 4H-5Z'];
@@ -86,6 +88,8 @@ export function layers(
     spread: Spread[][];
     unit: string;
     own?: Dataset[];
+    /** draw the Arrhenius law fitted to each dataset */
+    ownFit?: boolean;
   }
 ): Layers {
   const { inverse, showPoints, focus, unit } = options;
@@ -166,7 +170,19 @@ export function layers(
   }
 
   for (const [k, d] of (options.own ?? []).entries()) {
-    out.own.push({ id: d.id, name: d.name, marker: k % MARKERS, x: d.T.map(x), y: d.y });
+    const law = options.ownFit ? fit(d.T, d.y) : null;
+    const c = law ? curve(law, law.range) : null;
+    out.own.push({ id: d.id, name: d.name, marker: k % MARKERS, x: d.T.map(x), y: d.y, fit: c ? { x: c.T.map(x), y: c.y } : null });
+    if (law && c) {
+      const lines = [`${number(law.preExp)} ${unit}, ${energy(law.energy)} eV, from ${law.n} points`];
+      for (const [i, T] of c.T.entries()) {
+        out.targets.push({
+          x: x(T),
+          y: c.y[i]!,
+          hover: { title: `Arrhenius fit of ${d.name}`, lines: [...lines, `${Math.round(T)} K: ${number(c.y[i]!)} ${unit}`] }
+        });
+      }
+    }
     for (const [i, T] of d.T.entries()) {
       out.targets.push({ x: x(T), y: d.y[i]!, hover: { title: d.name, lines: ['Your data', `${Math.round(T)} K: ${number(d.y[i]!)} ${unit}`] } });
     }

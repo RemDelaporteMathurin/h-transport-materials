@@ -75,6 +75,13 @@ plot or another one, converted with the factors of the Python package) and
 says how many lines it left out. The data stays in the browser tab: it is not
 sent, nor written in the address of the view.
 
+*Sample data* fills the table with invented points, for a demonstration:
+random values around the mean law of the records shown, at random
+temperatures where most of them were measured. *Arrhenius fit* draws a fit of each dataset and
+gives its pre-exponential factor and activation energy: the same fit as HTM's
+fit of a record's points, a least-squares line of ln(value) against 1/T with
+equal weights.
+
 Downloading the records shown
 -----------------------------
 

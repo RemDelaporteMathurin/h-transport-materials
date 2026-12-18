@@ -2,8 +2,11 @@
   // The reader's own points: added from a pasted table or a file, listed under
   // the plot, removed one by one. They stay in the browser.
   import { Dialog } from 'bits-ui';
+  import { fit } from '#lib/arrhenius.ts';
+  import type { Entry } from '#lib/data/entries.ts';
   import type { LawInfo, Property } from '#lib/data/types.ts';
-  import { points, readTable, TEMPERATURE_UNITS, type Dataset, type TemperatureUnit } from '#lib/overlay.ts';
+  import { energy, number } from '#lib/format.ts';
+  import { points, readTable, sample, TEMPERATURE_UNITS, type Dataset, type TemperatureUnit } from '#lib/overlay.ts';
   import { MARKER_PATHS, MARKERS } from '#lib/plot.ts';
   import HelpLink from './HelpLink.svelte';
 
@@ -12,10 +15,18 @@
     datasets: Dataset[];
     property: { id: Property; label: string };
     law: LawInfo;
+    /** the unit of the plot */
+    unit: string;
+    /** the records shown: the sample data follows their mean law */
+    shown: Entry[];
+    /** the Arrhenius law fitted to each dataset is drawn */
+    fitted: boolean;
+    onfit: (fitted: boolean) => void;
     onadd: (d: Dataset) => void;
     onremove: (id: string) => void;
   }
-  let { datasets, property, law, onadd, onremove }: Props = $props();
+  let { datasets, property, law, unit, shown, fitted, onfit, onadd, onremove }: Props = $props();
+  const canSample = $derived(sample(shown, () => 0.5) !== null);
 
   const here = $derived(datasets.filter((d) => d.property === property.id && d.law === law.id));
   const elsewhere = $derived(datasets.length - here.length);
@@ -44,6 +55,15 @@
     text = await file.text();
     if (!name) name = file.name.replace(/\.\w+$/, '');
   }
+  function useSample() {
+    const example = sample(shown);
+    if (!example) return;
+    text = example;
+    name = 'Sample data';
+    temperature = 'K';
+    unitIndex = 0;
+    columns = [0, 1];
+  }
   function add() {
     onadd({
       id: `own-${Date.now()}`,
@@ -60,11 +80,18 @@
 
 <div class="own">
   {#each here as d, k (d.id)}
+    {@const law = fitted ? fit(d.T, d.y) : null}
     <button class="chip" type="button" onclick={() => onremove(d.id)} aria-label="Remove {d.name}">
       <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><path d={MARKER_PATHS[k % MARKERS]} /></svg>
-      {d.name} <span class="quiet">{d.T.length} points ×</span>
+      {d.name}
+      <span class="quiet">
+        {d.T.length} points{#if law}: {number(law.preExp)} {unit}, {energy(law.energy)} eV{:else if fitted}, no fit (one temperature){/if} ×
+      </span>
     </button>
   {/each}
+  {#if here.length}
+    <label class="fit"><input type="checkbox" checked={fitted} onchange={(e) => onfit(e.currentTarget.checked)} /> Arrhenius fit</label>
+  {/if}
   <Dialog.Root bind:open>
     <Dialog.Trigger class="link">Add your data</Dialog.Trigger>
     <Dialog.Portal>
@@ -76,10 +103,11 @@
           stays in this tab of the browser: nothing is sent.
         </Dialog.Description>
 
-        <label class="field">
-          Paste the table
-          <textarea bind:value={text} rows="6" spellcheck="false" placeholder={'T (K), value\n600, 1.2e-9\n700, 3.4e-9'}></textarea>
-        </label>
+        <div class="paste">
+          <label for="own-table">Paste the table</label>
+          <button class="link" type="button" disabled={!canSample} onclick={useSample}>Sample data</button>
+        </div>
+        <textarea id="own-table" bind:value={text} rows="6" spellcheck="false" placeholder={'T (K), value\n600, 1.2e-9\n700, 3.4e-9'}></textarea>
         <label class="field">
           or choose a file
           <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onchange={(e) => choose(e.currentTarget.files?.[0])} />
@@ -196,6 +224,17 @@
   :global(.dialog-title) {
     font-size: 18px;
     font-weight: 600;
+  }
+  .paste {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: -8px;
+  }
+  .fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .field {
     display: grid;

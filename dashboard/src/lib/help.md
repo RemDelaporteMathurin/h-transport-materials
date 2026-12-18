@@ -108,6 +108,10 @@ Say the unit of each column: the temperature in K, °C or 1000/T, the value in t
 
 Each dataset has its own marker, in the colour of the text, and belongs to the property it was added for. Your data stays in this tab of the browser until it is closed: nothing is sent, and the address of the view does not hold it. "Download image" includes it.
 
+"Sample data", above the table, fills it with a few invented points, to try the dialog: random values around the mean law of the records shown (as "Mean" draws it), at random temperatures where most of them were measured (between the medians of their lowest and highest temperatures), new at each click. Its first line says they are invented.
+
+Tick "Arrhenius fit" to draw a fit of each dataset over the temperatures of its points; the label of the dataset gives the pre-exponential factor and the activation energy. It is the fit HTM makes of the points of a record: a least-squares straight line of ln(value) against 1/T, with every point weighted the same. A dataset with a single temperature has no fit.
+
 ## What do the statistics count? {#statistics}
 
 The Statistics page counts the records of the latest release, or of `main` when it is chosen. A record is one property of one material for one isotope from one paper, so a paper often gives several records. The charts of properties, kinds of material and isotopes count records; those of publication years and journals count papers, each once.
