@@ -83,6 +83,9 @@ export interface LawInfo {
   label: string | null;
   unit: string;
   form_label: string;
+  /** the units a reader's own data can be given in, the first that of the plot;
+   * a value in one of them times its factor is in the unit of the database */
+  input_units: { label: string; factor: number }[];
 }
 
 export interface PropertyInfo {

@@ -21,6 +21,32 @@ export function curve(law: Law, range: [number, number], n = 60): { T: number[];
   return { T, y: T.map((t) => valueAt(law, t)) };
 }
 
+export interface Fit extends Law {
+  range: [number, number];
+  /** points fitted */
+  n: number;
+}
+
+/** Arrhenius law fitted to points, as HTM fits the points of a record
+ * (transforms.fit_arrhenius): unweighted least squares on ln(y) against 1/T.
+ * Needs two temperatures at least. */
+export function fit(T: number[], y: number[]): Fit | null {
+  const n = Math.min(T.length, y.length);
+  if (n < 2 || new Set(T.slice(0, n)).size < 2) return null;
+  const xs = T.slice(0, n).map((t) => 1 / t);
+  const ls = y.slice(0, n).map(Math.log);
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const ml = ls.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0;
+  let sxx = 0;
+  for (let k = 0; k < n; k++) {
+    sxy += (xs[k]! - mx) * (ls[k]! - ml);
+    sxx += (xs[k]! - mx) ** 2;
+  }
+  const slope = sxy / sxx;
+  return { preExp: Math.exp(ml - slope * mx), energy: -slope * K_B, range: [Math.min(...T), Math.max(...T)], n };
+}
+
 export interface Mean extends Law {
   range: [number, number];
   /** number of laws */

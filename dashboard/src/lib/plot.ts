@@ -2,10 +2,11 @@
 // (components/Plot.svelte) only places it with the scales of D3. Nothing here
 // computes a value of the database: the curves are the laws of the records,
 // evaluated as the Python package does (arrhenius.ts).
-import { bandFactors, curve, type Mean, type Spread } from './arrhenius.ts';
+import { bandFactors, curve, fit, type Mean, type Spread } from './arrhenius.ts';
 import { DASHES, GREY } from './colours.ts';
 import type { Entry } from './data/entries.ts';
-import { meaning, number } from './format.ts';
+import type { Dataset } from './overlay.ts';
+import { energy, meaning, number } from './format.ts';
 
 /** stroke-dasharray of each line style, in pixels */
 export const DASH_ARRAYS = { solid: '', dash: '8 5', dot: '2 3' } as const;
@@ -49,6 +50,20 @@ export interface Area {
   x: number[];
   y: number[];
 }
+/** A reader's own points: one marker shape per dataset, in the colour of the text */
+export interface Own {
+  id: string;
+  name: string;
+  /** index of the marker: cross, plus, square, triangle, then again */
+  marker: number;
+  x: number[];
+  y: number[];
+  /** the Arrhenius law fitted to the points, when asked and possible */
+  fit: Area | null;
+}
+/** The marker of each dataset, centred on the point: cross, plus, square, triangle */
+export const MARKER_PATHS = ['M-4.5 -4.5L4.5 4.5M-4.5 4.5L4.5 -4.5', 'M-6 0H6M0 -6V6', 'M-4 -4H4V4H-4Z', 'M0 -5.5L5 4H-5Z'];
+export const MARKERS = MARKER_PATHS.length;
 export interface Layers {
   /** pieces of the spread: the shape and its two edges */
   spread: { area: Area; low: Area; high: Area }[];
@@ -57,6 +72,7 @@ export interface Layers {
   curves: Curve[];
   points: Points[];
   mean: Area | null;
+  own: Own[];
   targets: Target[];
 }
 
@@ -64,11 +80,21 @@ export interface Layers {
 export function layers(
   entries: Entry[],
   colours: Map<string, string>,
-  options: { inverse: boolean; showPoints: boolean; focus: string | null; mean: Mean | null; spread: Spread[][]; unit: string }
+  options: {
+    inverse: boolean;
+    showPoints: boolean;
+    focus: string | null;
+    mean: Mean | null;
+    spread: Spread[][];
+    unit: string;
+    own?: Dataset[];
+    /** draw the Arrhenius law fitted to each dataset */
+    ownFit?: boolean;
+  }
 ): Layers {
   const { inverse, showPoints, focus, unit } = options;
   const x = (T: number) => (inverse ? 1000 / T : T);
-  const out: Layers = { spread: [], band: null, curves: [], points: [], mean: null, targets: [] };
+  const out: Layers = { spread: [], band: null, curves: [], points: [], mean: null, own: [], targets: [] };
 
   for (const piece of options.spread) {
     const xs = piece.map((s) => x(s.T));
@@ -143,6 +169,25 @@ export function layers(
     }
   }
 
+  for (const [k, d] of (options.own ?? []).entries()) {
+    const law = options.ownFit ? fit(d.T, d.y) : null;
+    const c = law ? curve(law, law.range) : null;
+    out.own.push({ id: d.id, name: d.name, marker: k % MARKERS, x: d.T.map(x), y: d.y, fit: c ? { x: c.T.map(x), y: c.y } : null });
+    if (law && c) {
+      const lines = [`${number(law.preExp)} ${unit}, ${energy(law.energy)} eV, from ${law.n} points`];
+      for (const [i, T] of c.T.entries()) {
+        out.targets.push({
+          x: x(T),
+          y: c.y[i]!,
+          hover: { title: `Arrhenius fit of ${d.name}`, lines: [...lines, `${Math.round(T)} K: ${number(c.y[i]!)} ${unit}`] }
+        });
+      }
+    }
+    for (const [i, T] of d.T.entries()) {
+      out.targets.push({ x: x(T), y: d.y[i]!, hover: { title: d.name, lines: ['Your data', `${Math.round(T)} K: ${number(d.y[i]!)} ${unit}`] } });
+    }
+  }
+
   const { mean } = options;
   if (mean) {
     const c = curve(mean, mean.range);
@@ -170,6 +215,7 @@ export function extent(l: Layers): Domain | null {
   for (const c of l.curves) add(c.x, [...c.y, ...(c.bar ?? [])]);
   for (const p of l.points) add(p.x, [...p.y, ...p.low, ...p.high]);
   if (l.mean) add(l.mean.x, l.mean.y);
+  for (const o of l.own) add(o.x, o.y);
   const finite = xs.filter(Number.isFinite);
   if (!finite.length || !ys.length) return null;
   let [x0, x1] = [Math.min(...finite), Math.max(...finite)];

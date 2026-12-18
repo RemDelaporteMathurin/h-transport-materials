@@ -12,7 +12,8 @@
   import type { Mean, Spread } from '#lib/arrhenius.ts';
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
-  import { extent, layers, logTicks, nearest, type Area, type Domain, type Target } from '#lib/plot.ts';
+  import type { Dataset } from '#lib/overlay.ts';
+  import { extent, layers, logTicks, MARKER_PATHS, nearest, type Area, type Domain, type Target } from '#lib/plot.ts';
 
   interface Props {
     entries: Entry[];
@@ -30,8 +31,26 @@
     onselect?: (id: string) => void;
     /** a table of the same records follows */
     table?: boolean;
+    /** the reader's own points, drawn over the records */
+    own?: Dataset[];
+    /** with the Arrhenius law fitted to each */
+    ownFit?: boolean;
   }
-  let { entries, property, unit, colours, mean, spread = [], inverse, showPoints, focus, onselect, table = true }: Props = $props();
+  let {
+    entries,
+    property,
+    unit,
+    colours,
+    mean,
+    spread = [],
+    inverse,
+    showPoints,
+    focus,
+    onselect,
+    table = true,
+    own = [],
+    ownFit = false
+  }: Props = $props();
 
   /** milliseconds for the axes to reach a new range, and for records to fade */
   const GLIDE = 450;
@@ -46,7 +65,7 @@
   let mounted = $state(false);
   let svg = $state<SVGSVGElement>();
 
-  const drawn = $derived(layers(entries, colours, { inverse, showPoints, focus, mean, spread, unit }));
+  const drawn = $derived(layers(entries, colours, { inverse, showPoints, focus, mean, spread, unit, own, ownFit }));
   const plotWidth = $derived(Math.max(0, width - MARGIN.left - MARGIN.right));
   const plotHeight = $derived(Math.max(0, height - MARGIN.top - MARGIN.bottom));
 
@@ -309,6 +328,15 @@
             />
           {/if}
 
+          {#each drawn.own as o (o.id)}
+            <g class="own" transition:fade={{ duration: fading }}>
+              {#if o.fit}<path class="own-fit" d={line(o.fit.x, o.fit.y)} transition:fade={{ duration: fading }} />{/if}
+              {#each o.x as xv, k (k)}
+                <path class="marker" transform="translate({x(xv)},{y(o.y[k]!)})" d={MARKER_PATHS[o.marker]} />
+              {/each}
+            </g>
+          {/each}
+
           {#if hovered}
             <circle class="ring" cx={hovered.px} cy={hovered.py} r="6" />
           {/if}
@@ -392,6 +420,17 @@
     stroke-width: 1;
   }
   .curve,
+  .own .own-fit {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .own .marker {
+    fill: var(--page);
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
   .points {
     transition: opacity 0.15s;
   }
