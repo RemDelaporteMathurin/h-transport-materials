@@ -268,7 +268,9 @@ is `dev`.
   its own copy of them. A unit it offers is converted for its preview with
   the factor the bot and the build give it; a test checks they agree.
   "Propose a change" opens `change-record.yml`, prefilled through the URL
-  (`contribute.prefill_change`).
+  (`contribute.prefill_change`). Its one prefilled dropdown, *What to do*,
+  shows "Change the values" by default instead; a test checks that the two
+  agree.
 - The bot reads a unit that counts without saying what as counting particles
   (`contribute.per_particle`): `eV` is `eV/particle`, `m^4/s` is
   `m^4/s/particle`, `m^-3 Pa^-0.5` is `particle/m^3/Pa^0.5`. The unit typed

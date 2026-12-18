@@ -497,6 +497,16 @@ def test_prefilled_change_form_changes_nothing(data, built, record_id):
         contribute.change_record(fields, data, author="x", issue=1)
 
 
+def test_the_change_form_shows_what_the_explorer_prefills(built):
+    """GitHub does not prefill dropdowns from the address: each dropdown the explorer
+    prefills must show that option by default"""
+    fields = contribute.prefill_change(built["htm:W-D-H-frauenfelder1969"])
+    for item in contribute.change_record_form()["body"]:
+        if item["type"] == "dropdown" and item["id"] in fields:
+            a = item["attributes"]
+            assert a["options"][a["default"]] == fields[item["id"]]
+
+
 def test_prefill_survives_the_issue_body(built):
     """Prefilled values go through GitHub's markdown and come back the same"""
     fields = contribute.prefill_change(built["htm:Li50Pb50-S-H-schumacher1990"])

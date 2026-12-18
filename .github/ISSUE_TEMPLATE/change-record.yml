@@ -24,6 +24,7 @@ body:
     options:
     - Change the values
     - Only flag it for a verifier
+    default: 0
   validations:
     required: true
 - type: textarea

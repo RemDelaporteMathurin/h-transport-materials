@@ -345,7 +345,8 @@ def change_record_form():
                 " under *What is wrong* and choose *Only flag it*."
             ),
             _input("record", "Record", "The record id", "htm:W-D-H-frauenfelder1969", True),
-            _dropdown("kind", "What to do", CHANGE_KINDS, required=True),
+            # GitHub does not prefill dropdowns from the address: the default is what the explorer asks for
+            _dropdown("kind", "What to do", CHANGE_KINDS, required=True, default=0),
             _textarea(
                 "current",
                 "Current values",
