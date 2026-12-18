@@ -1,0 +1,57 @@
+id: htm:Ta-P-H-capobianco2026
+property: permeability
+law: sieverts
+material: tantalum
+isotope: H
+method: gas-permeation
+sample:
+  form: tube, 25.4 mm outer diameter, 0.4 mm wall, from WHS Sondermetalle
+source:
+  doi: 10.3390/membranes16070219
+  location: Fig. 4 + Table 1
+reported:
+  form: points
+  file: Ta-P-H-capobianco2026.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol/m/s/Pa^0.5
+    scale: ln
+  digitised_from: Fig. 4
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 3.669e-10
+      unit: mol/m/s/Pa^0.5
+    act_energy:
+      value: 2679.8
+      unit: K
+    range:
+      value:
+      - 673.0
+      - 1273.0
+      unit: K
+note: 'conditions: 5% H2 in Ar at 1 bar outside, vacuum inside.
+
+
+  The membrane oxidised during the tests (SEM-EDS shows oxygen rising from about 3 to 8 wt%)'
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 405
+    commit: 0f5897ea0c9fa4f71f4337f7323542afdaed4da3
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #404: check the values, units and location against the paper'
