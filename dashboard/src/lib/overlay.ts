@@ -104,20 +104,15 @@ function normal(random: () => number): number {
 
 /** A table to try the dialog with, saying that it is invented: random values
  * around the mean law of the records shown (the law itself when there is one),
- * at random temperatures where most of them were measured. New values at each call. */
+ * at random temperatures in the middle 60% of their range (in 1/T). New values at each call. */
 export function sample(shown: Entry[], random: () => number = Math.random): string | null {
   const laws = shown.filter((r) => r.range && r.range[0] < r.range[1] && r.preExp > 0);
   if (!laws.length) return null;
   const law = mean(laws) ?? { ...laws[0]!, range: laws[0]!.range!, n: 1 };
-  // where most records are: from the median of their lowest temperatures to
-  // the median of their highest, or all of their ranges when these cross
-  const median = (v: number[]) => {
-    const s = [...v].sort((a, b) => a - b);
-    const m = s.length / 2;
-    return s.length % 2 ? s[Math.floor(m)]! : (s[m - 1]! + s[m]!) / 2;
-  };
-  const middle: [number, number] = [median(laws.map((l) => l.range![0])), median(laws.map((l) => l.range![1]))];
-  const [low, high] = middle[0] < middle[1] ? middle : law.range;
+  // the middle 60% of the temperatures of the records, in 1/T as on the plot
+  const [inverseLow, inverseHigh] = [1 / law.range[1], 1 / law.range[0]];
+  const margin = 0.2 * (inverseHigh - inverseLow);
+  const [low, high] = [1 / (inverseHigh - margin), 1 / (inverseLow + margin)];
   const count = 6 + Math.floor(random() * 3);
   // uniform in 1/T, as the points of an Arrhenius plot
   const T = Array.from({ length: count }, () => 1 / (1 / high + random() * (1 / low - 1 / high))).sort((a, b) => a - b);

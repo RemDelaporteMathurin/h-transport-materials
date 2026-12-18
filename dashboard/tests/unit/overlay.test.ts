@@ -128,13 +128,10 @@ describe('sample data', () => {
     const e = diffusivities[0]!;
     expect(sample([e])!.split('\n')[0]).toBe(`# Sample data: invented values scattered at random around the law of ${e.label} (${e.material}), for a demonstration`);
   });
-  const median = (v: number[]) => {
-    const s = [...v].sort((a, b) => a - b);
-    return s.length % 2 ? s[(s.length - 1) / 2]! : (s[s.length / 2 - 1]! + s[s.length / 2]!) / 2;
-  };
-  const middle = [median(diffusivities.map((r) => r.range![0])), median(diffusivities.map((r) => r.range![1]))];
-  test('six to eight points where most records were measured, near the mean law', () => {
-    expect(middle[0]).toBeLessThan(middle[1]!);
+  // the middle 60% of the range of the records, in 1/T
+  const span = 1 / law.range[0] - 1 / law.range[1];
+  const middle = [1 / (1 / law.range[0] - 0.2 * span), 1 / (1 / law.range[1] + 0.2 * span)];
+  test('six to eight points in the middle of the range of the records, near the mean law', () => {
     for (let k = 0; k < 50; k++) {
       const p = read(sample(diffusivities)!);
       expect(p.T.length).toBeGreaterThanOrEqual(6);
