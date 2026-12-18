@@ -1,0 +1,53 @@
+id: htm:Be-D-D-abramov1990-b
+property: diffusivity
+material: beryllium
+isotope: D
+method: time-lag
+sample:
+  form: Be(1), 22 mm disk, 100 µm thick, HIP
+  purity: 99.8%
+  surface: polished (Degussa)
+source:
+  doi: 10.1016/0022-3115(90)90274-Q
+  location: Fig 3 + conclusion
+reported:
+  form: points
+  file: Be-D-D-abramov1990-b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m^2/s
+    scale: log10
+  y_error:
+    columns:
+    - 2
+    - 3
+    given_as: positions
+    meaning: not_stated
+  digitised_from: Fig. 3
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 6.7e-09
+      unit: m^2/s
+    act_energy:
+      value: 28.4
+      unit: kJ/mol
+    range:
+      value:
+      - 700.0
+      - 775.0
+      unit: K
+note: The authors describe the bars as an accumulation of uncertainties (permeation measurement, oxide
+  thickness, calculation, and sometimes repeated runs), which isn't one of the form's statistical options.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #409: check the values, units and location against the paper'
