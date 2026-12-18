@@ -18,6 +18,7 @@
     type StatisticsFilters
   } from '#lib/statistics.ts';
   import BarChart from '#lib/components/BarChart.svelte';
+  import CoverageMap from '#lib/components/CoverageMap.svelte';
   import HelpLink from '#lib/components/HelpLink.svelte';
   import MaterialMenu from '#lib/components/MaterialMenu.svelte';
   import Panel from '#lib/components/Panel.svelte';
@@ -256,6 +257,19 @@
   <section>
     <h2>Papers per journal</h2>
     <BarChart bars={stats.venues} axis="Journal or kind of source" horizontal />
+  </section>
+
+  <section>
+    <div class="heading">
+      <h2 id="coverage">Records per material and property</h2>
+      {#if site}
+        <div class="switch" role="group" aria-label="Columns">
+          <button type="button" aria-pressed={!filters.coverIsotopes} onclick={() => (filters.coverIsotopes = false)}>Per property</button>
+          <button type="button" aria-pressed={filters.coverIsotopes} onclick={() => (filters.coverIsotopes = true)}>Per property and isotope</button>
+        </div>
+      {/if}
+    </div>
+    <CoverageMap coverage={stats.coverage} properties={site?.properties ?? data.properties} filters={site ? filters : null} />
   </section>
 
   <section>

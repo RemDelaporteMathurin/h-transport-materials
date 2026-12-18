@@ -120,6 +120,8 @@ The journal comes from the description of the paper's source. Reports, theses, a
 
 The filters work as in the explorer and apply to every chart but the size of each version. To compare materials, choose them and split the papers by material: a paper that covers two of them counts once in each. The address keeps these choices, so a view can be shared.
 
+The table of records per material and property shows where the database has data and where it has none: each row is a material of the kind chosen in its menu (or of all kinds), each column a property, or a property and an isotope with "Per property and isotope". A number opens those records in the explorer; an empty cell means that no record of that material and property is in the database yet. If you know a paper that would fill one, "Contribute a record" adds it. The table follows the filters, except the property.
+
 ## How do I download the data? {#download}
 
 - The whole database: [htm-data.json](site:htm-data.json), the latest release.

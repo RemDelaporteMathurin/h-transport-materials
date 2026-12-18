@@ -106,3 +106,42 @@ test('the whole band of a category answers the pointer', async ({ page }) => {
   await expect(years.locator('.tip')).toContainText('2010s');
   await expect(years.locator('.tip')).toContainText(/Tungsten: \d+ papers/);
 });
+
+test('the coverage map counts the records of each material and property, and opens them', async ({ page }) => {
+  await open(page);
+  const { records } = await database(page);
+  const map = page.locator('section', { has: page.getByRole('heading', { name: 'Records per material and property' }) });
+  const tungsten = map.getByRole('row', { name: /^Tungsten / });
+  await expect(tungsten.locator('td.total')).toHaveText(String(records.filter((r) => r.material === 'tungsten').length));
+
+  // one kind of material at a time, the first by default
+  const kinds = map.getByRole('combobox', { name: 'Kind of material' });
+  await expect(kinds).toHaveValue('Pure metals');
+  await expect(map.getByRole('rowheader', { name: '316L steel', exact: true })).toHaveCount(0);
+  await kinds.selectOption('Steels');
+  await expect(map.getByRole('rowheader', { name: '316L steel', exact: true })).toBeVisible();
+  await expect(tungsten).toHaveCount(0);
+  await kinds.selectOption('');
+  await expect(tungsten).toBeVisible();
+  await kinds.selectOption('Pure metals');
+
+  await map.getByRole('button', { name: 'Per property and isotope' }).click();
+  await expect.poll(() => address(page)).toBe('?coverage=isotope');
+  await expect(map.getByRole('columnheader', { name: 'T', exact: true })).toHaveCount(5);
+  const n = records.filter((r) => r.material === 'tungsten' && r.isotope === 'D' && (r as unknown as { property: string }).property === 'diffusivity').length;
+  const cell = map.getByRole('link', { name: `Tungsten, Diffusivity, D: ${n} ${n === 1 ? 'record' : 'records'}, in the explorer` });
+  await cell.click();
+  await expect(page).toHaveURL(/\/\?property=diffusivity.*material=tungsten.*isotope=D/);
+  await expect(page.getByRole('row')).toHaveCount(n + 1);
+});
+
+test('the coverage map reads without scripts', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('./statistics/');
+  // every kind, since the menu needs a script
+  await expect(page.getByRole('rowheader', { name: 'Tungsten', exact: true })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: '316L steel', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Kind of material' })).toHaveCount(0);
+  await context.close();
+});

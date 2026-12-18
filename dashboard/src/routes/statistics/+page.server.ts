@@ -11,5 +11,5 @@ const read = <T>(path: string): T =>
 export const load: PageServerLoad = () => {
   const site = read<SiteData>('data/dashboard.json');
   const entries = toEntries(read<Database>('htm-data.json'), site);
-  return { whole: statistics(entries, nothingChosen(), site), sizes: sizes(site) };
+  return { whole: statistics(entries, nothingChosen(), site), sizes: sizes(site), properties: site.properties };
 };

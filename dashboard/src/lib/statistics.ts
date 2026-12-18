@@ -3,7 +3,7 @@
 // The parameters it shares with the explorer have the same names and syntax.
 import { assignSlots, GREY, SLOTS } from './colours.ts';
 import type { Entry } from './data/entries.ts';
-import type { Counts, Isotope, Property, PropertyInfo, SiteData, Source } from './data/types.ts';
+import type { Counts, Isotope, Law, Property, PropertyInfo, SiteData, Source } from './data/types.ts';
 import { everything, format, ISOTOPES, type Filters } from './filters.ts';
 
 export type Split = 'none' | 'material' | 'isotope' | 'property';
@@ -28,10 +28,12 @@ export interface StatisticsFilters {
   decades: boolean;
   /** one series per material, isotope or property in the charts of papers */
   split: Split;
+  /** a column of the coverage map per property and isotope, rather than per property */
+  coverIsotopes: boolean;
 }
 
 export function nothingChosen(): StatisticsFilters {
-  return { property: null, materials: [], isotopes: [...ISOTOPES], years: [null, null], main: false, decades: false, split: 'none' };
+  return { property: null, materials: [], isotopes: [...ISOTOPES], years: [null, null], main: false, decades: false, split: 'none', coverIsotopes: false };
 }
 
 /** Reads an address. A value it does not know falls back to the default. */
@@ -59,6 +61,7 @@ export function parseStatistics(search: string, properties: PropertyInfo[]): Sta
   f.main = query.get('db') === 'main';
   f.decades = query.get('by') === 'decade';
   f.split = SPLITS.find((s) => s.id === query.get('split'))?.id ?? 'none';
+  f.coverIsotopes = query.get('coverage') === 'isotope';
   return f;
 }
 
@@ -74,6 +77,7 @@ export function formatStatistics(f: StatisticsFilters): string {
   if (f.main) add('db', 'main');
   if (f.decades) add('by', 'decade');
   if (f.split !== 'none') add('split', f.split);
+  if (f.coverIsotopes) add('coverage', 'isotope');
   const search = query.map(([k, v]) => `${k}=${encodeURIComponent(v).replaceAll('%2C', ',')}`).join('&');
   return search ? `?${search}` : '';
 }
@@ -231,6 +235,7 @@ export interface Statistics {
   isotope: Bars;
   years: Bars;
   venues: Bars;
+  coverage: Coverage;
 }
 
 /** Everything the page shows of the records counted */
@@ -282,8 +287,85 @@ export function statistics(entries: Entry[], f: StatisticsFilters, site: SiteDat
     ),
     isotope: bars(shown, [...ISOTOPES], (e) => e.record.isotope, 'records'),
     years: bars(shown, periods, period, 'papers', split),
-    venues: bars(shown, rest ? [...top, other] : [...top], venueOf, 'papers', split)
+    venues: bars(shown, rest ? [...top, other] : [...top], venueOf, 'papers', split),
+    coverage: coverage(entries, f, site)
   };
+}
+
+export interface CoverageColumn {
+  property: Property;
+  /** null when the column counts every isotope chosen */
+  isotope: Isotope | null;
+}
+export interface CoverageCell {
+  records: number;
+  /** of a property with two laws, the law of most of these records, for the
+   * explorer to open on them */
+  law: Law;
+}
+export interface CoverageRow {
+  material: string;
+  name: string;
+  records: number;
+  cells: CoverageCell[];
+}
+export interface Coverage {
+  columns: CoverageColumn[];
+  groups: { group: string; rows: CoverageRow[] }[];
+}
+
+/** Records per material and property (and isotope): the materials of the
+ * records counted, by kind of material, those with most records first. Every
+ * filter applies but the property, since the properties are the columns. */
+export function coverage(entries: Entry[], f: StatisticsFilters, site: SiteData): Coverage {
+  const columns: CoverageColumn[] = site.properties.flatMap((p): CoverageColumn[] =>
+    f.coverIsotopes ? f.isotopes.map((isotope) => ({ property: p.id, isotope })) : [{ property: p.id, isotope: null }]
+  );
+  const column = (e: Entry) =>
+    columns.findIndex((c) => c.property === e.record.property && (c.isotope === null || c.isotope === e.record.isotope));
+  const counts = new Map<string, Map<Law, number>[]>();
+  for (const e of entries) {
+    if (!counted(e, { ...f, property: null })) continue;
+    const k = column(e);
+    if (k < 0) continue;
+    const row = counts.get(e.record.material) ?? columns.map(() => new Map<Law, number>());
+    const law = e.record.law ?? null;
+    row[k]!.set(law, (row[k]!.get(law) ?? 0) + 1);
+    counts.set(e.record.material, row);
+  }
+  const name = (id: string) => site.materials[id]?.name ?? id;
+  const rows: (CoverageRow & { group: string })[] = [...counts].map(([material, laws]) => {
+    const cells = laws.map((byLaw) => {
+      const ranked = [...byLaw].sort((a, b) => b[1] - a[1]);
+      return { records: ranked.reduce((sum, [, n]) => sum + n, 0), law: ranked[0]?.[0] ?? null };
+    });
+    return {
+      material,
+      name: name(material),
+      group: site.materials[material]?.group ?? 'Other',
+      records: cells.reduce((sum, c) => sum + c.records, 0),
+      cells
+    };
+  });
+  rows.sort((a, b) => b.records - a.records || a.name.localeCompare(b.name));
+  const groups = [...site.material_groups, 'Other']
+    .map((group) => ({ group, rows: rows.filter((r) => r.group === group).map(({ group: _, ...r }) => r) }))
+    .filter((g) => g.rows.length);
+  return { columns, groups };
+}
+
+/** Steps of the colour of a cell: 1, 2-3, 4-7, 8-15, 16 or more records */
+export const COVERAGE_STEPS = [1, 2, 4, 8, 16];
+export function coverageStep(records: number): number {
+  return COVERAGE_STEPS.filter((low) => records >= low).length;
+}
+
+/** The explorer on the records of a cell of the coverage map */
+export function cellAddress(f: StatisticsFilters, material: string, c: CoverageColumn, cell: CoverageCell, properties: PropertyInfo[]): string {
+  const filters: Filters = everything(c.property, properties);
+  if (cell.law !== null) filters.law = cell.law;
+  Object.assign(filters, { materials: [material], isotopes: c.isotope ? [c.isotope] : f.isotopes, years: f.years, main: f.main });
+  return format(filters, properties);
 }
 
 /** Records of each material the menus offer, under the other filters */

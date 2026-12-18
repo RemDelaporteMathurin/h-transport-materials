@@ -30,6 +30,8 @@
   --year-4: #2370cd;
   --year-5: #1757ac;
   --year-6: #0e3d7e;
+  /* text on --year-3 (darker steps take --page, lighter ones --ink) */
+  --on-year-3: var(--ink);
 
   --font: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
@@ -65,6 +67,7 @@
     --year-4: #6aabf1;
     --year-5: #9dc8f7;
     --year-6: #dcebfd;
+    --on-year-3: var(--page);
   }
 }
 /* the same values, when chosen with the button */
@@ -96,6 +99,7 @@
   --year-4: #6aabf1;
   --year-5: #9dc8f7;
   --year-6: #dcebfd;
+  --on-year-3: var(--page);
 }
 
 *,
