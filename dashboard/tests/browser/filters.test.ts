@@ -93,6 +93,9 @@ test('the main branch can be shown, with what it changes', async ({ page }) => {
   await page.getByRole('status').getByRole('button', { name: 'Show main' }).click();
   await expect(drawer(page)).toContainText('not released yet');
   await expect(drawer(page).getByRole('link', { name: 'Record page' })).toBeHidden();
+  // the package does not hold it, and the JSON is that of main
+  await expect(drawer(page).getByRole('tab', { name: 'HTM' })).toHaveCount(0);
+  await expect(drawer(page).getByRole('tabpanel')).toContainText('data/dev/htm-data.json');
   await expect(page.locator('tbody').getByText('not released').first()).toBeVisible();
 
   await open(page, `?db=main#${changed[0]}`);

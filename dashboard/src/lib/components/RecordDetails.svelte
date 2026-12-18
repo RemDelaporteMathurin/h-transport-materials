@@ -1,20 +1,37 @@
+<script lang="ts" module>
+  const TABS: { id: SnippetKind; label: string }[] = [
+    { id: 'htm', label: 'HTM' },
+    { id: 'python', label: 'Python and JSON' },
+    { id: 'festim', label: 'FESTIM 2' }
+  ];
+  /** the last tab chosen, kept from one record to the next */
+  const tab = $state({ current: 'htm' as SnippetKind });
+</script>
+
 <script lang="ts">
   // Everything HTM knows of a record, below its title
   import type { Entry } from '#lib/data/entries.ts';
   import type { Interval } from '#lib/data/types.ts';
   import { bandFactors } from '#lib/arrhenius.ts';
   import { capital, energy, meaning, number, range } from '#lib/format.ts';
+  import { Tabs } from 'bits-ui';
+  import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
+  import { siteFile } from '#lib/links.ts';
+  import { snippets, type SnippetKind } from '#lib/snippets.ts';
   import HelpLink from './HelpLink.svelte';
   import Reported from './Reported.svelte';
 
   interface Props {
     entry: Entry;
-    /** loading the record in Python, when a release holds it */
-    snippet: boolean;
+    /** the record is in the database of the Python package (not added on main) */
+    inPackage: boolean;
+    /** the entry comes from the database of the main branch */
+    main?: boolean;
     /** address of another record */
     link: (id: string) => string;
   }
-  let { entry, snippet, link }: Props = $props();
+  let { entry, inPackage, main = false, link }: Props = $props();
   const record = $derived(entry.record);
   const curation = $derived(record.curation);
   const constant = $derived(record.normalized.selected === 'constant');
@@ -33,16 +50,22 @@
     if (band?.from !== 'fit' || !entry.range) return null;
     return Math.max(...entry.range.map((T) => bandFactors(band, T)[1]));
   });
-  const python = $derived.by(() => {
-    const T = entry.range ? Math.round((entry.range[0] + entry.range[1]) / 2) : 600;
-    return [
-      'import h_transport_materials as htm',
-      '',
-      `prop = htm.get("${entry.id}")`,
-      `prop.value(${T} * htm.ureg.K)`,
-      'prop.record["reported"]  # as printed'
-    ].join('\n');
+  // the address of the page, whatever folder the site is served from: known
+  // once in the browser (a prerendered page gives the path alone)
+  let here = $state<string | null>(null);
+  onMount(() => (here = location.href));
+  const url = $derived.by(() => {
+    const path = siteFile(main ? 'data/dev/htm-data.json' : `records/${entry.file}/record.json`);
+    return here ? new URL(path, here).href : path;
   });
+  const code = $derived(
+    snippets(entry, { url, main, inPackage }, (property) =>
+      `${resolve('/')}?property=${property}&material=${record.material}${main ? '&db=main' : ''}`
+    )
+  );
+  const tabs = $derived(TABS.filter((t) => t.id !== 'htm' || code.htm));
+  const shown = $derived(tabs.some((t) => t.id === tab.current) ? tab.current : tabs[0]!.id);
+  const text = $derived(shown === 'festim' ? ('code' in code.festim ? code.festim.code : '') : (code[shown] ?? ''));
 
   const NAMES: { [op: string]: string } = { htm_refit: 'Fit of the data points', derived: 'Computed from other records' };
   const name = (op: string) => NAMES[op] ?? capital(op.replaceAll('_', ' '));
@@ -54,7 +77,7 @@
   let copied = $state(false);
   async function copy() {
     try {
-      await navigator.clipboard.writeText(python);
+      await navigator.clipboard.writeText(text);
       copied = true;
       setTimeout(() => (copied = false), 1500);
     } catch {
@@ -170,18 +193,36 @@
   </section>
 {/if}
 
-{#if snippet}
-  <section>
-    <div class="title">
-      <h3>In Python</h3>
-      <button class="link" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-    </div>
-    <pre><code>{python}</code></pre>
-  </section>
-{/if}
+<section>
+  <div class="title">
+    <h3>In Python</h3>
+    {#if text}<button class="link" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>{/if}
+  </div>
+  <Tabs.Root value={shown} onValueChange={(v) => (tab.current = v as SnippetKind)}>
+    <Tabs.List class="code-tabs" aria-label="Python">
+      {#each tabs as t (t.id)}<Tabs.Trigger value={t.id}>{t.label}</Tabs.Trigger>{/each}
+    </Tabs.List>
+    {#each tabs as t (t.id)}
+      <Tabs.Content value={t.id}>
+        {#if t.id === 'festim' && 'note' in code.festim}
+          <p>{code.festim.note}</p>
+          <p>{#each code.festim.links as l, i (l.href)}{#if i}{', '}{/if}<a href={l.href}>{l.label}</a>{/each}</p>
+        {:else}
+          <pre><code>{t.id === 'festim' ? ('code' in code.festim ? code.festim.code : '') : code[t.id]}</code></pre>
+        {/if}
+        {#if t.id === 'htm'}
+          <p class="quiet more">The database of the installed package: <code>pip install h-transport-materials</code>.</p>
+        {:else if t.id === 'python'}
+          <p class="quiet more">The standard library only, no package to install.</p>
+        {/if}
+      </Tabs.Content>
+    {/each}
+  </Tabs.Root>
+</section>
 
 <style>
   section {
+    min-width: 0; /* a long line of code scrolls rather than widening the column */
     padding-top: 12px;
     border-top: 1px solid var(--rule);
   }
@@ -204,6 +245,28 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+  }
+  :global(.code-tabs) {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--rule);
+  }
+  :global(.code-tabs button) {
+    margin-bottom: -1px;
+    padding: 4px 10px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  :global(.code-tabs button[data-state='active']) {
+    border-bottom-color: var(--accent);
+    color: var(--ink);
+    font-weight: 600;
   }
   pre {
     margin: 0;

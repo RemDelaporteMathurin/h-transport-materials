@@ -75,7 +75,13 @@ choices and the open questions. From there:
 * the DOI leads to the paper;
 * *Record page* opens the permanent page of the record, which can be cited or
   linked, and offers the record as a JSON file;
-* the Python lines to get the same property with the package can be copied;
+* *In Python* gives the lines that load the record, in three tabs: with the
+  package (``htm.get``), with the standard library alone (reading the JSON of
+  the website), and as the parameters of FESTIM 2. For recombination and
+  dissociation coefficients, check in the source whether the coefficient gives
+  the flux of atoms or of molecules: FESTIM counts the flux of atoms as twice
+  the reaction rate. A permeability is not a parameter of FESTIM, which takes a
+  diffusivity and a solubility;
 * *Propose a change* opens a form to correct the record (see
   :ref:`contributing`).
 
