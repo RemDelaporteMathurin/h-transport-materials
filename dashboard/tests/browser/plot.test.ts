@@ -87,7 +87,7 @@ async function frames(page: Page) {
 test('adding a material moves the records shown with the axes, unless the reader asks for less motion', async ({ page }) => {
   await open(page, '?property=diffusivity&material=tungsten');
   await page.getByRole('button', { name: 'Steels' }).click();
-  await page.getByRole('checkbox', { name: /^316L steel/ }).check();
+  await page.getByRole('menuitemcheckbox', { name: /^316L steel/ }).click();
   await page.keyboard.press('Escape');
   expect(await frames(page)).toBeGreaterThan(2);
 

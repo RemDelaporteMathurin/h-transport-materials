@@ -26,6 +26,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/d3-scale": "^4.0.9",
     "@types/node": "^26.6.12",
+    "bits-ui": "^2.24.1",
     "d3-scale": "^4.0.3",
     "json-schema-to-typescript": "^16.0.0",
     "marked": "^18.4.2",

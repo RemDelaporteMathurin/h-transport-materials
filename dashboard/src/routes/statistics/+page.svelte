@@ -19,7 +19,8 @@
   } from '#lib/statistics.ts';
   import BarChart from '#lib/components/BarChart.svelte';
   import HelpLink from '#lib/components/HelpLink.svelte';
-  import Menu from '#lib/components/Menu.svelte';
+  import MaterialMenu from '#lib/components/MaterialMenu.svelte';
+  import Panel from '#lib/components/Panel.svelte';
   import type { PageProps } from './$types';
 
   let { data }: PageProps = $props();
@@ -156,17 +157,10 @@
             <button type="button" aria-pressed={filters.isotopes.includes(i)} onclick={() => toggleIsotope(i)}>{i}</button>
           {/each}
         </div>
-        {#each menus as { group, members, chosen: count } (group)}
-          <Menu label={group} {count}>
-            {#each members as m (m.id)}
-              <label class="option" class:quiet={!m.n}>
-                <input type="checkbox" checked={filters.materials.includes(m.id)} onchange={() => toggleMaterial(m.id)} />
-                {m.name}<span>{m.n}</span>
-              </label>
-            {/each}
-          </Menu>
+        {#each menus as { group, members } (group)}
+          <MaterialMenu {group} {members} selected={filters.materials} ontoggle={toggleMaterial} />
         {/each}
-        <Menu label={yearLabel} active={filters.years.some((y) => y !== null)}>
+        <Panel label={yearLabel} active={filters.years.some((y) => y !== null)}>
           <div class="years">
             <label>
               From
@@ -183,7 +177,7 @@
               <button class="link" type="button" onclick={() => (filters.years = [null, null])}>Any year</button>
             {/if}
           </div>
-        </Menu>
+        </Panel>
         {#if site.dev}
           <div class="switch" role="group" aria-label="Database">
             <button type="button" aria-pressed={!filters.main} onclick={() => showMain(false)}>Release {site.shown.version}</button>
@@ -360,22 +354,6 @@
     padding: 0 4px;
     border: 0;
     background: none;
-  }
-  .option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    cursor: pointer;
-  }
-  .option:hover {
-    background: var(--sunken);
-  }
-  .option span {
-    margin-left: auto;
-    padding-left: 24px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
   }
   .years {
     display: flex;

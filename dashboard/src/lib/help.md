@@ -63,7 +63,7 @@ Type in "Search the records", at the top of every page (the `/` key goes there).
 
 A record is listed when it holds every word, in any order. Capitals and accents do not matter, and the beginning of a word is enough: `perm` finds "permeation". Words of one or two letters, such as the symbol `W`, have to be complete. When the word is in the details of the record, the passage is shown.
 
-Choosing a result opens the record in the explorer, among the others of its material.
+Choosing a result opens the record in the explorer, among the others of its material. With the keyboard, the up and down arrows move through the results, Enter opens the one highlighted, and Escape closes the list.
 
 ## How do I share what I see? {#share}
 

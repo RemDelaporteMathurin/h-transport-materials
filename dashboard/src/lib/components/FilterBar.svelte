@@ -3,7 +3,8 @@
   import { ISOTOPES } from '#lib/filters.ts';
   import type { Explorer } from '#lib/explorer.svelte.ts';
   import HelpLink from './HelpLink.svelte';
-  import Menu from './Menu.svelte';
+  import MaterialMenu from './MaterialMenu.svelte';
+  import Panel from './Panel.svelte';
 
   let { explorer }: { explorer: Explorer } = $props();
   const filters = $derived(explorer.filters);
@@ -49,20 +50,13 @@
       {/each}
     </div>
 
-    {#each explorer.menus as { group, members, chosen } (group)}
-      <Menu label={group} count={chosen}>
-        {#each members as m (m.id)}
-          <label class="option" class:quiet={!m.n}>
-            <input type="checkbox" checked={filters.materials.includes(m.id)} onchange={() => explorer.toggleMaterial(m.id)} />
-            {m.name}<span>{m.n}</span>
-          </label>
-        {/each}
-      </Menu>
+    {#each explorer.menus as { group, members } (group)}
+      <MaterialMenu {group} {members} selected={filters.materials} ontoggle={(id) => explorer.toggleMaterial(id)} />
     {/each}
 
     <span class="rule"></span>
 
-    <Menu label={yearLabel} active={years[0] !== null || years[1] !== null}>
+    <Panel label={yearLabel} active={years[0] !== null || years[1] !== null}>
       <div class="years">
         <label>
           From
@@ -93,7 +87,7 @@
           <button class="link" type="button" onclick={() => (explorer.filters.years = [null, null])}>Any year</button>
         {/if}
       </div>
-    </Menu>
+    </Panel>
   </div>
 </div>
 
@@ -146,22 +140,6 @@
     .rule {
       display: none;
     }
-  }
-  .option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 5px 14px;
-    cursor: pointer;
-  }
-  .option:hover {
-    background: var(--sunken);
-  }
-  .option span {
-    margin-left: auto;
-    padding-left: 24px;
-    color: var(--ink-2);
-    font-variant-numeric: tabular-nums;
   }
   .years {
     display: flex;
