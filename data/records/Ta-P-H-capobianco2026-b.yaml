@@ -43,8 +43,17 @@ note: 'The membrane oxidised during the tests (SEM-EDS shows oxygen rising from 
   The Fig. 4 legend labels the high-temperature series "1273 K < T < 1473 K", while the text and Table
   1 say 1473 to 1573 K.'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #406: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 407
+    commit: 94c1782560b970c3036a2c1476b39641c4191732
+    note: 'Checked against the paper (not easy since the paper plot -ln(P) )
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #406: check the values, units and location against the paper'
