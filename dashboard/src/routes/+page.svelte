@@ -8,6 +8,7 @@
   import { ISOTOPES } from '#lib/filters.ts';
   import { energy, number } from '#lib/format.ts';
   import HelpLink from '#lib/components/HelpLink.svelte';
+  import ExportMenu from '#lib/components/ExportMenu.svelte';
   import FilterBar from '#lib/components/FilterBar.svelte';
   import Plot from '#lib/components/Plot.svelte';
   import RecordDrawer from '#lib/components/RecordDrawer.svelte';
@@ -200,7 +201,16 @@
 
       <div class="heading">
         <h2>{shown.length} {shown.length === 1 ? 'record' : 'records'}</h2>
-        <a class="add" href={newRecord(site.repository, filters, property)} rel="external">Add a missing paper</a>
+        <span class="add">
+          <ExportMenu
+            {shown}
+            property={property.id}
+            main={filters.main}
+            version={site.shown.version}
+            hasPage={(e) => explorer?.difference(e.id) !== 'added'}
+          />
+          <a href={newRecord(site.repository, filters, property)} rel="external">Add a missing paper</a>
+        </span>
       </div>
       {#if shown.length}
         <RecordTable
@@ -304,6 +314,10 @@
     background: var(--page);
   }
   .add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 20px;
     margin-left: auto;
     font-size: 15px;
   }

@@ -65,6 +65,21 @@ opens the record in the explorer.
 The search is made in the database shown: the latest release, or ``main`` after
 *Show main*.
 
+Downloading the records shown
+-----------------------------
+
+*Download these records*, above the table, saves the records the explorer
+shows, with every filter applied:
+
+* as JSON: the format of the whole database (``htm-data.json``) with only these
+  records, their sources and their materials, and a ``selection`` entry giving
+  the address of the view and the database version. ``htm.load(path)`` reads
+  it;
+* as CSV: one row per record (identifier, material, isotope, source, DOI, the
+  law in SI units, its temperature range, the form the paper gives and the
+  address of the record page). Lines starting with ``#`` say where the records
+  come from. The data points are only in the JSON file.
+
 One record
 ----------
 
