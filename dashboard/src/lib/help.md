@@ -142,7 +142,9 @@ A GitHub account is needed. See [Contributing to HTM](site:docs/dev/contributing
 
 ## How do I add a paper? {#add}
 
-Choose "Contribute a record" at the top of the page and give the values as the paper prints them: HTM does the conversions. An automated program turns the form into a proposed record, with a plot against the existing ones, and a maintainer reviews it.
+Choose "Contribute a record" at the top of the page: a wizard asks, step by step, for the paper's DOI, what it measures and its values, as the paper prints them (HTM does the conversions). It shows the paper's title, found at Crossref, the records HTM already has from it, and a preview of your values over the records HTM has of the same property and material: a value a factor of 1000 away from the others usually means a unit to check.
+
+At the end, the wizard opens the new-record form on GitHub with everything filled in; submitting it needs a GitHub account. An automated program turns the form into a proposed record, with a plot against the existing ones, and a maintainer reviews it. "Add a missing paper" in the explorer, "Add a record from this paper" on a record, and an empty cell of the table of records per material and property on the Statistics page open the wizard with what they already know.
 
 The record appears on the website at the next release of the database.
 

@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import type { PropertyInfo } from '#lib/data/types.ts';
+  import { wizardAddress } from '#lib/wizard.ts';
   import { cellAddress, COVERAGE_STEPS, coverageStep, type Coverage, type StatisticsFilters } from '#lib/statistics.ts';
 
   interface Props {
@@ -100,7 +101,9 @@
                 {:else if cell.records}
                   {cell.records}
                 {:else}
-                  <span class="none" aria-label="{what}: no record"></span>
+                  <a class="none" href="{resolve('/contribute')}{wizardAddress({ property: c.property, material: row.material, isotope: c.isotope ?? undefined })}" aria-label="{what}: no record. Contribute one"
+                    ><span aria-hidden="true">+</span></a
+                  >
                 {/if}
               </td>
             {/each}
@@ -231,6 +234,13 @@
   }
   td a:hover {
     text-decoration: underline;
+  }
+  td a.none span {
+    color: transparent;
+  }
+  td a.none:hover span,
+  td a.none:focus-visible span {
+    color: var(--ink-2);
   }
   td.total {
     padding: 0 10px;

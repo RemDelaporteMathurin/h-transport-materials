@@ -58,6 +58,8 @@ export interface Own {
   marker: number;
   x: number[];
   y: number[];
+  /** the curve is a law typed rather than a fit of the points */
+  given?: boolean;
   /** the Arrhenius law fitted to the points, when asked and possible */
   fit: Area | null;
 }
@@ -170,16 +172,25 @@ export function layers(
   }
 
   for (const [k, d] of (options.own ?? []).entries()) {
-    const law = options.ownFit ? fit(d.T, d.y) : null;
+    const fitted = d.given ? null : options.ownFit ? fit(d.T, d.y) : null;
+    const law = d.given ?? fitted;
     const c = law ? curve(law, law.range) : null;
-    out.own.push({ id: d.id, name: d.name, marker: k % MARKERS, x: d.T.map(x), y: d.y, fit: c ? { x: c.T.map(x), y: c.y } : null });
+    out.own.push({
+      id: d.id,
+      name: d.name,
+      marker: k % MARKERS,
+      x: d.T.map(x),
+      y: d.y,
+      fit: c ? { x: c.T.map(x), y: c.y } : null,
+      given: Boolean(d.given)
+    });
     if (law && c) {
-      const lines = [`${number(law.preExp)} ${unit}, ${energy(law.energy)} eV, from ${law.n} points`];
+      const lines = [`${number(law.preExp)} ${unit}, ${energy(law.energy)} eV` + (fitted ? `, from ${fitted.n} points` : '')];
       for (const [i, T] of c.T.entries()) {
         out.targets.push({
           x: x(T),
           y: c.y[i]!,
-          hover: { title: `Arrhenius fit of ${d.name}`, lines: [...lines, `${Math.round(T)} K: ${number(c.y[i]!)} ${unit}`] }
+          hover: { title: fitted ? `Arrhenius fit of ${d.name}` : d.name, lines: [...lines, `${Math.round(T)} K: ${number(c.y[i]!)} ${unit}`] }
         });
       }
     }
@@ -215,7 +226,10 @@ export function extent(l: Layers): Domain | null {
   for (const c of l.curves) add(c.x, [...c.y, ...(c.bar ?? [])]);
   for (const p of l.points) add(p.x, [...p.y, ...p.low, ...p.high]);
   if (l.mean) add(l.mean.x, l.mean.y);
-  for (const o of l.own) add(o.x, o.y);
+  for (const o of l.own) {
+    add(o.x, o.y);
+    if (o.fit) add(o.fit.x, o.fit.y);
+  }
   const finite = xs.filter(Number.isFinite);
   if (!finite.length || !ys.length) return null;
   let [x0, x1] = [Math.min(...finite), Math.max(...finite)];

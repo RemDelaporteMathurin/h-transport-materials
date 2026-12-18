@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { afterNavigate, goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
   import { COLOURINGS, DASHES } from '#lib/colours.ts';
   import { newRecord } from '#lib/contribute.ts';
   import { loadSite } from '#lib/data/load.ts';
@@ -239,7 +240,7 @@
             version={site.shown.version}
             hasPage={(e) => explorer?.difference(e.id) !== 'added'}
           />
-          <a href={newRecord(site.repository, filters, property)} rel="external">Add a missing paper</a>
+          <a href="{resolve('/contribute')}{newRecord(filters)}">Add a missing paper</a>
         </span>
       </div>
       {#if shown.length}

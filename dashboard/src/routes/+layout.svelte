@@ -26,7 +26,7 @@
   <div class="end">
     <Search />
     <ThemeButton />
-    <a class="button" href="{data.repository}/issues/new?template=new-record.yml" rel="external">Contribute a record</a>
+    <a class="button" href={resolve('/contribute')} aria-current={page.route.id === '/contribute' ? 'page' : undefined}>Contribute a record</a>
   </div>
 </header>
 

@@ -330,7 +330,7 @@
 
           {#each drawn.own as o (o.id)}
             <g class="own" transition:fade={{ duration: fading }}>
-              {#if o.fit}<path class="own-fit" d={line(o.fit.x, o.fit.y)} transition:fade={{ duration: fading }} />{/if}
+              {#if o.fit}<path class="own-fit" class:given={o.given} d={line(o.fit.x, o.fit.y)} transition:fade={{ duration: fading }} />{/if}
               {#each o.x as xv, k (k)}
                 <path class="marker" transform="translate({x(xv)},{y(o.y[k]!)})" d={MARKER_PATHS[o.marker]} />
               {/each}
@@ -424,6 +424,12 @@
     fill: none;
     stroke: var(--ink);
     stroke-width: 1.5;
+  }
+  .own .own-fit:not(.given) {
+    stroke-dasharray: 6 3;
+  }
+  .own .own-fit.given {
+    stroke-width: 2.5;
   }
   .own .marker {
     fill: var(--page);

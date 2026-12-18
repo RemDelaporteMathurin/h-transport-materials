@@ -18,6 +18,8 @@ export interface Dataset {
   property: Property;
   law: Law;
   T: number[];
+  /** a law typed rather than fitted: drawn as a line over its range */
+  given?: { preExp: number; energy: number; range: [number, number] };
   y: number[];
 }
 

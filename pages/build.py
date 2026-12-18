@@ -17,6 +17,7 @@ Writes:
     data/dashboard.json            what the dashboard needs besides the database
     data/prefill.json              texts that prefill the contribution forms, per record
     data/dev/prefill.json          the same for the development build
+    data/contribute.json           the new-record form and units, for the contribution wizard
     schema/*.schema.json        JSON Schemas (data/ files and compiled files)
 
 DIR holds the htm-data-<version>.json files attached to the database releases
@@ -215,6 +216,79 @@ def dashboard_data(shown, ref, dev, dev_ref, released, site):
     }
 
 
+# Units the contribution wizard offers, as papers print them and the issue form
+# suggests: the wizard converts them for its preview, with the factors the bot
+# gives them (contribute.parse_unit, then per_particle)
+WIZARD_UNITS = {
+    ("diffusivity", None): ["m^2/s", "cm^2/s", "mm^2/s"],
+    ("solubility", "sieverts"): ["mol/m^3/Pa^0.5", "mol/m^3/MPa^0.5", "m^-3 Pa^-0.5", "cm^3(STP)/cm^3/atm^0.5"],
+    ("solubility", "henry"): ["mol/m^3/Pa", "mol/m^3/MPa", "m^-3 Pa^-1"],
+    ("permeability", "sieverts"): ["mol/m/s/Pa^0.5", "mol/m/s/MPa^0.5", "m^-1 s^-1 Pa^-0.5"],
+    ("permeability", "henry"): ["mol/m/s/Pa", "m^-1 s^-1 Pa^-1"],
+    ("recombination_coeff", None): ["m^4/s", "cm^4/s", "m^4/mol/s"],
+    ("dissociation_coeff", None): ["m^-2 s^-1 Pa^-1", "mol/m^2/s/Pa"],
+}
+WIZARD_ENERGY_UNITS = ["eV", "kJ/mol", "kcal/mol", "cal/mol", "J/mol", "K"]
+
+
+def _as_the_bot_reads(label, target):
+    from h_transport_materials.records.units import quantity
+
+    return quantity(1, contribute.per_particle(contribute.parse_unit(label)[0], target))
+
+
+def wizard_units(prop, law):
+    """Each unit of WIZARD_UNITS with its factor to the unit of the database"""
+    from h_transport_materials.records.units import NORMALIZED_UNITS
+
+    target = NORMALIZED_UNITS[(prop, law)]
+    return [
+        {"label": label, "factor": float(_as_the_bot_reads(label, target).to(target).magnitude)}
+        for label in WIZARD_UNITS[(prop, law)]
+    ]
+
+
+def wizard_energy_units():
+    """Each unit of an activation energy with its factor to eV, as the build reads it (K is E / k_B)"""
+    from h_transport_materials import k_B
+    from h_transport_materials.records.units import ENERGY_UNIT
+
+    out = []
+    for label in WIZARD_ENERGY_UNITS:
+        q = _as_the_bot_reads(label, ENERGY_UNIT)
+        factor = ((k_B * q.to("K")) if q.check("[temperature]") else q).to(ENERGY_UNIT).magnitude
+        out.append({"label": label, "factor": float(factor)})
+    return out
+
+
+def contribution(data_dir=build.DATA_DIR):
+    """data/contribute.json: the fields of the new-record issue form, as the
+    bot reads them, and the units the wizard converts for its preview. The
+    wizard fills this form: it never writes a record itself."""
+    form = contribute.new_record_form(contribute._materials(data_dir))
+    fields = {}
+    for item in form["body"]:
+        if "id" not in item:
+            continue
+        a = item["attributes"]
+        field = {"type": item["type"], "label": a["label"], "required": item.get("validations", {}).get("required", False)}
+        for key in ("description", "placeholder"):
+            if key in a:
+                field[key] = a[key]
+        if "options" in a:
+            field["options"] = [o["label"] if isinstance(o, dict) else o for o in a["options"]]
+        fields[item["id"]] = field
+    return {
+        # GitHub fills text fields from the address, not dropdowns: the wizard opens a
+        # copy of the form whose dropdowns are text fields (contribute.wizard_record_form)
+        "template": "wizard-record.yml",
+        "title": form["title"],
+        "fields": fields,
+        "units": [{"property": prop, "law": law, "units": wizard_units(prop, law)} for prop, law in WIZARD_UNITS],
+        "energy_units": wizard_energy_units(),
+    }
+
+
 def prefill(db):
     """Record id -> texts that prefill the two contribution forms from it"""
     return {
@@ -344,6 +418,7 @@ def main(argv=None):
     _write_json(args.out / "data" / "dashboard.json",
                 dashboard_data(db, ref, dev, branch, released, f"{branch}@{commit}"))
     _write_json(args.out / "data" / "prefill.json", prefill(db))
+    _write_json(args.out / "data" / "contribute.json", contribution())
     _write_json(args.out / "data" / "dev" / "prefill.json", prefill(dev))
 
     for record in db["records"]:

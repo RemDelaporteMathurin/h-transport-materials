@@ -62,20 +62,13 @@ test('an unknown method is grey, whatever the number of records', () => {
   ]);
 });
 
-test('the issue forms start with what is known', () => {
+test('the wizard starts with what is known', () => {
   const property = {
     id: 'solubility',
     form_label: 'Solubility',
     laws: [{ id: 'sieverts', form_label: "Sieverts' law (pressure^0.5)" }]
   } as unknown as PropertyInfo;
   const filters = { ...everything('solubility', [property]), materials: ['tungsten'] };
-  const url = new URL(newRecord('https://example.org/htm', filters, property));
-  expect(Object.fromEntries(url.searchParams)).toEqual({
-    template: 'new-record.yml',
-    title: 'New record: ',
-    property: 'Solubility',
-    law: "Sieverts' law (pressure^0.5)",
-    material: 'tungsten'
-  });
+  expect(newRecord(filters)).toBe('?property=solubility&law=sieverts&material=tungsten');
   expect(issueForm('r', 't', 'a & b', { x: null, y: '' })).toBe('r/issues/new?template=t&title=a%20%26%20b');
 });
