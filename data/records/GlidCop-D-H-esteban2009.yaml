@@ -29,9 +29,21 @@ note: >-
   not follow an Arrhenius law (Ks,eff goes through a minimum) and are given by Eqs. 3 and 5 with these
   parameters.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from section 4 and Table 1: check the values and the units'
-  - 'the printed D0 = 5.70e-5 m2/s looks misprinted: with it, the effective diffusivity of Eq. 5 is a median 1.69 times below the 22 squares of Fig. 5, and D0 x Ks0 = 3.43e-7, not the printed permeability 5.87e-7; with D0 = permeability0 / Ks0 = 9.77e-5 m2/s the median ratio is 0.99. Table 1 also prints 5.70e-5 (and 5.70e-7 for ELBRODUR HF). Keep the printed value until checked with the authors'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 417
+    commit: d92f97b5fc94801a51913b9a299f506a6180a55e
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'
+    - 'the printed D0 = 5.70e-5 m2/s looks misprinted: with it, the effective diffusivity of Eq. 5 is
+      a median 1.69 times below the 22 squares of Fig. 5, and D0 x Ks0 = 3.43e-7, not the printed permeability
+      5.87e-7; with D0 = permeability0 / Ks0 = 9.77e-5 m2/s the median ratio is 0.99. Table 1 also prints
+      5.70e-5 (and 5.70e-7 for ELBRODUR HF). Keep the printed value until checked with the authors'
