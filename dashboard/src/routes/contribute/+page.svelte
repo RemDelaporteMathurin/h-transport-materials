@@ -482,7 +482,7 @@
           {#if issue.pointsLeftOut}
             <li>
               The points are too many for the address of the form: copy them, then paste them in its <b>Data points</b> field.
-              <button type="button" onclick={copyPoints}>{copied ? 'Copied' : 'Copy the points'}</button>
+              <button type="button" class="button" onclick={copyPoints}>{copied ? 'Copied' : 'Copy the points'}</button>
             </li>
           {/if}
           <li>Tick the two checks at the bottom of the form, then <b>Create</b>.</li>
@@ -502,8 +502,8 @@
       {/if}
 
       <div class="nav">
-        {#if step > 0}<button type="button" onclick={() => go(step - 1)}>Back</button>{/if}
-        {#if step < STEPS.length - 1}<button type="button" class="primary" onclick={() => go(step + 1)}>Next</button>{/if}
+        {#if step > 0}<button type="button" class="button" onclick={() => go(step - 1)}>Back</button>{/if}
+        {#if step < STEPS.length - 1}<button type="button" class="button primary" onclick={() => go(step + 1)}>Next</button>{/if}
       </div>
     </section>
     <p class="quiet small aside">
@@ -775,15 +775,18 @@
     gap: 10px;
     margin-top: 18px;
   }
-  .nav button,
-  .send button:not(.link) {
-    min-height: 36px;
-    padding: 0 16px;
+  .nav .button {
+    justify-content: center;
+    min-width: 84px;
   }
   .primary {
     border-color: var(--accent);
     background: var(--accent);
     color: var(--page);
+    font-weight: 600;
+  }
+  .primary:hover {
+    border-color: var(--ink);
   }
   .aside {
     max-width: 75ch;
