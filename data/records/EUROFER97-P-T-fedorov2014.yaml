@@ -45,8 +45,17 @@ note: 'In-pile measurement (HFR, EXOTIC-9/1, 300 full power days, 1.2 dpa in the
   the points span 640-787 K, the fit line of Fig. 5 623-823 K. Points read from the vector graphics of
   Fig. 5 (20 circles).'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #414: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 415
+    commit: 600924c8a2b2949fbdd518d3f8299d87bbff71e6
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #414: check the values, units and location against the paper'
