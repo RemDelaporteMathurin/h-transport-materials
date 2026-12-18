@@ -50,6 +50,8 @@ EXPECTED_DIFFERENCES = {
     # HTM now refits the Table 2 points (m2/s, 25-40 degC): 1.05e-5 m2/s, 24.4 kJ/mol,
     # 1.5e4 to 1.7e4 times the old value
     "htm:Fe-D-H-addach2005": {"range": True, "value_ratio": (1.5e4, 1.7e4)},
+    # issue #408: the points of Fig. 3 span 700-775 K, not 620-775 K; same law
+    "htm:Be-D-D-abramov1990": {"range": True},
 }
 
 
