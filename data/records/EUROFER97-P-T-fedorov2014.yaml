@@ -1,0 +1,61 @@
+id: htm:EUROFER97-P-T-fedorov2014
+property: permeability
+law: sieverts
+material: eurofer_97
+isotope: T
+method: gas-permeation
+sample:
+  form: EUROFER97 tube, 12.2 mm inner and 16.6 mm outer diameter (2.2 mm wall), 110 mm long, pebble-bed
+    containment of EXOTIC-9/1, neutron-irradiated in HFR to 1.2 dpa
+source:
+  doi: 10.1016/j.jnucmat.2014.01.022
+  location: Eq. 23 and Fig. 5
+reported:
+  form: points
+  file: EUROFER97-P-T-fedorov2014.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol m^-1 s^-1 Pa^-0.5
+  digitised_from: Fig. 5
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 349000000000000.0
+      unit: m^-1 s^-1 Pa^-0.5*particle
+      unit_as_printed: m^-1 s^-1 Pa^-0.5
+    act_energy:
+      value: 23.58
+      unit: kJ/mol
+  selected: author_fit
+  selection_note: The authors fit the co-permeation model (Eq. 16) to all the steady-state signals, Ka
+    and φ together; the points of Fig. 5 are values derived with that model
+note: 'In-pile measurement (HFR, EXOTIC-9/1, 300 full power days, 1.2 dpa in the steel): tritium bred
+  in a Li2TiO3 pebble bed permeates through the EUROFER97 containment wall; both sides purged with He
+  + 0.1% H2 at 2.8 bar (0.01% to 1% H2 in transients). Tritium arrives as HT; the permeability comes from
+  a fit of an H-T co-permeation model (Eqs. 12-19) to the steady-state signals, with D, Ka and Kr taken
+  equal for H and T (isotope effect ignored). The authors conclude the permeation is diffusion limited.
+  Eq. 23 prints no amount in the unit (m-1 s-1 Pa-1/2): divided by Avogadro''s number it reproduces the
+  fit line of Fig. 5 (in mol) within 0.003 in log10, so it counts T atoms. No temperature range printed:
+  the points span 640-787 K, the fit line of Fig. 5 623-823 K. Points read from the vector graphics of
+  Fig. 5 (20 circles).'
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 415
+    commit: 600924c8a2b2949fbdd518d3f8299d87bbff71e6
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #414: check the values, units and location against the paper'
