@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DropdownMenu } from 'bits-ui';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
   interface Props {
     /** the material group, the label of the button */
@@ -19,9 +20,7 @@ and gives the focus back to its button -->
   <DropdownMenu.Trigger class="button material-trigger{chosen ? ' active' : ''}">
     {group}
     {#if chosen}<b>{chosen}</b>{/if}
-    <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
-      <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
-    </svg>
+    <ChevronDown />
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
     <DropdownMenu.Content class="menu-panel" sideOffset={4} align="start" collisionPadding={8} loop>

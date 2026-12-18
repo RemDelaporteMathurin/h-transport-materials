@@ -9,6 +9,8 @@
 </script>
 
 <script lang="ts">
+  import Check from '@lucide/svelte/icons/check';
+  import Copy from '@lucide/svelte/icons/copy';
   // Everything HTM knows of a record, below its title
   import type { Entry } from '#lib/data/entries.ts';
   import type { Interval } from '#lib/data/types.ts';
@@ -196,7 +198,7 @@
 <section>
   <div class="title">
     <h3>In Python</h3>
-    {#if text}<button class="link" type="button" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button>{/if}
+    {#if text}<button class="link" type="button" onclick={copy}>{#if copied}<Check />Copied{:else}<Copy />Copy{/if}</button>{/if}
   </div>
   <Tabs.Root value={shown} onValueChange={(v) => (tab.current = v as SnippetKind)}>
     <Tabs.List class="code-tabs" aria-label="Python">
