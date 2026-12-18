@@ -3,9 +3,13 @@ property: diffusivity
 material: alumina
 isotope: T
 method: unknown
+sample:
+  form: >-
+    alpha-Al2O3 powder, <50 ppm MgO, 0.2 um effective particle size (Alcoa); X-ray diffraction also shows
+    gamma phase
 source:
   doi: 10.1111/j.1151-2916.1977.tb15493.x
-  location: null
+  location: Table II, Fig. 2A (circles) and Fig. 3 (curve 3)
 reported:
   form: points
   file: Al2O3-D-T-fowler1977-b.csv
@@ -18,9 +22,41 @@ reported:
     column: 1
     quantity: value
     unit: cm**2 * s**-1
-note: powder
+  digitised_from: Fig. 2A (circles) and Fig. 3 (curve 3)
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 0.000316
+      unit: cm**2 * s**-1
+    act_energy:
+      value: 31.4
+      unit: kcal * mol**-1
+    range:
+      value:
+      - 200
+      - 350
+      unit: degC
+    act_energy_uncertainty:
+      value: 5.0
+      unit: kcal * mol**-1
+      meaning: std
+  selected: author_fit
+  selection_note: >-
+    Table II is the authors' least-squares fit of their own values; the points were digitised for
+    the legacy database from the printed figure of a scanned paper, a less precise route.
+note: >-
+  alpha-Al2O3 powder, released tritium measured without trapping the condensables (water), 9 points in
+  Table II, 8 digitised. Table II gives D0 limits of 5.76e-2 and 3.16e-6 cm2/s, not symmetric about D0
+  (factors 182 and 100), so they are not stored as an uncertainty. The same powder measured with a cold
+  trap is htm:Al2O3-D-T-fowler1977-e. Tritium was injected by recoil from a surface layer of 6LiF or 6Li2CO3
+  irradiated with thermal neutrons (6Li(n,alpha)T, about 0.1 wppm T), then released by isothermal heating
+  in He or H2-He swept to an ion chamber (a proportional counter for powders). D comes from the short-time
+  release fraction: Eq. 1 (recoil profile) for bulk specimens, Eq. 2 (uniform, spheres) for powders.
 curation:
   status: draft
   flags:
   - 'migrated automatically: check the values, method and location against the paper'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)
   migrated_from: h_transport_materials/property_database/alumina/alumina.py:76

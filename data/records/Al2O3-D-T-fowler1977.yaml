@@ -3,9 +3,11 @@ property: diffusivity
 material: alumina
 isotope: T
 method: unknown
+sample:
+  form: single-crystal alpha-Al2O3, >99.99% (Union Carbide, Linde)
 source:
   doi: 10.1111/j.1151-2916.1977.tb15493.x
-  location: null
+  location: Table II, Fig. 3 (curve 1)
 reported:
   form: points
   file: Al2O3-D-T-fowler1977.csv
@@ -18,9 +20,44 @@ reported:
     column: 1
     quantity: value
     unit: cm**2 * s**-1
-note: single crystal
+  digitised_from: Fig. 3 (curve 1)
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 3.26
+      unit: cm**2 * s**-1
+    act_energy:
+      value: 57.2
+      unit: kcal * mol**-1
+    range:
+      value:
+      - 600
+      - 1000
+      unit: degC
+    pre_exp_uncertainty:
+      value: 3.02
+      kind: factor
+      meaning: not_stated
+      note: 'Table II: upper and lower limits of D0 9.86 and 1.08 cm2/s'
+    act_energy_uncertainty:
+      value: 2.4
+      unit: kcal * mol**-1
+      meaning: std
+  selected: author_fit
+  selection_note: >-
+    Table II is the authors' least-squares fit of their own values; the points were digitised for
+    the legacy database from the printed figure of a scanned paper, a less precise route.
+note: >-
+  single crystal alpha-Al2O3, 9 points (Table II). Tritium was injected by recoil from a surface layer
+  of 6LiF or 6Li2CO3 irradiated with thermal neutrons (6Li(n,alpha)T, about 0.1 wppm T), then released
+  by isothermal heating in He or H2-He swept to an ion chamber (a proportional counter for powders). D
+  comes from the short-time release fraction: Eq. 1 (recoil profile) for bulk specimens, Eq. 2 (uniform,
+  spheres) for powders.
 curation:
   status: draft
   flags:
   - 'migrated automatically: check the values, method and location against the paper'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)
   migrated_from: h_transport_materials/property_database/alumina/alumina.py:68

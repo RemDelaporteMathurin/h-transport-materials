@@ -1,0 +1,48 @@
+id: htm:BeO-D-T-fowler1977-d
+property: diffusivity
+material: beryllium_oxide
+isotope: T
+method: unknown
+sample:
+  form: BeO powder, 50 ppm Si, 40 ppm Al, 0.4 um effective particle size (Brush Wellman)
+source:
+  doi: 10.1111/j.1151-2916.1977.tb15493.x
+  location: Table II, Fig. 2B
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 3.88e-12
+    unit: cm**2 * s**-1
+  act_energy:
+    value: 15.6
+    unit: kcal * mol**-1
+  range:
+    value:
+    - 250
+    - 700
+    unit: degC
+  pre_exp_uncertainty:
+    value: 12.9
+    kind: factor
+    meaning: not_stated
+    note: 'Table II: upper and lower limits of D0 5.02e-11 and 3.00e-13 cm2/s'
+  act_energy_uncertainty:
+    value: 3.5
+    unit: kcal * mol**-1
+    meaning: std
+note: >-
+  BeO powder, condensables (tritiated water) trapped in a liquid-N2 cold trap before the ion chamber,
+  8 points. The same powder without the cold trap is htm:BeO-D-T-fowler1977-c. Tritium was injected by
+  recoil from a surface layer of 6LiF or 6Li2CO3 irradiated with thermal neutrons (6Li(n,alpha)T, about
+  0.1 wppm T), then released by isothermal heating in He or H2-He swept to an ion chamber (a proportional
+  counter for powders). D comes from the short-time release fraction: Eq. 1 (recoil profile) for bulk
+  specimens, Eq. 2 (uniform, spheres) for powders.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table II: check the values and the units'
+  - >-
+    method: recoil injection of tritium (6Li(n,alpha)T) followed by isothermal release; no method of the
+    list matches (ion-implantation is the closest)

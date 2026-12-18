@@ -1,17 +1,17 @@
 key: fowler1977
 type: article
-title: Tritium Diffusion in A1 2 O 3 and BeO
+title: Tritium Diffusion in Al2O3 and BeO
 authors:
-- family: FOWLER
+- family: Fowler
   given: J. D.
-- family: CHANDRA
-  given: D. I. P. A. N. K. A. R.
-- family: ELLEMAN
+- family: Chandra
+  given: Dipankar
+- family: Elleman
   given: T. S.
-- family: PAYNE
+- family: Payne
   given: A. W.
-- family: VERGHESE
-  given: K. U. R. U. V. I. L. L. A.
+- family: Verghese
+  given: Kuruvilla
 year: 1977
 journal: Journal of the American Ceramic Society
 volume: '60'
