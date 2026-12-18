@@ -1,0 +1,10 @@
+id: ods_eurofer
+code: ODSEUROFER
+name: ods_eurofer
+families:
+- steel
+- alloy
+- metal
+note: >-
+  Oxide dispersion strengthened EUROFER: EUROFER powder mechanically alloyed with 0.3 wt.% Y2O3,
+  consolidated by hot isostatic pressing and hot rolled (Forschungszentrum Karlsruhe).

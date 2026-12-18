@@ -112,8 +112,9 @@ def input_units(prop, law):
 # others are shown as their id, with a capital and without underscores
 MATERIAL_NAMES = {
     "316l_steel": "316L steel", "304_steel": "304 steel", "series_300_steel": "300-series steel",
-    "rafm_steel": "RAFM steel", "eurofer_97": "EUROFER97", "lipb": "Pb-17Li", "li50pb50": "Li50Pb50",
-    "flibe": "FLiBe", "flinak": "FLiNaK", "cucrzr": "CuCrZr", "glidcop_al25": "GlidCop Al25", "pdag": "PdAg", "v4cr4ti": "V-4Cr-4Ti",
+    "rafm_steel": "RAFM steel", "eurofer_97": "EUROFER97", "ods_eurofer": "ODS-EUROFER", "lipb": "Pb-17Li", "li50pb50": "Li50Pb50",
+    "glidcop_al25": "GlidCop Al25",
+    "flibe": "FLiBe", "flinak": "FLiNaK", "cucrzr": "CuCrZr", "pdag": "PdAg", "v4cr4ti": "V-4Cr-4Ti",
     "tzm": "TZM", "sic": "SiC", "apmt": "Kanthal APMT", "fe22cr5al": "Fe-22Cr-5Al", "60pd40cu": "Pd-40Cu",
     "pd52cu": "Pd-52Cu", "hastelloy_x": "Hastelloy X", "hastelloy_n": "Hastelloy N",
     "inconel_600": "Inconel 600", "inconel_625": "Inconel 625", "inconel_750": "Inconel 750",
