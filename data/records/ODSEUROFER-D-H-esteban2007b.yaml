@@ -1,0 +1,42 @@
+id: htm:ODSEUROFER-D-H-esteban2007b
+property: diffusivity
+material: ods_eurofer
+isotope: H
+method: gas-permeation
+sample:
+  form: discs 30 mm in diameter, 1.2 mm and 0.8 mm thick, cut by spark erosion and grinding from a 6 mm
+    hot-rolled plate; austenitised 1100 C 30 min water-quenched, tempered 750 C 2 h air-cooled
+  surface: mechanically polished and cleaned (as received otherwise)
+source:
+  doi: 10.1016/j.fusengdes.2007.02.002
+  location: section 4, Table 1, Fig. 3
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 1.33e-6
+    unit: m^2/s
+  act_energy:
+    value: 30.4
+    unit: kJ/mol
+  range:
+    value: [420, 676]
+    unit: K
+note: >-
+  Gas evolution permeation (Eq. 1), 19 tests at 420 to 777 K, 2.5e3 to 1.0e5 Pa of H2, two
+  specimens (1.2 and 0.8 mm). Only the tests at 420 to 676 K were kept: at higher temperatures the
+  surface oxidised and the flux became surface limited (Figs. 5 and 6). Lattice diffusivity: the effective diffusivities of each test were fitted with the trapping model of Eqs. 2 to 5 (Oriani), with Nl = 5.2e29 m-3 assumed (tetrahedral sites of a bcc lattice), giving traps of Nt = 2.0e25 m-3 and Et = 44.9 kJ/mol. The effective diffusivity is much lower at low temperature (Fig. 3) and is not stored.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 416
+    commit: 972222136edc36d11776fe1163c05b052c6cc143
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from section 4 and Table 1: check the values and the units'
