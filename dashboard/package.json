@@ -20,6 +20,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@lucide/svelte": "^1.94.0",
     "@playwright/test": "^1.66.0",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.5.3",

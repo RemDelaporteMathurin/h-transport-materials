@@ -3,12 +3,20 @@
   import '../app.css';
   import { page } from '$app/state';
   import { asset, resolve } from '$app/paths';
+  import { setLucideProps } from '@lucide/svelte';
+  import BookOpen from '@lucide/svelte/icons/book-open';
+  import Code from '@lucide/svelte/icons/code';
+  import Braces from '@lucide/svelte/icons/braces';
+  import Database from '@lucide/svelte/icons/database';
+  import Plus from '@lucide/svelte/icons/plus';
   import { siteFile } from '#lib/links.ts';
   import Search from '#lib/components/Search.svelte';
   import ThemeButton from '#lib/components/ThemeButton.svelte';
   import type { LayoutProps } from './$types';
 
   let { children, data }: LayoutProps = $props();
+  // every icon of the site: the size of the text, lines as thin as the text's
+  setLucideProps({ size: 16, strokeWidth: 1.8 });
 </script>
 
 <svelte:head>
@@ -21,12 +29,12 @@
     <a href={resolve('/')} aria-current={page.route.id === '/' ? 'page' : undefined}>Explorer</a>
     <a href={resolve('/statistics')} aria-current={page.route.id === '/statistics' ? 'page' : undefined}>Statistics</a>
     <a href={resolve('/help')} aria-current={page.route.id === '/help' ? 'page' : undefined}>Help</a>
-    <a href={siteFile('docs/')} rel="external">Documentation</a>
+    <a href={siteFile('docs/')} rel="external"><BookOpen />Documentation</a>
   </nav>
   <div class="end">
     <Search />
     <ThemeButton />
-    <a class="button" href={resolve('/contribute')} aria-current={page.route.id === '/contribute' ? 'page' : undefined}>Contribute a record</a>
+    <a class="button" href={resolve('/contribute')} aria-current={page.route.id === '/contribute' ? 'page' : undefined}><Plus />Contribute a record</a>
   </div>
 </header>
 
@@ -38,9 +46,9 @@
     from <code>{data.site}</code>
   </span>
   <span>
-    <a href={siteFile('htm-data.json')} rel="external">Database as JSON</a> ·
-    <a href={siteFile('schema/database.schema.json')} rel="external">Schema</a> ·
-    <a href={data.repository} rel="external">Source code</a>
+    <a href={siteFile('htm-data.json')} rel="external"><Database />Database as JSON</a> ·
+    <a href={siteFile('schema/database.schema.json')} rel="external"><Braces />Schema</a> ·
+    <a href={data.repository} rel="external"><Code />Source code</a>
   </span>
 </footer>
 

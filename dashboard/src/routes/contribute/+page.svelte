@@ -4,6 +4,12 @@
   // other and opens a pull request; the wizard itself writes nothing.
   import { onMount, untrack } from 'svelte';
   import { resolve } from '$app/paths';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import ArrowRight from '@lucide/svelte/icons/arrow-right';
+  import Check from '@lucide/svelte/icons/check';
+  import Copy from '@lucide/svelte/icons/copy';
+  import ExternalLink from '@lucide/svelte/icons/external-link';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import { entries as toEntries, type Entry } from '#lib/data/entries.ts';
   import { loadContribute, loadDatabase, loadMain, loadSite } from '#lib/data/load.ts';
   import type { ContributeData, SiteData } from '#lib/data/types.ts';
@@ -482,15 +488,15 @@
           {#if issue.pointsLeftOut}
             <li>
               The points are too many for the address of the form: copy them, then paste them in its <b>Data points</b> field.
-              <button type="button" class="button" onclick={copyPoints}>{copied ? 'Copied' : 'Copy the points'}</button>
+              <button type="button" class="button" onclick={copyPoints}>{#if copied}<Check />Copied{:else}<Copy />Copy the points{/if}</button>
             </li>
           {/if}
           <li>Tick the two checks at the bottom of the form, then <b>Create</b>.</li>
           <li>The bot answers on the issue within a few minutes, with a plot and the record it wrote, or with what it could not read: edit the issue to fix it.</li>
         </ol>
         <p class="send">
-          <a class="button primary" href={issue.href} rel="external" target="_blank">Open the filled form on GitHub</a>
-          <button type="button" class="link" onclick={startAgain}>Start another record</button>
+          <a class="button primary" href={issue.href} rel="external" target="_blank">Open the filled form on GitHub<ExternalLink /></a>
+          <button type="button" class="link" onclick={startAgain}><RotateCcw />Start another record</button>
         </p>
       {/if}
 
@@ -502,8 +508,8 @@
       {/if}
 
       <div class="nav">
-        {#if step > 0}<button type="button" class="button" onclick={() => go(step - 1)}>Back</button>{/if}
-        {#if step < STEPS.length - 1}<button type="button" class="button primary" onclick={() => go(step + 1)}>Next</button>{/if}
+        {#if step > 0}<button type="button" class="button" onclick={() => go(step - 1)}><ArrowLeft />Back</button>{/if}
+        {#if step < STEPS.length - 1}<button type="button" class="button primary" onclick={() => go(step + 1)}>Next<ArrowRight /></button>{/if}
       </div>
     </section>
     <p class="quiet small aside">

@@ -1,6 +1,10 @@
 <script lang="ts">
   // Downloads the records the explorer shows, as JSON or CSV
   import { DropdownMenu } from 'bits-ui';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import Download from '@lucide/svelte/icons/download';
+  import FileBraces from '@lucide/svelte/icons/file-braces';
+  import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
   import { resolve } from '$app/paths';
   import type { Entry } from '#lib/data/entries.ts';
   import { loadDatabase, loadMain } from '#lib/data/load.ts';
@@ -50,15 +54,15 @@
 
 <DropdownMenu.Root>
   <DropdownMenu.Trigger class="link export-trigger" disabled={!shown.length}>
-    Download these records
+    <Download />Download these records<ChevronDown />
   </DropdownMenu.Trigger>
   <DropdownMenu.Portal>
     <DropdownMenu.Content class="menu-panel" sideOffset={4} align="end" collisionPadding={8} loop>
       <DropdownMenu.Item class="menu-option" onSelect={() => download('json')}>
-        JSON<span>records, sources, materials, data points</span>
+        <FileBraces />JSON<span>records, sources, materials, data points</span>
       </DropdownMenu.Item>
       <DropdownMenu.Item class="menu-option" onSelect={() => download('csv')}>
-        CSV<span>one row per record</span>
+        <FileSpreadsheet />CSV<span>one row per record</span>
       </DropdownMenu.Item>
     </DropdownMenu.Content>
   </DropdownMenu.Portal>

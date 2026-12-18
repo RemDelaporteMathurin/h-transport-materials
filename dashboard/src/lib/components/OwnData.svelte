@@ -2,6 +2,7 @@
   // The reader's own points: added from a pasted table or a file, listed under
   // the plot, removed one by one. They stay in the browser.
   import { Dialog } from 'bits-ui';
+  import X from '@lucide/svelte/icons/x';
   import { fit } from '#lib/arrhenius.ts';
   import type { Entry } from '#lib/data/entries.ts';
   import type { LawInfo, Property } from '#lib/data/types.ts';
@@ -85,8 +86,9 @@
       <svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><path d={MARKER_PATHS[k % MARKERS]} /></svg>
       {d.name}
       <span class="quiet">
-        {d.T.length} points{#if law}: {number(law.preExp)} {unit}, {energy(law.energy)} eV{:else if fitted}, no fit (one temperature){/if} ×
+        {d.T.length} points{#if law}: {number(law.preExp)} {unit}, {energy(law.energy)} eV{:else if fitted}, no fit (one temperature){/if}
       </span>
+      <X class="quiet" size={14} />
     </button>
   {/each}
   {#if here.length}

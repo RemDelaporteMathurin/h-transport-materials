@@ -161,6 +161,18 @@ input[type='checkbox'] {
 .button:hover {
   border-color: var(--ink-2);
 }
+/* Icons (Lucide) sit on the text line, a little apart from their words. In a
+   .button or a menu option the gap of the flex box spaces them. */
+.lucide {
+  flex: none;
+  vertical-align: -0.15em;
+}
+:where(a, button):not(.button, .chip) > .lucide:first-child {
+  margin-right: 0.3em;
+}
+:where(a, button):not(.button, .chip) > .lucide:last-child:not(:first-child) {
+  margin-left: 0.3em;
+}
 .link {
   padding: 0;
   border: 0;

@@ -3,6 +3,7 @@
   // goes into the panel and stays there until Escape, which closes it and
   // gives the focus back to the button, or a click outside
   import { Popover } from 'bits-ui';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import type { Snippet } from 'svelte';
 
   interface Props {
@@ -17,9 +18,7 @@
 <Popover.Root>
   <Popover.Trigger class="button panel-trigger{active ? ' active' : ''}">
     {label}
-    <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true">
-      <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" />
-    </svg>
+    <ChevronDown />
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content class="popover-panel" sideOffset={4} align="start" collisionPadding={8}>

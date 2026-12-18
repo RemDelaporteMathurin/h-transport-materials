@@ -9,6 +9,8 @@
   import { Tween } from 'svelte/motion';
   import { cubicInOut } from 'svelte/easing';
   import { scaleLinear, scaleLog } from 'd3-scale';
+  import ImageDown from '@lucide/svelte/icons/image-down';
+  import ZoomOut from '@lucide/svelte/icons/zoom-out';
   import type { Mean, Spread } from '#lib/arrhenius.ts';
   import type { Entry } from '#lib/data/entries.ts';
   import type { PropertyInfo } from '#lib/data/types.ts';
@@ -220,8 +222,8 @@
 
 <div class="tools">
   <span class="quiet">Drag to zoom{zoomed ? ', double-click to go back' : ''}</span>
-  {#if zoomed}<button class="link" type="button" onclick={() => (zoom = null)}>Show everything</button>{/if}
-  <button class="link" type="button" onclick={download}>Download image</button>
+  {#if zoomed}<button class="link" type="button" onclick={() => (zoom = null)}><ZoomOut />Show everything</button>{/if}
+  <button class="link" type="button" onclick={download}><ImageDown />Download image</button>
 </div>
 <div
   class="plot"
