@@ -41,8 +41,17 @@ note: 'conditions: 5% H2 in Ar at 1 bar outside, vacuum inside.
 
   The membrane oxidised during the tests (SEM-EDS shows oxygen rising from about 3 to 8 wt%)'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #404: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-18
+    pr: 405
+    commit: 0f5897ea0c9fa4f71f4337f7323542afdaed4da3
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #404: check the values, units and location against the paper'
