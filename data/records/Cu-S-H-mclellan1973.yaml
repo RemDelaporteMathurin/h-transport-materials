@@ -26,7 +26,13 @@ transformations:
   rationale: The paper gives an atom fraction. HTM divides it by the molar volume from https://www.aqua-calc.com/calculate/mole-to-volume-and-weight/substance/copper,
     a room temperature value.
 curation:
-  status: draft
-  flags:
-  - 'transcribed from the current HTM entry: check the values, method and location against the paper'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-27
+    pr: 437
+    commit: a8701dfb1b68430e45416029cdd6a6c34ad34f40
+    note: Checked against the paper + comments on the PR
+    resolved_flags:
+    - 'transcribed from the current HTM entry: check the values, method and location against the paper'
   migrated_from: h_transport_materials/property_database/copper/copper.py:226

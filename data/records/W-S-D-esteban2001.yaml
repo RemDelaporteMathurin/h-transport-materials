@@ -16,4 +16,10 @@ reported:
   act_energy_uncertainty: {value: 2.2, unit: "kJ/mol", meaning: std}
 
 curation:
-  status: draft
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-27
+    pr: 437
+    commit: a8701dfb1b68430e45416029cdd6a6c34ad34f40
+    note: Checked against the paper + comments on the PR

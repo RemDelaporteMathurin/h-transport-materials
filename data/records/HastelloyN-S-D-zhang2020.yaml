@@ -43,7 +43,13 @@ note: >-
   the points of Fig. 5 are 1.5e-2 to 4.4e-2 mol/m3/Pa^0.5, and 0.31 is the ratio of the permeability and
   diffusivity pre-exponential factors of the paper (1.9e-7 / 6.1e-7).
 curation:
-  status: draft
-  flags:
-  - 'migrated automatically: check the values, method and location against the paper'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-27
+    pr: 437
+    commit: a8701dfb1b68430e45416029cdd6a6c34ad34f40
+    note: Checked against the paper + comments on the PR
+    resolved_flags:
+    - 'migrated automatically: check the values, method and location against the paper'
   migrated_from: h_transport_materials/property_database/hastelloy_n.py:63
