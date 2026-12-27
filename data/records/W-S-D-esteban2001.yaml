@@ -6,12 +6,20 @@ isotope: D
 method: isovolumetric-desorption
 source:
   doi: 10.1016/S0022-3115(01)00486-X
-  location: null
+  location: Table 2
 reported:
   form: arrhenius
-  pre_exp: {value: 0.75e-2, unit: "mol / m^3 / Pa^0.5"}
+  pre_exp: {value: 2.75e-2, unit: "mol / m^3 / Pa^0.5"}
   act_energy: {value: 28.7, unit: "kJ/mol"}
   range: {value: [673, 1073], unit: K}
+  pre_exp_uncertainty: {value: 0.08e-2, unit: "mol / m^3 / Pa^0.5", meaning: std}
+  act_energy_uncertainty: {value: 2.2, unit: "kJ/mol", meaning: std}
 
 curation:
-  status: draft
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-27
+    pr: 437
+    commit: a8701dfb1b68430e45416029cdd6a6c34ad34f40
+    note: Checked against the paper + comments on the PR

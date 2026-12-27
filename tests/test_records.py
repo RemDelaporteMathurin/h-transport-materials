@@ -65,6 +65,14 @@ EXPECTED_DIFFERENCES = {
     # Fig. 6 and with permeability / diffusivity by a factor of about 3: HTM refits the points.
     # htm:RAFM-S-H-forcey1988 (Eq. 16) is deprecated: htm:DIN14914-S-H-forcey1988 replaces it
     "htm:SS316L-S-H-forcey1988": {"value_ratio": (0.29, 0.33)},
+    # Zhang 2020: the solubility pre-exponential factors were 1e7 too low (permeability / diffusivity
+    # of the same paper gives 0.36 and 0.31 mol/m3/Pa^0.5)
+    "htm:HastelloyN-S-H-zhang2020": {"ratio": 1e7},
+    "htm:HastelloyN-S-D-zhang2020": {"ratio": 1e7},
+    # Esteban 2001: 0.75e-2 instead of 2.75e-2 mol/m3/Pa^0.5 (permeability / diffusivity)
+    "htm:W-S-D-esteban2001": {"ratio": 2.75 / 0.75},
+    # McLellan 1973: atom fraction at 1 atm, was read as atom fraction per Pa^0.5
+    "htm:Cu-S-H-mclellan1973": {"ratio": 101325**-0.5},
 }
 
 
