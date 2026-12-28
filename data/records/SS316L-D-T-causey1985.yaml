@@ -1,0 +1,49 @@
+id: htm:SS316L-D-T-causey1985
+property: diffusivity
+material: 316l_steel
+isotope: T
+method: unknown
+sample:
+  form: The PCA was cut into samples .1 cm by 1 cm by 2 cm. The samples were annealed at 1573K for 12
+    hours in an argon atmosphere to obtain a uniform carbide precipitation.
+  surface: One side of each sample was coated with a thick layer (> 20 mg/cm2) of lithium hydroxide powder
+    enriched to 95% in the 6Li isotope.
+source:
+  doi: 10.13182/FST85-A24635
+  location: Fig 2
+reported:
+  form: points
+  file: SS316L-D-T-causey1985.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: cm^2/s
+  digitised_from: Fig 2
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 0.46
+      unit: cm^2/s
+    act_energy:
+      value: 0.71
+      unit: eV/particle
+      unit_as_printed: eV
+    range:
+      value:
+      - 323.0
+      - 523.0
+      unit: K
+  selected: author_fit
+  selection_note: The fits almost overlap so let's use the authors fit for simplicity
+note: tritium recoil injection technique
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #438: check the values, units and location against the paper'
