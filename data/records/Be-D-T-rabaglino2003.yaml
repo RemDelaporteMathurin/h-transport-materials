@@ -1,0 +1,40 @@
+id: htm:Be-D-T-rabaglino2003
+property: diffusivity
+material: beryllium
+isotope: T
+method: isovolumetric-desorption
+sample:
+  form: 2 mm diameter pebbles produced by Fluoride Reduction Process by Brush Wellmann, and irradiated
+    in the High Flux Reactor in Petten for 97 days in 1994, at about 780 K, up to a final fast neutron
+    fluence of 1.24/1025 nm^D2 (E ^A/0.1 MeV)
+source:
+  doi: 10.1016/S0920-3796(03)00393-4
+  location: Section 4.4
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 0.0001
+    unit: m^2/s
+  act_energy:
+    value: 21500.0
+    unit: K
+  range:
+    value:
+    - 900.0
+    - 1500.0
+    unit: K
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 461
+    commit: 05882c25c4a225e395e1bb6d6123999c7dc634df
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #460: check the values, units and location against the paper'
