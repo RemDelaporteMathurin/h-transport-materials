@@ -1,0 +1,61 @@
+id: htm:PCA-S-T-causey1985
+property: solubility
+law: sieverts
+material: prime_candidate_alloy
+isotope: T
+method: unknown
+sample:
+  form: The PCA was cut into samples .1 cm by 1 cm by 2 cm. The samples were annealed at 1573K for 12
+    hours in an argon atmosphere to obtain a uniform carbide precipitation.
+  surface: One side of each sample was coated with a thick layer (> 20 mg/cm2) of lithium hydroxide powder
+    enriched to 95% in the 6Li isotope.
+source:
+  doi: 10.13182/FST85-A24635
+  location: Abstract  + Fig 4
+reported:
+  form: points
+  file: PCA-S-T-causey1985.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m^-3 Pa^-0.5*particle
+  digitised_from: Fig 4
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.85e+23
+      unit: m^-3 Pa^-0.5*particle
+      unit_as_printed: m^-3 Pa^-0.5
+    act_energy:
+      value: 0.109
+      unit: eV/particle
+      unit_as_printed: eV
+    pre_exp_uncertainty:
+      value: 3.7e+22
+      unit: m^-3 Pa^-0.5*particle
+      meaning: not_stated
+    act_energy_uncertainty:
+      value: 0.16
+      unit: eV/particle
+      meaning: not_stated
+    range:
+      value:
+      - 673.0
+      - 973.0
+      unit: K
+  selected: author_fit
+  selection_note: Slight mismatch between HTM's fit and the authors but the authors give uncertainties
+    too so we decided to use theirs for simplicity.
+note: Uncertainty for pre-exponential factor should be +0.47e23 - 0.37e23 (asymetric) but HTM doesn't
+  support asymetric uncertainties yet.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #440: check the values, units and location against the paper'
