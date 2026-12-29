@@ -96,7 +96,7 @@ Five kinds of user appear:
 | DB-12 | As a pmiDB user, I want the pmiDB records in the database, so that I find all hydrogen transport data in one place. | To build |
 | DB-13 | As the IAEA maintainer, I want one action to publish a version, so that the package, the JSON file and the website stay in step. | In place |
 | DB-14 | As a data user, I want release notes that list new and changed records, so that I know what differs between two versions. | To build |
-| DB-15 | As a contributor, I want to propose a new material through a form, so that records for it can follow without a maintainer editing files by hand. | Partly |
+| DB-15 | As a contributor, I want to propose a new material through a form, so that records for it can follow without a maintainer editing files by hand. | Done |
 | DB-16 | As a curator, I want new papers from selected journals flagged automatically when their abstract matches keywords such as permeation or diffusivity, so that I can check whether they hold a new record. Stretch goal. | To build |
 
 ### The interactive dashboard
@@ -269,12 +269,12 @@ Consequences to settle:
 
 ### Adding a material
 
-A new material needs its own pipeline. Today a contributor describes a missing material in the notes of the record form, and a maintainer adds it by hand to the material registry.
+A contributor describes a missing material in the new-record form or the wizard, and the bot adds it with the record (decided on 29 December 2026, in place of a separate form).
 
-- [ ] A web form for a new material: name, families, composition, and density where known
-- [ ] The bot turns the form into a registry file and a pull request, checked like a record
-- [ ] A curator reviews it; the record forms and the dashboard then list the material automatically
-- [ ] Rules for families, since the dashboard groups materials by family
+- [x] A web form for a new material: name, kind, formula or composition. The density is added by a maintainer, with its source
+- [x] The bot turns the form into a registry file, in the pull request of the record
+- [x] A curator reviews it; the record forms and the dashboard then list the material automatically
+- [x] Rules for families, since the dashboard groups materials by family
 
 ## WP5. DOI and citation
 

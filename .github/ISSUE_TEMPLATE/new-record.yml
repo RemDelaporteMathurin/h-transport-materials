@@ -125,9 +125,58 @@ body:
     - vanadium
     - yttrium
     - zirconium
-    - other (describe it in the notes)
+    - not in this list (describe it below)
   validations:
     required: true
+- type: markdown
+  attributes:
+    value: '**A material that is not in the list.** Choose *not in this list (describe it below)* above and fill in the five fields below: the bot adds the material together with the record. Leave them empty for a material of the list.'
+- type: input
+  id: material_name
+  attributes:
+    label: Name of the new material
+    description: As the paper calls it
+    placeholder: Erbium oxide
+  validations:
+    required: false
+- type: dropdown
+  id: material_kind
+  attributes:
+    label: Kind of material
+    options:
+    - pure metal
+    - steel
+    - other alloy
+    - liquid metal
+    - molten salt
+    - ceramic or compound
+    - carbon material
+  validations:
+    required: false
+- type: input
+  id: material_formula
+  attributes:
+    label: Chemical formula
+    description: Of a pure metal or a compound. Leave it empty for an alloy or a mixture, and describe it below
+    placeholder: Er2O3
+  validations:
+    required: false
+- type: input
+  id: material_description
+  attributes:
+    label: Description of the material
+    description: 'Needed without a formula: the composition as printed, saying wt.% or at.%, and how it is made'
+    placeholder: Fe-8.7Cr-1.0W-0.1Ta (wt.%), normalised and tempered
+  validations:
+    required: false
+- type: input
+  id: material_code
+  attributes:
+    label: Short code of the material
+    description: 'Optional. Letters and digits: it starts the identifiers of the records, which are permanent. Empty: from the formula or the name'
+    placeholder: CNA9
+  validations:
+    required: false
 - type: dropdown
   id: isotope
   attributes:
@@ -400,7 +449,7 @@ body:
   id: notes
   attributes:
     label: Notes
-    description: Anything a verifier should know. If the material is not in the list, describe it here.
+    description: Anything a verifier should know.
   validations:
     required: false
 - type: input

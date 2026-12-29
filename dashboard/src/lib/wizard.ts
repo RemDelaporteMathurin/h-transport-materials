@@ -3,7 +3,7 @@
 // other: the wizard writes no record itself. What it checks mirrors the bot
 // (h_transport_materials/records/contribute.py), which has the last word.
 import type { Law as LawValues } from './arrhenius.ts';
-import type { ContributeData, Isotope, Law, Property, PropertyInfo, SiteData, UnitFactor, UnitNeed, ValueUnit } from './data/types.ts';
+import type { ContributeData, Isotope, Law, MaterialConversion, Property, PropertyInfo, SiteData, UnitFactor, UnitNeed, ValueUnit } from './data/types.ts';
 import { readTable } from './overlay.ts';
 
 /** Field id of the issue form -> what was typed or chosen, as the form writes it */
@@ -11,7 +11,7 @@ export type Draft = { [field: string]: string };
 
 export const STEPS = ['The paper', 'What it measures', 'The values', 'Sample and notes', 'Check and send'] as const;
 
-export const OTHER_MATERIAL = 'other (describe it in the notes)';
+export const OTHER_MATERIAL = 'not in this list (describe it below)';
 const LAW_NA = 'Not applicable (diffusivity and surface coefficients)';
 
 // ---- reading what is typed, as the bot reads it ----
@@ -146,6 +146,76 @@ export const givesLaw = (draft: Draft) => draft.form === FORM.law || draft.form 
 export const givesPoints = (draft: Draft) => draft.form === FORM.points || draft.form === FORM.both;
 const LET_HTM_DECIDE = /^Let HTM decide/;
 
+// ---- a material that HTM does not have ----
+
+export const isNewMaterial = (draft: Draft): boolean => draft.material === OTHER_MATERIAL;
+const MATERIAL_FIELDS = ['material_name', 'material_kind', 'material_formula', 'material_description', 'material_code'];
+
+/** A name without case, spaces and punctuation (contribute._name_key) */
+const nameKey = (name: string) => name.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+/** The material of HTM with the name typed, whatever its case and punctuation */
+export function knownMaterial(draft: Draft, data: ContributeData): { id: string; name: string } | null {
+  const key = nameKey(draft.material_name ?? '');
+  if (!isNewMaterial(draft) || !key) return null;
+  const found = Object.entries(data.materials).find(([, m]) => m.names.some((n) => nameKey(n) === key));
+  return found ? { id: found[0], name: found[1].names[0]! } : null;
+}
+
+/** The formula of a new material without spaces, and its elements. null when it cannot be read */
+function formulaOf(draft: Draft, data: ContributeData): { formula: string; elements: string[] } | null {
+  const formula = (draft.material_formula ?? '').normalize('NFKC').replace(/\s+/g, '');
+  if (!/^(?:[A-Z][a-z]?(?:\d+(?:\.\d+)?)?)+$/.test(formula)) return null;
+  const elements = [...formula.matchAll(/[A-Z][a-z]?/g)].map((m) => m[0]);
+  if (elements.some((e) => !(e in data.atomic_weights)) || /[A-Za-z](?:0+(?:\.0+)?)(?![\d.])/.test(formula)) return null;
+  return { formula, elements };
+}
+
+/** The code the bot gives a new material: the one typed, else the formula, else the name in one word */
+export function materialCode(draft: Draft, data: ContributeData): string {
+  const typed = draft.material_code?.trim();
+  if (typed) return typed;
+  const read = data.material_kinds[draft.material_kind ?? ''] ? formulaOf(draft, data) : null;
+  if (read && !read.formula.includes('.')) return read.formula;
+  const words = (draft.material_name ?? '').normalize('NFKD').match(/[A-Za-z0-9]+/g) ?? [];
+  return words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join('');
+}
+
+/** What is missing or wrong in the description of a new material: the bot has the last word */
+function materialProblems(draft: Draft, data: ContributeData): string[] {
+  const out: string[] = [];
+  const v = (id: string) => (draft[id] ?? '').trim();
+  if (!v('material_name')) out.push('Give the name of the material.');
+  else if (v('material_name').length > 60 || !/[A-Za-z0-9]/.test(v('material_name').normalize('NFKD'))) {
+    out.push('Give a name of at most 60 characters, with latin letters.');
+  }
+  const kind = v('material_kind');
+  if (!kind) return [...out, 'Choose the kind of material.'];
+  const takes = data.material_kinds[kind];
+  const typed = takes ? v('material_formula') : '';
+  const read = typed ? formulaOf(draft, data) : null;
+  if (typed && !read) out.push('Give the chemical formula like Er2O3, without brackets.');
+  else if (read && takes === 'element' && read.formula !== read.elements[0]) out.push('Give the symbol of one element, or describe the mixture instead.');
+  if (!typed && kind === 'pure metal') out.push('Give the symbol of the metal, like Hf.');
+  else if (!typed && !v('material_description')) out.push(takes ? 'Give the chemical formula or a description of the material.' : 'Describe the material: its composition as printed, in wt.% or at.%.');
+  if (v('material_code') && !/^[A-Za-z0-9]{1,20}$/.test(v('material_code'))) out.push('The short code can only have letters and digits, at most 20.');
+  const code = materialCode(draft, data).toLowerCase();
+  const taken = Object.values(data.materials).find((m) => m.code.toLowerCase() === code);
+  if (taken && !out.length) out.push(`${materialCode(draft, data)} is the short code of ${taken.names[0]}: choose it in the list if it is your material, or give another code.`);
+  return out;
+}
+
+/** What the conversions take from the material: of a new one, what its formula gives */
+export function materialOf(draft: Draft, data: ContributeData): Pick<MaterialConversion, 'density' | 'molar_mass' | 'fraction'> | undefined {
+  if (!isNewMaterial(draft)) return data.materials[draft.material ?? ''];
+  const known = knownMaterial(draft, data);
+  if (known) return data.materials[known.id];
+  const takes = data.material_kinds[draft.material_kind ?? ''];
+  const read = takes ? formulaOf(draft, data) : null;
+  const weight = read && takes === 'element' ? (data.atomic_weights[read.formula] ?? null) : null;
+  return { density: null, molar_mass: weight, fraction: !(read && takes === 'compound') };
+}
+
 /** What the units typed need to be converted. unknown: the wizard does not know one of
  * them, so it cannot tell; the bot will */
 export function conversion(draft: Draft, data: ContributeData, properties: PropertyInfo[]): { needs: Set<UnitNeed>; unknown: boolean } {
@@ -167,7 +237,7 @@ export const asksFor = (id: string, needs: Set<UnitNeed>): boolean => CONVERSION
 
 /** The density (g/cm³) and molar mass (g/mol) to convert with: those typed, else HTM's */
 function ofMaterial(draft: Draft, data: ContributeData): { density: number | null; molarMass: number | null } {
-  const known = data.materials[draft.material ?? ''];
+  const known = materialOf(draft, data);
   const typed = (id: string, units: UnitFactor[], otherwise: number | null | undefined) =>
     draft[id]?.trim() ? typedQuantity(draft[id]!, units) : (otherwise ?? null);
   return {
@@ -217,6 +287,11 @@ export function problems(step: number, draft: Draft, data: ContributeData, prope
     if (!property) out.push('Choose the property.');
     else if (property.laws.length > 1 && lawOf(draft, property) === undefined) out.push(`Choose the law of the ${property.label.toLowerCase()}.`);
     if (!v('material')) out.push('Choose the material.');
+    else if (isNewMaterial(draft)) {
+      const known = knownMaterial(draft, data);
+      if (known) out.push(`HTM has this material: choose ${known.name} in the list.`);
+      else out.push(...materialProblems(draft, data));
+    }
     if (!v('isotope')) out.push('Choose the isotope.');
   }
   if (step === 2) {
@@ -241,7 +316,7 @@ export function problems(step: number, draft: Draft, data: ContributeData, prope
       }
     }
     const { needs } = conversion(draft, data, properties);
-    const known = data.materials[v('material')];
+    const known = materialOf(draft, data);
     if (needs.has('gas') && !v('gas_reference')) out.push('Say at which temperature and pressure the volume of gas is measured.');
     if (needs.has('fraction') && known && !known.fraction) {
       out.push('An atomic fraction in this material can be per atom or per formula unit: open an issue, and a maintainer writes the record.');
@@ -260,7 +335,6 @@ export function problems(step: number, draft: Draft, data: ContributeData, prope
     }
   }
   if (step === 3) {
-    if (v('material') === OTHER_MATERIAL && !v('notes')) out.push('Describe the material in the notes: composition, and its name in the paper.');
     if (v('orcid') && !/^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(v('orcid'))) out.push('An ORCID looks like 0000-0002-1825-0097.');
   }
   return out;
@@ -386,6 +460,8 @@ export function fields(draft: Draft, data: ContributeData, properties: PropertyI
   if (!givesLaw(draft)) for (const id of ['pre_exp', 'pre_exp_unit', 'act_energy', 'act_energy_unit', 'pre_exp_pm', 'act_energy_pm', 't_min', 't_max', 't_unit']) delete out[id];
   if (!givesPoints(draft)) for (const id of ['points', 'x_axis', 'y_scale', 'y_unit', 'error_bars', 'digitised_from']) delete out[id];
   if (draft.form !== FORM.both) for (const id of ['fit_choice', 'fit_note']) delete out[id];
+  if (!isNewMaterial(draft)) for (const id of MATERIAL_FIELDS) delete out[id];
+  else if (!data.material_kinds[draft.material_kind ?? '']) delete out.material_formula;
   const { needs, unknown } = conversion(draft, data, properties);
   if (!unknown) for (const id of Object.keys(CONVERSION_FIELDS)) if (!asksFor(id, needs)) delete out[id];
   return out;
@@ -393,11 +469,18 @@ export function fields(draft: Draft, data: ContributeData, properties: PropertyI
 
 export function title(draft: Draft, site: SiteData, found: Paper | null): string {
   const property = propertyOf(draft, site.properties);
-  const material = draft.material === OTHER_MATERIAL ? 'a new material' : (site.materials[draft.material ?? '']?.name ?? draft.material);
+  const material = isNewMaterial(draft) ? draft.material_name?.trim() : (site.materials[draft.material ?? '']?.name ?? draft.material);
   const who = found?.authors[0]?.split(' ').at(-1);
   const what = [material, property?.label.toLowerCase(), draft.isotope].filter(Boolean).join(' ');
   return `New record: ${what}${who ? ` (${who}${found?.authors.length && found.authors.length > 1 ? ' et al.' : ''} ${found?.year ?? ''})`.replace(' )', ')') : ''}`;
 }
+
+/** The start of another record from the same paper: what it measured and its values are asked again */
+export function samePaper(draft: Draft): Draft {
+  const kept = ['doi', 'material', ...MATERIAL_FIELDS, 'isotope', 'method', 'sample_form', 'sample_purity', 'sample_surface', 'orcid'];
+  return { ...NEW_DRAFT, ...Object.fromEntries(kept.filter((id) => draft[id]).map((id) => [id, draft[id]!])) };
+}
+export const NEW_DRAFT: Draft = { method: 'unknown', t_unit: 'K', x_axis: 'T (K)', y_scale: 'the value' };
 
 /** GitHub refuses longer addresses */
 export const MAX_ADDRESS = 8000;

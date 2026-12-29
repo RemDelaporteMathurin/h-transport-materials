@@ -75,12 +75,35 @@ Rules for a record
 A material that is not in the list
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Choose *other* in the material field and describe the material in the notes
-(name, composition, and density if the paper gives it). The bot does not open
-a pull request in this case: it replies that a maintainer has to add the
-material first, and labels the issue for the maintainers. Once the material
-is added, the maintainer edits the issue to select it and the bot opens the
+Choose *not in this list* in the material field and describe the material in
+the fields that follow. The bot adds it together with the record, in the same
 pull request.
+
+* **Name**: as the paper calls it. If HTM has a material of this name, whatever
+  the case and the punctuation, the record uses it.
+* **Kind**: pure metal, steel, other alloy, liquid metal, molten salt, ceramic
+  or compound, or carbon material. It sets the group of the material on the
+  website.
+* **Chemical formula**: of a pure metal (``Hf``) or a compound (``Er2O3``). HTM
+  computes the composition from it. An alloy has none, because its composition
+  can be in wt.% or at.%.
+* **Description**: needed without a formula. Give the composition as printed,
+  saying whether it is in wt.% or at.%, and how the material is made.
+* **Short code**: optional, letters and digits. It starts the identifiers of
+  the records of this material, such as ``Er2O3`` in
+  ``htm:Er2O3-P-D-author2026``. It comes from the formula or the name if you
+  leave it empty. Identifiers are permanent, so a maintainer checks the code
+  before merging.
+
+For several records of the same new material, there is no need to wait for the
+first pull request to be merged: give the same description each time. In the
+wizard, *Another record from this paper* keeps it.
+
+For maintainers: two pull requests that add different materials can conflict in
+``.github/ISSUE_TEMPLATE/new-record.yml``, which lists all the materials. Merge
+``main`` into the second one, run ``htm contribute form`` and commit the
+result. The bot does not add a density to the material: add it to the file in
+``data/materials``, with its source, if you have one.
 
 Data points
 ^^^^^^^^^^^

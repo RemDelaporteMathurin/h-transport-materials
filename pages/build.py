@@ -109,28 +109,11 @@ def input_units(prop, law):
     ]
 
 
-# Names shown for the materials whose registry name is only an identifier. The
-# others are shown as their id, with a capital and without underscores
-MATERIAL_NAMES = {
-    "316l_steel": "316L steel", "304_steel": "304 steel", "series_300_steel": "300-series steel",
-    "rafm_steel": "RAFM steel", "eurofer_97": "EUROFER97", "ods_eurofer": "ODS-EUROFER", "lipb": "Pb-17Li", "li50pb50": "Li50Pb50",
-    "glidcop_al25": "GlidCop Al25",
-    "flibe": "FLiBe", "flinak": "FLiNaK", "cucrzr": "CuCrZr", "pdag": "PdAg", "v4cr4ti": "V-4Cr-4Ti",
-    "tzm": "TZM", "sic": "SiC", "apmt": "Kanthal APMT", "fe22cr5al": "Fe-22Cr-5Al", "60pd40cu": "Pd-40Cu",
-    "pd52cu": "Pd-52Cu", "hastelloy_x": "Hastelloy X", "hastelloy_n": "Hastelloy N",
-    "inconel_600": "Inconel 600", "inconel_625": "Inconel 625", "inconel_750": "Inconel 750",
-    "nimonic_80a": "Nimonic 80A", "incoloy_800": "Incoloy 800", "t35y": "T35Y", "t54y": "T54Y",
-    "oxidized_1605": "1605 (oxidised)", "thermacore": "Thermacore", "thermacore_oxidized": "Thermacore (oxidised)", "din_1_4914": "1.4914 steel",
-    "prime_candidate_alloy": "Prime Candidate Alloy",
-    "303_steel": "303 steel", "cold_drawn_steel": "Cold-drawn steel",
-}
+MATERIAL_NAMES = contribute.MATERIAL_NAMES
 MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"]
 
 
-def material_name(material_id):
-    """The name shown for a material, e.g. EUROFER97 for eurofer_97"""
-    plain = material_id.replace("_", " ")
-    return MATERIAL_NAMES.get(material_id, plain[:1].upper() + plain[1:])
+material_name = contribute.material_name
 
 
 def material_group(families):
@@ -216,7 +199,7 @@ def dashboard_data(shown, ref, dev, dev_ref, released, site):
         ],
         "material_groups": MATERIAL_GROUPS,
         "materials": {
-            i: {"name": material_name(i), "group": material_group(m.get("families", []))}
+            i: {"name": material_name(i, m.get("name")), "group": material_group(m.get("families", []))}
             for i, m in sorted(materials.items())
         },
     }
@@ -300,8 +283,9 @@ def _g_per_mol(ureg):
 
 def wizard_materials(data_dir):
     """Material id -> its density (g/cm^3) and molar mass (g/mol) as the
-    transformations take them, null when the contributor has to give them, and
-    whether an atomic fraction in it can be converted (contribute.transformations)"""
+    transformations take them, null when the contributor has to give them,
+    whether an atomic fraction in it can be converted (contribute.transformations),
+    and what it is called (contribute.find_material)"""
     from h_transport_materials.records import models, transforms
     from h_transport_materials.records.units import ureg
 
@@ -315,6 +299,8 @@ def wizard_materials(data_dir):
             "density": float(density.m_as(_g_per_cm3(ureg))) if constant else None,
             "molar_mass": float(mass.m_as(_g_per_mol(ureg))) if mass is not None else None,
             "fraction": m.formula_units is None,
+            "names": contribute.material_names(m),
+            "code": m.code,
         }
     return out
 
@@ -370,6 +356,9 @@ def contribution(data_dir=build.DATA_DIR):
         "energy_units": wizard_energy_units(),
         # what a unit that needs more than a factor is converted with
         "materials": wizard_materials(data_dir),
+        # a material HTM does not have: which formula each kind takes, and the atomic weights
+        "material_kinds": {kind: k["formula"] for kind, k in contribute.MATERIAL_KINDS.items()},
+        "atomic_weights": build._load_yaml(Path(data_dir) / "elements.yaml")["atomic_weights"],
         "density_units": _simple_units(WIZARD_DENSITY_UNITS, _g_per_cm3),
         "molar_mass_units": _simple_units(WIZARD_MOLAR_MASS_UNITS, _g_per_mol),
     }

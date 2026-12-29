@@ -132,6 +132,10 @@ export interface MaterialConversion {
   molar_mass: number | null;
   /** whether the bot converts an atomic fraction in this material */
   fraction: boolean;
+  /** what it is called, the name shown first */
+  names: string[];
+  /** what the identifiers of its records start with */
+  code: string;
 }
 /** data/contribute.json, written by contribution in pages/build.py */
 export interface ContributeData {
@@ -142,6 +146,10 @@ export interface ContributeData {
   /** factors to eV; K is E / k_B */
   energy_units: UnitFactor[];
   materials: { [id: string]: MaterialConversion };
+  /** kinds of a material HTM does not have: the chemical formula each takes, if any */
+  material_kinds: { [kind: string]: 'element' | 'compound' | null };
+  /** g/mol */
+  atomic_weights: { [element: string]: number };
   /** factors to g/cm^3 and g/mol */
   density_units: UnitFactor[];
   molar_mass_units: UnitFactor[];

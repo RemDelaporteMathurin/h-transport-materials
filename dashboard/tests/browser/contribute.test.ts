@@ -151,6 +151,55 @@ test('a volume of gas: the wizard asks for its temperature and pressure', async 
   expect(sent).not.toHaveProperty('density');
 });
 
+test('a material that HTM does not have is added with its record, and kept for the next one', async ({ page }) => {
+  await crossref(page);
+  await page.goto('./contribute/?property=diffusivity&isotope=D&doi=10.1116/1.1492699');
+  await next(page);
+  await page.getByLabel('Material', { exact: true }).selectOption({ label: 'Not in this list' });
+  await next(page);
+  await expect(page.getByRole('alert')).toContainText('Give the name of the material.');
+
+  // a name HTM has
+  const name = page.getByLabel('Name of the new material');
+  await name.fill('Eurofer-97');
+  await page.getByRole('button', { name: 'Use EUROFER97' }).click();
+  await expect(page.getByLabel('Material', { exact: true })).toHaveValue('eurofer_97');
+  await page.getByLabel('Material', { exact: true }).selectOption({ label: 'Not in this list' });
+
+  await name.fill('Erbium oxide');
+  await page.getByLabel('Kind of material').selectOption('steel');
+  await expect(page.getByLabel('Chemical formula')).toHaveCount(0);
+  await page.getByLabel('Kind of material').selectOption('ceramic or compound');
+  await page.getByLabel('Chemical formula').fill('Er2O3');
+  await expect(page.getByText('htm:Er2O3-')).toBeVisible();
+  await next(page);
+
+  await page.getByLabel(/^An Arrhenius law/).check();
+  await page.getByLabel('Pre-exponential factor', { exact: true }).fill('4.1e-7');
+  await page.getByLabel('Unit of the pre-exponential factor').fill('m^2/s');
+  await page.getByLabel('Activation energy', { exact: true }).fill('0.9');
+  await page.getByLabel('Unit of the activation energy').fill('eV');
+  await expect(page.getByText('HTM has no diffusivity of this material yet')).toBeVisible();
+  await expect(page.locator('.plot .own-fit.given')).toHaveCount(1);
+  await next(page);
+  await next(page);
+  const href = await page.getByRole('link', { name: 'Open the filled form on GitHub' }).getAttribute('href');
+  const sent = Object.fromEntries(new URL(href!).searchParams);
+  expect(sent).toMatchObject({
+    title: 'New record: Erbium oxide diffusivity D (Frauenfelder 1969)',
+    material: 'not in this list (describe it below)',
+    material_name: 'Erbium oxide',
+    material_kind: 'ceramic or compound',
+    material_formula: 'Er2O3'
+  });
+
+  await page.getByRole('button', { name: 'Another record from this paper' }).click();
+  await expect(page.getByLabel('DOI')).toHaveValue('10.1116/1.1492699');
+  await next(page);
+  await expect(name).toHaveValue('Erbium oxide');
+  await expect(page.getByLabel('Diffusivity')).not.toBeChecked();
+});
+
 test('a DOI that Crossref does not know is said, and does not stop the wizard', async ({ page }) => {
   await crossref(page, false);
   await page.goto('./contribute/');

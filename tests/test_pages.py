@@ -193,6 +193,18 @@ def test_material_names_are_for_existing_materials(pages_build, dev_site):
     assert set(pages_build.MATERIAL_NAMES) <= {m["id"] for m in db["materials"]}
     assert pages_build.material_name("1020_steel") == "1020 steel"
     assert pages_build.material_name("tungsten") == "Tungsten"
+    # a material added by the bot has a name of its own
+    assert pages_build.material_name("cna9_steel", "CNA9 steel") == "CNA9 steel"
+
+
+def test_kinds_of_new_materials_have_a_group(pages_build):
+    from h_transport_materials.records import contribute
+
+    groups = {kind: pages_build.material_group(k["families"]) for kind, k in contribute.MATERIAL_KINDS.items()}
+    assert groups == {
+        "pure metal": "Pure metals", "steel": "Steels", "other alloy": "Alloys", "liquid metal": "Liquid metals",
+        "molten salt": "Molten salts", "ceramic or compound": "Ceramics and carbon", "carbon material": "Ceramics and carbon",
+    }
 
 
 def test_released_versions_are_served_unchanged(site):
@@ -230,6 +242,9 @@ def test_the_wizard_fills_the_new_record_form(pages_build, dev_site):
     assert data["fields"]["property"]["options"] == list(contribute.PROPERTIES)
     assert data["fields"]["form"]["options"] == list(contribute.FORMS)
     assert contribute.OTHER_MATERIAL in data["fields"]["material"]["options"]
+    assert list(data["material_kinds"]) == data["fields"]["material_kind"]["options"]
+    assert data["materials"]["eurofer_97"]["names"][0] == "EUROFER97"
+    assert data["materials"]["tungsten"]["code"] == "W"
 
 
 def test_the_units_of_the_wizard_build_to_its_factors(pages_build):
