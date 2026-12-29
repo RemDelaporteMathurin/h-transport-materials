@@ -1,0 +1,61 @@
+id: htm:HastelloyXR-P-H-sakaba2006
+property: permeability
+law: sieverts
+material: hastelloy_xr
+isotope: H
+method: unknown
+source:
+  doi: 10.1016/j.jnucmat.2006.03.008
+  location: abstract + figure 7
+reported:
+  form: points
+  file: HastelloyXR-P-H-sakaba2006.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: bar*m^3/m/s/Pa^0.5
+    scale: log10
+  digitised_from: Fig 7
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 7.8e-09
+      unit: bar*m^3/m/s/Pa^0.5
+      unit_as_printed: m^3(STP)/m/s/Pa^0.5
+    act_energy:
+      value: 65.8
+      unit: kJ/mol
+    range:
+      value:
+      - 707.0
+      - 900.0
+      unit: K
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: paper
+  rationale: The paper gives the hydrogen as a volume of gas (m^3(STP)/m/s/Pa^0.5), measured at 0 °C and
+    1 bar. The ideal gas law gives moles of H2 molecules.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 459
+    commit: f2178b799ff16a4704a2b34fe309fbdd91b2c457
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #458: check the values, units and location against the paper'
+    - 'amount of gas: moles of H2 molecules; check whether HTM counts atoms (a factor 2)'
+    - 'new material `hastelloy_xr`: check its name, families, composition and code (`HastelloyXR`)'
