@@ -42,8 +42,18 @@ reported:
   selection_note: The fits almost overlap so let's use the authors fit for simplicity
 note: tritium recoil injection technique
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #438: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 439
+    commit: 6047ad80c3dd1a50ba07b46d09a7d4520c95bfba
+    note: 'Verified against the paper. Decided to keep the author''s fit for simplicity, only one point
+      differs by more than 10% (at low temperature)
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #438: check the values, units and location against the paper'
