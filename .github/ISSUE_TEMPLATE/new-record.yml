@@ -85,6 +85,7 @@ body:
     - graphite
     - hastelloy_n
     - hastelloy_x
+    - hastelloy_xr
     - incoloy_800
     - inconel_600
     - inconel_625
