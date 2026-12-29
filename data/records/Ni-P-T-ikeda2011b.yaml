@@ -1,0 +1,71 @@
+id: htm:Ni-P-T-ikeda2011b
+property: permeability
+law: sieverts
+material: nickel
+isotope: T
+method: gas-permeation
+sample:
+  form: circular disc sheets of pure nickel with 25–30 mm in diameter, 0.2 mm in thickness
+  purity: 99.95%
+  surface: both surfaces of the membrane were polished to mirror finish
+source:
+  doi: 10.1016/j.jnucmat.2010.12.116
+  location: Fig 4 + Sec 3.2
+reported:
+  form: points
+  file: Ni-P-T-ikeda2011b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol/m/s/Pa^0.5
+  y_error:
+    columns:
+    - 2
+    - 3
+    given_as: positions
+    meaning: not_stated
+  digitised_from: Fig 4
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 7.02e-07
+      unit: mol/m/s/Pa^0.5
+    act_energy:
+      value: 52.8
+      unit: kJ/mol
+    pre_exp_uncertainty:
+      value: 4.2e-07
+      unit: mol/m/s/Pa^0.5
+      meaning: not_stated
+    act_energy_uncertainty:
+      value: 2.4
+      unit: kJ/mol
+      meaning: not_stated
+    range:
+      value:
+      - 298.0
+      - 353.0
+      unit: K
+  selected: author_fit
+  selection_note: In Fig 4 the authors show good agreement with the literature + it almost matches our
+    own fit
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 447
+    commit: da29059785c7c4764d14dd7a6b6e4b2dc2baf88e
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #443: check the values, units and location against the paper'
