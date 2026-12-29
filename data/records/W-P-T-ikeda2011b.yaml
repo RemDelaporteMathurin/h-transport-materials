@@ -1,0 +1,68 @@
+id: htm:W-P-T-ikeda2011b
+property: permeability
+law: sieverts
+material: tungsten
+isotope: T
+method: gas-permeation
+sample:
+  form: circular disc sheets of pure tungsten with 25–30 mm in diameter, 0.2 mm in thickness
+  purity: 99.95%
+  surface: both surfaces of the membrane were polished to mirror finish
+source:
+  doi: 10.1016/j.jnucmat.2010.12.116
+  location: Sec 3.2 + Figure 6
+reported:
+  form: points
+  file: W-P-T-ikeda2011b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol/m/s/Pa^0.5
+  digitised_from: Fig. 6
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.21e-05
+      unit: mol/m/s/Pa^0.5
+    act_energy:
+      value: 57.8
+      unit: kJ/mol
+    pre_exp_uncertainty:
+      value: 2.4e-06
+      unit: mol/m/s/Pa^0.5
+      meaning: not_stated
+    act_energy_uncertainty:
+      value: 0.9
+      unit: kJ/mol
+      meaning: not_stated
+    range:
+      value:
+      - 298.0
+      - 353.0
+      unit: K
+  selected: htm_refit
+  selection_note: 'The printed pre-exponential factor (1.21e-5) is about 100 times above the points of
+    Fig. 6, with the same activation energy; 1.21e-7 fits them. The points are used: doi:10.13182/FST11-A12707
+    replots them unchanged and finds plasma-driven permeation more than 10 times larger, which the printed
+    equation contradicts. To confirm: that paper labels the same values as normalised to 300 Pa, so they
+    could be too high by a factor of 17.'
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 451
+    commit: e6350498504e91668d7b331610e113eab64b89dc
+    note: 'Verified against the original paper + a follow up paper reproducing the data doi:10.13182/FST11-A12707
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #450: check the values, units and location against the paper'
