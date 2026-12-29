@@ -1,0 +1,58 @@
+id: htm:Ni-D-T-ikeda2011b
+property: diffusivity
+material: nickel
+isotope: T
+method: gas-permeation
+sample:
+  form: circular disc sheets of pure nickel with 25–30 mm in diameter, 0.2 mm in thickness
+  purity: 99.95%
+  surface: both surfaces of the membrane were polished to mirror finish
+source:
+  doi: 10.1016/j.jnucmat.2010.12.116
+  location: Sec 3.1 + Figure 3
+reported:
+  form: points
+  file: Ni-D-T-ikeda2011b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m^2/s
+  y_error:
+    columns:
+    - 2
+    - 3
+    given_as: positions
+    meaning: not_stated
+  digitised_from: Fig 3
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 0.000977
+      unit: m^2/s
+    act_energy:
+      value: 60.3
+      unit: kJ/mol
+    pre_exp_uncertainty:
+      value: 0.00059
+      unit: m^2/s
+      meaning: not_stated
+    act_energy_uncertainty:
+      value: 2.1
+      unit: kJ/mol
+      meaning: not_stated
+    range:
+      value:
+      - 298.0
+      - 353.0
+      unit: K
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #445: check the values, units and location against the paper'
