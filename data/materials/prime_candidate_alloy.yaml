@@ -1,0 +1,10 @@
+id: prime_candidate_alloy
+code: PCA
+name: prime_candidate_alloy
+families:
+- steel
+- alloy
+- metal
+aliases:
+- Prime Candidate Alloy
+- Path A PCA
