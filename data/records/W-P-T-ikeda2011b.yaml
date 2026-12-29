@@ -47,10 +47,10 @@ reported:
       unit: K
   selected: htm_refit
   selection_note: 'The printed pre-exponential factor (1.21e-5) is about 100 times above the points of
-    Fig. 6, with the same activation energy. The points are used: with the diffusivities of Fig. 5 they
-    give a more plausible solubility than the printed equations. The text (agreement with Frauenfelder
-    when extrapolated) favours the printed equation: to be confirmed. The equation prints mol m-3; the
-    axis of Fig. 6 gives mol m-1.'
+    Fig. 6, with the same activation energy; 1.21e-7 fits them. The points are used: doi:10.13182/FST11-A12707
+    replots them unchanged and finds plasma-driven permeation more than 10 times larger, which the printed
+    equation contradicts. To confirm: that paper labels the same values as normalised to 300 Pa, so they
+    could be too high by a factor of 17.'
 curation:
   status: draft
   contributed_by:
