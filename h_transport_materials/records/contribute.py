@@ -81,6 +81,15 @@ MEANINGS = {
     "lowest and highest values": "min_max",
     "accuracy of the instruments": "instrument",
 }
+# What the volume of a gas is measured at. HTM takes the first when the paper does not say
+GAS_REFERENCES = {
+    "0 °C and 1 atm": {"T_ref": "273.15 K", "pressure": "atm"},
+    "0 °C and 1 bar": {"T_ref": "273.15 K", "pressure": "bar"},
+    "20 °C and 1 atm": {"T_ref": "293.15 K", "pressure": "atm"},
+    "25 °C and 1 atm": {"T_ref": "298.15 K", "pressure": "atm"},
+    "the paper does not say": None,
+}
+DEFAULT_GAS_REFERENCE = next(iter(GAS_REFERENCES))
 CHANGE_KINDS = {
     "Change the values": "change",
     "Only flag it for a verifier": "flag",
@@ -251,6 +260,42 @@ def _value_fields():
     ]
 
 
+def _conversion_fields():
+    """What some units need to be converted: only in the form of a new record"""
+    return [
+        _markdown(
+            "**Units that need more.** Leave these empty, unless the unit above counts the hydrogen as a volume of"
+            " gas, as in cm^3(STP) or torr L, as an atomic fraction, as in at.%, appm or H/M, or gives it per gram"
+            " of material."
+        ),
+        _dropdown(
+            "gas_reference",
+            "Temperature and pressure of the gas volume",
+            GAS_REFERENCES,
+            "Only for a volume of gas. What the paper means by STP or NTP: papers do not all mean the same",
+        ),
+        _input(
+            "density",
+            "Density of the material",
+            "Only for an atomic fraction or a value per gram, with its unit. Empty: the density HTM has, if any",
+            "8.9 g/cm^3",
+        ),
+        _input(
+            "molar_mass",
+            "Molar mass of the material",
+            "Only for an atomic fraction: the mean mass per mole of atoms, with its unit. Empty: from the composition"
+            " HTM has, if any",
+            "58.69 g/mol",
+        ),
+        _input(
+            "conversion_source",
+            "Where the density and molar mass come from",
+            "Needed if you gave one: a place in the paper, or another reference",
+            "Table 1 of the paper",
+        ),
+    ]
+
+
 def new_record_form(material_ids):
     """The issue form that adds a record"""
     return {
@@ -280,6 +325,7 @@ def new_record_form(material_ids):
             _dropdown("method", "Method", METHODS, required=True, default=METHODS.index("unknown")),
             _dropdown("form", "What the paper gives", FORMS, required=True),
             *_value_fields(),
+            *_conversion_fields(),
             _input("sample_form", "Sample", placeholder="polycrystalline foil, 0.1 mm thick"),
             _input("sample_purity", "Purity", placeholder="99.95%"),
             _input("sample_surface", "Surface", placeholder="electropolished"),
@@ -498,10 +544,10 @@ def parse_unit(text):
     printed = text.strip()
     s = _plain(printed).replace("·", "*").replace("⋅", "*").replace("°C", "degC").replace("ºC", "degC")
     s = re.sub(r"(?:cm\^?3|cc)\s*\(?STP\)?", "ccSTP", s, flags=re.I)
-    s = re.sub(r"√\s*\(?Pa\)?", "Pa^0.5", s)
+    s = re.sub(r"(?:√|\bsqrt)\s*(?:\(\s*([A-Za-z]+)\s*\)|([A-Za-z]+))", lambda m: f"{m.group(1) or m.group(2)}^0.5", s)
     s = re.sub(r"(?<=[A-Za-z\d])\.(?=[A-Za-z])", "*", s)  # m2.s-1
     s = re.sub(r"(?<=[A-Za-z])(-?\d+(?:[./]\d+)?)(?![\w.])", r"^\1", s)  # cm2, s-1, Pa0.5
-    s = re.sub(r"\^\(?(-?)1/2\)?", lambda m: f"^{m.group(1)}0.5", s)
+    s = re.sub(r"\^(?:\((-?)1/2\)|(-?)1/2)", lambda m: f"^{m.group(1) or m.group(2) or ''}0.5", s)
     units.unit(s)
     return s, (printed if printed != s else None)
 
@@ -522,6 +568,97 @@ def per_particle(unit, target):
         if (q * units.ureg.particle**power).is_compatible_with(target):
             return f"{unit}{'/' if power < 0 else '*'}particle" + ("^2" if abs(power) == 2 else "")
     return unit
+
+
+# A volume of gas: cm^3(STP), m3 STP, L (NTP), or with N for normal, Nm^3
+_VOLUME = r"(?:[dcm]?m\^?3|cc|[mM][lL]|[lL])"
+_GAS_VOLUME = re.compile(
+    rf"(?<![A-Za-z])(?:({_VOLUME})\s*(?:\(\s*(?i:STP|NTP)\s*\)|(?i:STP|NTP)(?![A-Za-z]))|N(c?m\^?3|[mM]?[lL])(?![A-Za-z]))\s*"
+)
+# An atomic fraction, and the name pint has for it
+_FRACTIONS = [
+    (re.compile(r"\bat(?:om(?:ic)?)?\.?\s*(?:%|percent\b)", re.I), "percent"),
+    (re.compile(r"\bappm\b|\bat(?:om(?:ic)?)?\.?\s*ppm\b", re.I), "ppm"),
+    (re.compile(r"\bat(?:om(?:ic)?)?\.?\s*fr(?:action\b|ac\b\.?|\b\.?)", re.I), "atfr"),
+    (re.compile(r"(?<![A-Za-z])(?:[HDT]/M(?:e|etal)?|\[[HDT]\]/\[M(?:e|etal)?\])(?![A-Za-z])"), "atfr"),
+]
+_MASS_FRACTION = re.compile(r"\bw(?:eigh)?t\.?\s*(?:%|ppm)|\bwppm\b|\bmass\s*(?:%|ppm)", re.I)
+_BARE_FRACTION = re.compile(r"%|\bpp[mb]\b", re.I)
+
+
+class UnitProblem(ValueError):
+    """A unit that is read, but cannot be converted as it is: the message is for the contributor"""
+
+    def __init__(self, message, maintainer=False):
+        super().__init__(message)
+        self.maintainer = maintainer
+
+
+def read_unit(text, target, pressure="atm"):
+    """A unit of a value as typed, and what its conversion needs besides the unit
+
+    Args:
+        text (str): the unit as typed
+        target (pint.Unit): the unit of the database for the value
+        pressure (str): the pressure volumes of gas are measured at (GAS_REFERENCES)
+
+    Returns:
+        tuple: the unit pint reads, the unit as printed or None, and a tuple of
+            needs, in the order of the transformations: "gas" (a volume of gas,
+            its amount being pressure x volume), "mass" (per unit mass of
+            material), "fraction" (atomic fraction)
+    """
+    printed = text.strip()
+    s = _plain(printed)
+    if _MASS_FRACTION.search(s):
+        raise UnitProblem(
+            f"`{printed}` is a fraction of the mass, which the form cannot convert: a maintainer has to write this record.",
+            maintainer=True,
+        )
+    fraction = False
+    for pattern, name in _FRACTIONS:
+        s, n = pattern.subn(name + " ", s)
+        fraction = fraction or n > 0
+    if not fraction and _BARE_FRACTION.search(s):
+        raise UnitProblem(f"`{printed}` does not say a fraction of what. For an atomic fraction, write at.% or appm.")
+    s = _GAS_VOLUME.sub(lambda m: f"{pressure}*{m.group(1) or m.group(2)} ", s).strip()
+    s = re.sub(r"\s+", " ", re.sub(r"\s+(?=[/*^)]|$)", "", s))
+    unit, _ = parse_unit(s)
+    unit = per_particle(unit, target)
+    u = units.ureg
+    q = units.quantity(1, unit)
+    gas, density, molar_mass = u.J / u.mol, u.g / u.cm**3, u.g / u.mol
+
+    def gives(factor):
+        return (q * factor).is_compatible_with(target)
+
+    needs = ()
+    if not q.is_compatible_with(target):
+        if gives(1 / gas):
+            needs = ("gas",)
+        elif gives(1 * density):
+            needs = ("mass",)
+        elif gives(density / gas):
+            needs = ("gas", "mass")
+        elif gives(density / molar_mass) and fraction:
+            needs = ("fraction",)
+        elif gives(density / molar_mass) or gives(density**2 / molar_mass):
+            raise UnitProblem(
+                f"`{printed}` does not say how the hydrogen is counted. For a volume of gas, write cm^3(STP) or"
+                " m^3(STP); for an atomic fraction, write at.fr., at.% or appm."
+            )
+    return unit, (printed if printed != unit else None), needs
+
+
+def parse_quantity(text, unit):
+    """'8.9 g/cm³' -> '8.9 g/cm^3', a quantity compatible with unit (ValueError otherwise)"""
+    m = re.fullmatch(r"([-+]?[\d.,]+(?:\s*[x×·*]\s*10\^?[-+]?\d+|[eE][-+]?\d+)?)\s*([A-Za-z].*)", _plain(text))
+    if not m:
+        raise ValueError(text)
+    value, typed = parse_number(m.group(1)), parse_unit(m.group(2))[0]
+    if value <= 0 or not units.quantity(value, typed).is_compatible_with(unit):
+        raise ValueError(text)
+    return f"{value!r} {typed}"
 
 
 def parse_points(text):
@@ -635,6 +772,10 @@ class _Reader:
         self.problems = []
         # unit field -> unit of the database, once the property is known
         self.targets = {}
+        # a new record can be given transformations: unit field -> (needs, unit as typed)
+        self.can_transform = False
+        self.needs = {}
+        self._gas_reference = _UNSET
 
     def text(self, fid, label, required=False):
         value = self.fields.get(fid)
@@ -670,6 +811,18 @@ class _Reader:
         text = self.text(fid, label, required)
         if text is None:
             return None
+        if fid in self.targets and fid != "act_energy_unit":
+            try:
+                found = self._value_unit(fid, text)
+            except UnitProblem as e:
+                if e.maintainer:
+                    raise ContributionError(f"**{label}**: {e}", maintainer=True) from e
+                self.problems.append(f"**{label}**: {e}")
+                return None
+            except ValueError:
+                found = None  # said below
+            if found:
+                return found
         try:
             unit, printed = parse_unit(text)
         except ValueError:
@@ -682,6 +835,124 @@ class _Reader:
             if counted != unit:
                 unit, printed = counted, text.strip()
         return unit, printed
+
+    def _value_unit(self, fid, text):
+        """(unit, as printed) of a value whose unit needs a transformation, or None when it needs none"""
+        target = self.targets[fid]
+        if not self.can_transform:
+            try:  # cm^3(STP) alone is a unit of its own, with HTM's definition of STP
+                if units.quantity(1, parse_unit(text)[0]).is_compatible_with(target):
+                    return None
+            except ValueError:
+                pass
+        unit, printed, needs = read_unit(text, target)
+        if not needs:
+            return None
+        if not self.can_transform:
+            raise ContributionError(
+                f"The unit `{text.strip()}` needs a transformation of the values, which this form cannot add.",
+                maintainer=True,
+            )
+        if "gas" in needs:
+            unit, printed, needs = read_unit(text, target, self.gas_reference()[0]["pressure"])
+        self.needs[fid] = (needs, text.strip())
+        return unit, printed
+
+    def gas_reference(self):
+        """(temperature and pressure of the volumes of gas, their label, whether the paper gives them)"""
+        if self._gas_reference is _UNSET:
+            found = self.choice("gas_reference", "Temperature and pressure of the gas volume", GAS_REFERENCES)
+            stated = found not in (_UNSET, None)
+            reference = found if stated else GAS_REFERENCES[DEFAULT_GAS_REFERENCE]
+            self._gas_reference = (reference, _label(GAS_REFERENCES, reference), stated)
+        return self._gas_reference
+
+    def material_property(self, fid, label, unit, example, known, why):
+        """A property of the material as typed, or None when HTM has it"""
+        text = self.text(fid, label)
+        if text is None:
+            if not known:
+                self.problems.append(f"**{label}** is empty: {why}")
+            return None
+        try:
+            return parse_quantity(text, unit)
+        except ValueError:
+            self.problems.append(f"**{label}**: cannot read `{text}`. Write it with its unit, like {example}.")
+            return None
+
+    def transformations(self, names, material, isotope):
+        """The transformations the units of the values need
+
+        Args:
+            names (dict): unit field -> what a transformation calls its values (applies_to)
+            material (Material): None if it is not known
+            isotope (str): H, D or T
+        """
+        found = {name: self.needs[fid] for fid, name in names.items() if fid in self.needs}
+        if not found or material is None:
+            return []
+
+        def step(need, op, params, origin, rationale):
+            who = [name for name, (needs, _) in found.items() if need in needs]
+            if not who:
+                return []
+            typed = " and ".join(dict.fromkeys(found[name][1] for name in who))
+            out = {"op": op, "params": params, "origin": origin, "rationale": rationale.replace("{typed}", typed)}
+            if len(who) < len(names):
+                out["applies_to"] = who
+            return [out]
+
+        needed = {need for needs, _ in found.values() for need in needs}
+        out = []
+        if "gas" in needed:
+            reference, label, stated = self.gas_reference()
+            measured = f"measured at {label}" if stated else f"without its temperature and pressure: HTM takes {label}"
+            out += step(
+                "gas", "gas_volume_to_amount", {"T_ref": reference["T_ref"]}, "paper" if stated else "htm",
+                f"The paper gives the hydrogen as a volume of gas ({{typed}}), {measured}. The ideal gas law gives"
+                f" moles of {isotope}2 molecules.",
+            )
+        if needed & {"mass", "fraction"}:
+            if "fraction" in needed and material.formula_units is not None:
+                raise ContributionError(
+                    f"An atomic fraction in `{material.id}` can be per atom or per formula unit: a maintainer has to"
+                    " write its conversion.",
+                    maintainer=True,
+                )
+            rho = material.density
+            density = self.material_property(
+                "density", "Density of the material", units.ureg.g / units.ureg.cm**3, "8.9 g/cm^3",
+                rho is not None and rho.form == "constant",
+                f"HTM has no density of `{material.id}`. The unit needs one."
+                if rho is None
+                else f"HTM's density of `{material.id}` depends on temperature. Give the one to use.",
+            )
+            molar_mass = None
+            if "fraction" in needed:
+                molar_mass = self.material_property(
+                    "molar_mass", "Molar mass of the material", units.ureg.g / units.ureg.mol, "58.69 g/mol",
+                    material.composition is not None,
+                    f"HTM has no composition of `{material.id}` to compute it from. The unit needs it.",
+                )
+            source = None
+            if density or molar_mass:
+                source = self.text("conversion_source", "Where the density and molar mass come from", required=True)
+            source = _oneline(source or "").rstrip(".")
+            rho_text = f"a density of {density} ({source})" if density else "HTM's density of the material"
+            with_density = {"density": density} if density else {}
+            out += step(
+                "mass", "mass_to_volume_basis", with_density, "htm",
+                f"The paper gives a value per unit mass of the material ({{typed}}). Converted to a value per unit"
+                f" volume with {rho_text}.",
+            )
+            mass_text = f"a molar mass of {molar_mass} ({source})" if molar_mass else "the molar mass of its composition"
+            out += step(
+                "fraction", "mole_fraction_to_concentration",
+                {"per": "atom", **with_density, **({"molar_mass": molar_mass} if molar_mass else {})}, "htm",
+                f"The paper gives an atomic fraction ({{typed}}): {isotope} atoms per atom of the material. Converted"
+                f" to a concentration with {rho_text} and {mass_text}.",
+            )
+        return out
 
     def quantity(self, fid, label, required=False):
         """{value, unit[, unit_as_printed]} from the value and unit fields, or None"""
@@ -879,6 +1150,7 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     if prop is not _UNSET and law is not _UNSET and (prop in ("solubility", "permeability")) == (law is not None):
         target = units.NORMALIZED_UNITS[(prop, law)]
         r.targets = {"pre_exp_unit": target, "y_unit": target, "act_energy_unit": units.ENERGY_UNIT}
+        r.can_transform = True
 
     if material is not None:
         # typed by hand in an edited issue: the case and the spacing do not matter
@@ -929,6 +1201,14 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
             if choice not in (_UNSET, None):
                 reported["selected"] = choice
                 reported["selection_note"] = r.text("fit_note", "Why that fit", required=True)
+    names = {
+        "arrhenius": {"pre_exp_unit": "reported"},
+        "points": {"y_unit": "points"},
+        "points_and_fit": {"pre_exp_unit": "author_fit", "y_unit": "points"},
+    }
+    transformations = []
+    if r.needs:
+        transformations = r.transformations(names[form], materials.get(material), isotope)
     r.check()
 
     try:
@@ -962,11 +1242,16 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     if reported["form"] == "points":
         reported["file"] = f"{stem}.csv"
     record["reported"] = reported
+    if transformations:
+        record["transformations"] = transformations
     if fields.get("notes"):
         record["note"] = fields["notes"]
     flags = [f"submitted through issue #{issue}: check the values, units and location against the paper"]
     if not location:
         flags.append("the location in the paper (table, equation or figure) is not given")
+    gas = any(t["op"] == "gas_volume_to_amount" for t in transformations)
+    if gas:
+        flags.append(f"amount of gas: moles of {isotope}2 molecules; check whether HTM counts atoms (a factor 2)")
     who = _who(author, fields.get("orcid"))
     record["curation"] = {"status": "draft", "contributed_by": [who] if who else [], "flags": flags}
     _validate(record)
@@ -993,6 +1278,11 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
         )
     if reported["form"] == "arrhenius" and "range" not in reported:
         warnings.append("No temperature range: the record cannot say where the law is valid.")
+    if gas and not r.gas_reference()[2]:
+        warnings.append(
+            f"The volume of gas is taken at {DEFAULT_GAS_REFERENCE}, since the temperature and pressure are not given."
+            " If the paper gives them, edit this issue."
+        )
     if not location:
         warnings.append("Where in the paper is empty: a verifier will need to find the values.")
 
@@ -1019,6 +1309,9 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
             f"**New record** `{record_id}`: {prop.replace('_', ' ')} of {isotope} in {material}.",
             f"**Source**: {src}" + (" (new source file, from doi.org: check the title and authors)" if fetched else ""),
             "**As typed**\n\n" + _table([r_ for r_ in typed if r_[1] != "not given" or r_[0] == "Range"]),
+        ]
+        + (["**Conversions**\n\n" + "\n".join(f"- {t['rationale']}" for t in transformations)] if transformations else [])
+        + [
             "**Normalised by HTM**\n\n" + _table(_normalized_rows(built)),
         ]
         + (["**Warnings**\n\n" + "\n".join(f"- {w}" for w in warnings)] if warnings else [])

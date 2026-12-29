@@ -247,6 +247,191 @@ def test_per_particle_leaves_other_units():
     assert contribute.per_particle("K", units.ENERGY_UNIT) == "K"
 
 
+# --- units that need a transformation -------------------------------------------------
+
+GAS_LAW = {
+    **FRAUENFELDER,
+    "property": "Permeability",
+    "law": "Sieverts' law (pressure^0.5)",
+    "material": "nickel",
+    "pre_exp": "2.6e-9",
+    "pre_exp_unit": "m³(STP)/m/s/√Pa",
+    "act_energy": "62.7",
+    "act_energy_unit": "kJ/mol",
+    "gas_reference": "0 °C and 1 atm",
+}
+FRACTION = {
+    **GAS_LAW,
+    "property": "Solubility",
+    "pre_exp": "2.0",
+    "pre_exp_unit": "at.%/atm^0.5",
+    "density": "8.9 g/cm³",
+    "conversion_source": "Table 1 of the paper",
+}
+PARTICLES = 6.02214076e23
+
+
+def _built_from(c, data):
+    c.write(data)
+    return next(r for r in build.build(data)["records"] if r["id"] == c.record_id)
+
+
+def test_a_volume_of_gas(data):
+    c = contribute.new_record(GAS_LAW, data, issue=1, fetch=fetch)
+    rec = _record(c)
+    assert rec["reported"]["pre_exp"] == {
+        "value": 2.6e-9, "unit": "atm*m^3/m/s/Pa^0.5", "unit_as_printed": "m³(STP)/m/s/√Pa",
+    }
+    (step,) = rec["transformations"]
+    assert (step["op"], step["params"], step["origin"]) == ("gas_volume_to_amount", {"T_ref": "273.15 K"}, "paper")
+    assert "m³(STP)/m/s/√Pa" in step["rationale"] and "H2 molecules" in step["rationale"]
+    assert "applies_to" not in step
+    assert any("factor 2" in f for f in rec["curation"]["flags"])
+    assert step["rationale"] in c.summary
+    assert not c.warnings
+    built = _built_from(c, data)
+    # 1 m^3 of an ideal gas at 0 °C and 1 atm is 44.615 mol
+    assert built["normalized"]["pre_exp"]["value"] == pytest.approx(2.6e-9 * 44.615 * PARTICLES, rel=1e-4)
+    assert built["normalized"]["act_energy"]["value"] == pytest.approx(0.64984, rel=1e-4)
+    assert built["htm_assumptions"] == []
+
+
+@pytest.mark.parametrize("reference, moles", [
+    ("0 °C and 1 bar", 44.031), ("20 °C and 1 atm", 41.571), ("25 °C and 1 atm", 40.874),
+])
+def test_the_temperature_and_pressure_of_a_volume_of_gas(data, reference, moles):
+    built = _built_from(contribute.new_record({**GAS_LAW, "gas_reference": reference}, data, fetch=fetch), data)
+    assert built["normalized"]["pre_exp"]["value"] == pytest.approx(2.6e-9 * moles * PARTICLES, rel=1e-4)
+
+
+@pytest.mark.parametrize("given", ["the paper does not say", None])
+def test_a_volume_of_gas_the_paper_does_not_define(data, given):
+    c = contribute.new_record({**GAS_LAW, "gas_reference": given}, data, fetch=fetch)
+    built = _built_from(c, data)
+    assert built["normalized"]["pre_exp"]["value"] == pytest.approx(2.6e-9 * 44.615 * PARTICLES, rel=1e-4)
+    (assumption,) = built["htm_assumptions"]
+    assert "HTM takes 0 °C and 1 atm" in assumption["rationale"]
+    assert any("0 °C and 1 atm" in w for w in c.warnings)
+
+
+def test_pressure_times_volume(data):
+    fields = {**GAS_LAW, "pre_exp_unit": "torr L/cm/s/torr^0.5", "gas_reference": "25 °C and 1 atm"}
+    c = contribute.new_record(fields, data, fetch=fetch)
+    assert _record(c)["transformations"][0]["params"] == {"T_ref": "298.15 K"}
+    expected = 2.6e-9 * 133.322 * 1e-3 / (8.314463 * 298.15) * 100 / 133.322**0.5 * PARTICLES
+    assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(expected, rel=1e-4)
+
+
+def test_an_atomic_fraction(data):
+    c = contribute.new_record(FRACTION, data, fetch=fetch)
+    (step,) = _record(c)["transformations"]
+    assert step["op"] == "mole_fraction_to_concentration"
+    assert step["params"] == {"per": "atom", "density": "8.9 g/cm^3"}
+    assert step["origin"] == "htm" and "Table 1 of the paper" in step["rationale"]
+    expected = 0.02 * 8.9e6 / 58.6934 / 101325**0.5 * PARTICLES
+    assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(expected, rel=1e-4)
+
+
+def test_a_density_typed_goes_before_the_one_of_htm(data):
+    fields = {**FRACTION, "material": "palladium", "pre_exp_unit": "appm/Pa^0.5"}
+    empty = {"density": None, "conversion_source": None}
+    c = contribute.new_record({**fields, **empty}, data, fetch=fetch)
+    assert _record(c)["transformations"][0]["params"] == {"per": "atom"}
+    known = _built_from(c, data)["normalized"]["pre_exp"]["value"]
+    typed = _built_from(contribute.new_record({**fields, "density": "6.0096 g/cm^3"}, data, fetch=fetch), data)
+    assert typed["normalized"]["pre_exp"]["value"] == pytest.approx(known / 2)
+    c = contribute.new_record(
+        {**fields, **empty, "molar_mass": "212.84 g/mol", "conversion_source": "x {y}"}, data, fetch=fetch
+    )
+    typed = _built_from(c, data)
+    assert typed["normalized"]["pre_exp"]["value"] == pytest.approx(known / 2)
+
+
+def test_a_volume_of_gas_per_gram(data):
+    fields = {**FRACTION, "pre_exp_unit": "cm^3(STP)/g/atm^0.5"}
+    c = contribute.new_record(fields, data, fetch=fetch)
+    assert [t["op"] for t in _record(c)["transformations"]] == ["gas_volume_to_amount", "mass_to_volume_basis"]
+    expected = 2 * 44.615 * 8.9 / 101325**0.5 * PARTICLES
+    assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(expected, rel=1e-4)
+
+
+def test_moles_per_gram(data):
+    c = contribute.new_record({**FRACTION, "pre_exp_unit": "mol/g/Pa^0.5"}, data, fetch=fetch)
+    assert [t["op"] for t in _record(c)["transformations"]] == ["mass_to_volume_basis"]
+    assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(2 * 8.9e6 * PARTICLES)
+
+
+def test_the_points_and_the_law_in_different_units(data):
+    """The same law in both: they only agree if each is converted in its own way"""
+    k = 62.7e3 / 8.314463
+    points = "\n".join(f"{T}, {2.6e-9 * 44.615 * math.exp(-k / T)}" for T in (500, 600, 700, 800))
+    fields = {**GAS_LAW, "form": POINTS_AND_FIT, "points": points, "x_axis": "T (K)", "y_unit": "mol/m/s/Pa^0.5",
+              "t_min": "500", "t_max": "800"}
+    c = contribute.new_record(fields, data, fetch=fetch)
+    (step,) = _record(c)["transformations"]
+    assert step["applies_to"] == ["author_fit"]
+    assert _built_from(c, data)["normalized"]["fit_discrepancy"]["max_relative"] < 1e-3
+    # and written once when both need it
+    gas = "\n".join(f"{T}, {2.6e-3 * math.exp(-k / T)}" for T in (500, 600, 700, 800))
+    c = contribute.new_record({**fields, "points": gas, "y_unit": "cm^3(STP)/m/s/Pa^0.5"}, data, fetch=fetch)
+    (step,) = _record(c)["transformations"]
+    assert "applies_to" not in step
+    assert "m³(STP)/m/s/√Pa and cm^3(STP)/m/s/Pa^0.5" in step["rationale"]
+
+
+def test_an_uncertainty_is_converted_with_its_value(data):
+    fields = {**GAS_LAW, "pre_exp_pm": "0.26e-9", "meaning": "standard deviation"}
+    n = _built_from(contribute.new_record(fields, data, fetch=fetch), data)["normalized"]
+    u = n["uncertainty"]["pre_exp"]
+    assert u["high"] / n["pre_exp"]["value"] == pytest.approx(1.1)
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"pre_exp_unit": "m^3/m/s/Pa^0.5"}, "does not say how the hydrogen is counted"),
+    ({"property": "Solubility", "pre_exp_unit": "cm^3/cm^3/atm^0.5"}, "does not say how the hydrogen is counted"),
+    ({"property": "Solubility", "pre_exp_unit": "%/atm^0.5"}, "does not say a fraction of what"),
+    ({**FRACTION, "density": None}, "HTM has no density of `nickel`"),
+    ({**FRACTION, "material": "lipb", "density": None}, "depends on temperature"),
+    ({**FRACTION, "material": "316l_steel"}, "HTM has no composition"),
+    ({**FRACTION, "density": "8.9"}, "with its unit, like 8.9 g/cm^3"),
+    ({**FRACTION, "density": "8.9 g/mol"}, "with its unit, like 8.9 g/cm^3"),
+    ({**FRACTION, "conversion_source": None}, "Where the density and molar mass come from"),
+    ({"gas_reference": "room temperature"}, "Temperature and pressure of the gas volume"),
+])
+def test_what_a_conversion_misses_is_asked_for(data, change, message):
+    with pytest.raises(ContributionError) as e:
+        contribute.new_record({**GAS_LAW, **change}, data, fetch=fetch)
+    assert len(e.value.problems) == 1, e.value.problems
+    assert message in e.value.problems[0]
+    assert not e.value.maintainer
+
+
+@pytest.mark.parametrize("change", [{"pre_exp_unit": "wt%/atm^0.5"}, {"material": "flibe"}])
+def test_conversions_left_to_a_maintainer(data, change):
+    with pytest.raises(ContributionError) as e:
+        contribute.new_record({**FRACTION, **change}, data, fetch=fetch)
+    assert e.value.maintainer
+
+
+@pytest.mark.parametrize("unit, stored", [
+    ("mol/(m s √Pa)", "mol/(m s Pa^0.5)"),
+    ("mol/(m s Pa^1/2)", "mol/(m s Pa^0.5)"),
+    ("mol/m/s/sqrt(bar)", "mol/m/s/bar^0.5"),
+])
+def test_square_roots_in_units(unit, stored):
+    assert contribute.parse_unit(unit) == (stored, unit)
+
+
+def test_the_change_form_cannot_add_a_conversion(data):
+    contribute.new_record({**GAS_LAW, "pre_exp_unit": "mol/m/s/Pa^0.5"}, data, fetch=fetch).write(data)
+    change = {"record": "htm:Ni-P-H-doe2025", "kind": "Change the values", "reason": "wrong unit"}
+    with pytest.raises(ContributionError) as e:
+        contribute.change_record({**change, "pre_exp_unit": "m^3(STP)/m/s/Pa^0.5"}, data)
+    assert e.value.maintainer
+    c = contribute.change_record({**change, "pre_exp_unit": "cm^3(STP)/m/s/Pa^0.5"}, data)
+    assert _record(c)["reported"]["pre_exp"]["unit"] == "ccSTP/m/s/Pa^0.5"
+
+
 def test_written_record_builds_and_loads(data):
     contribute.new_record(FRAUENFELDER, data, author="janedoe", issue=42, fetch=fetch).write(data)
     db = build.build(data)

@@ -277,7 +277,14 @@ is `dev`.
 - The bot reads a unit that counts without saying what as counting particles
   (`contribute.per_particle`): `eV` is `eV/particle`, `m^4/s` is
   `m^4/s/particle`, `m^-3 Pa^-0.5` is `particle/m^3/Pa^0.5`. The unit typed
-  is kept in `unit_as_printed`. The forms are generated from `contribute.py`: edit it,
+  is kept in `unit_as_printed`. A unit that needs a transformation
+  (`contribute.read_unit`: a volume of gas, a value per unit mass, an atomic
+  fraction) gets one from the bot in a new record; the change form leaves them
+  to a maintainer. In a new record a volume of gas is stored as pressure x
+  volume (`atm*cm^3/...`) with `gas_volume_to_amount`, at the temperature and
+  pressure the contributor gives (`GAS_REFERENCES`), and not as `ccSTP` or
+  `ccNTP`, whose definitions are HTM's (0 °C and 1 bar, 20 °C and 1 atm). The
+  forms are generated from `contribute.py`: edit it,
   then run `htm contribute form`. A test fails if they drift, including when
   a material is added to `data/materials`.
 - `.github/workflows/contribute.yml` (must be on `main`: issue events run from

@@ -17,7 +17,9 @@
   import { newFigure } from '#lib/digitize.ts';
   import { energy, number } from '#lib/format.ts';
   import {
+    asksFor,
     cleanDoi,
+    conversion,
     crossref,
     fields,
     FORM,
@@ -133,6 +135,8 @@
 
   // ---- the values ----
   const units = $derived(form ? unitsOf(form, property?.id, law) : []);
+  const converts = $derived(form && site ? conversion(draft, form, site.properties) : null);
+  const ofMaterial = $derived(form?.materials[draft.material ?? '']);
   const table = $derived(pointRows(draft.points ?? ''));
   const width = $derived(table.rows[0]?.length ?? 0);
   const shown = $derived(form && site ? preview(draft, form, site.properties) : null);
@@ -180,7 +184,7 @@
   const blocked = (k: number) => form && site && [...Array(k).keys()].some((s) => problems(s, draft, form!, site!.properties).length > 0);
 
   // ---- sending ----
-  const values = $derived(site ? fields(draft, site.properties) : {});
+  const values = $derived(form && site ? fields(draft, form, site.properties) : {});
   const issueTitle = $derived(site ? title(draft, site, found) : '');
   const issue = $derived(form && site ? issueAddress(site.repository, form, values, issueTitle) : null);
   let copied = $state(false);
@@ -197,6 +201,41 @@
 
   const f = (id: string) => form?.fields[id];
 </script>
+
+{#snippet conversionFields(all: boolean)}
+  {@const asked = (id: string) => all || asksFor(id, converts!.needs)}
+  {#if asked('gas_reference')}
+    <label class="field">
+      <span>{f('gas_reference')?.label}</span>
+      <select bind:value={draft.gas_reference}>
+        <option value={undefined} disabled>Choose</option>
+        {#each f('gas_reference')?.options ?? [] as o (o)}<option value={o}>{o}</option>{/each}
+      </select>
+      <small>What the paper means by STP or NTP: papers do not all mean the same. If it does not say, HTM takes {f('gas_reference')?.options?.[0]}, and says so in the record.</small>
+    </label>
+  {/if}
+  {#if asked('density')}
+    <label class="field">
+      <span>{f('density')?.label}{#if ofMaterial?.density}{' '}<em>(optional)</em>{/if}</span>
+      <input type="text" bind:value={draft.density} placeholder={f('density')?.placeholder} />
+      <small>{ofMaterial?.density ? `With its unit. Empty: ${number(ofMaterial.density)} g/cm³, the density HTM has.` : 'With its unit. HTM has no single density of this material.'}</small>
+    </label>
+  {/if}
+  {#if asked('molar_mass')}
+    <label class="field">
+      <span>{f('molar_mass')?.label}{#if ofMaterial?.molar_mass}{' '}<em>(optional)</em>{/if}</span>
+      <input type="text" bind:value={draft.molar_mass} placeholder={f('molar_mass')?.placeholder} />
+      <small>The mean mass per mole of atoms, with its unit. {ofMaterial?.molar_mass ? `Empty: ${number(ofMaterial.molar_mass)} g/mol, from the composition HTM has.` : 'HTM has no composition of this material.'}</small>
+    </label>
+  {/if}
+  {#if draft.density?.trim() && asked('density') || draft.molar_mass?.trim() && asked('molar_mass')}
+    <label class="field">
+      <span>{f('conversion_source')?.label}</span>
+      <input type="text" bind:value={draft.conversion_source} placeholder={f('conversion_source')?.placeholder} />
+      <small>A place in the paper, or another reference.</small>
+    </label>
+  {/if}
+{/snippet}
 
 <svelte:head>
   <title>Contribute a record | H-Transport Materials</title>
@@ -429,6 +468,16 @@
                   {#each f('meaning')?.options ?? [] as o (o)}<option value={o}>{o}</option>{/each}
                 </select>
               </label>
+            {/if}
+
+            {#if converts?.needs.size}
+              <h3>To convert the unit</h3>
+              {@render conversionFields(false)}
+            {:else if converts?.unknown}
+              <details open={Boolean(draft.gas_reference || draft.density || draft.molar_mass)}>
+                <summary>The unit counts a volume of gas, an atomic fraction, or is per gram of material</summary>
+                {@render conversionFields(true)}
+              </details>
             {/if}
 
             {#if draft.form === FORM.both}

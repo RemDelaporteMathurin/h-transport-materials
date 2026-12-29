@@ -17,6 +17,8 @@ import {
   preview,
   problems,
   title,
+  typedQuantity,
+  unitKey,
   type Draft
 } from '#lib/wizard.ts';
 
@@ -132,9 +134,70 @@ describe('the preview', () => {
   });
 });
 
+describe('units that need more than a factor', () => {
+  const gas: Draft = {
+    ...frauenfelder,
+    property: 'Permeability',
+    law: "Sieverts' law (pressure^0.5)",
+    material: 'nickel',
+    pre_exp: '2.6e-9',
+    pre_exp_unit: 'm³(STP)/m/s/√Pa',
+    act_energy: '62.7',
+    act_energy_unit: 'kJ/mol',
+    gas_reference: '0 °C and 1 atm'
+  };
+  const fraction: Draft = { ...gas, property: 'Solubility', pre_exp: '2', pre_exp_unit: 'at. %/atm^1/2', density: '8.9 g/cm³', conversion_source: 'Table 1' };
+  const at = (draft: Draft) => problems(2, draft, form, data.properties);
+  const law = (draft: Draft) => preview(draft, form, data.properties).law;
+  const N = 6.02214076e23;
+
+  test('a unit is the same whatever the way it is written', () => {
+    const same = ['m^3(STP)/m/s/Pa^0.5', 'm³(STP)/m/s/√Pa', 'm3 (STP) m-1 s-1 Pa-1/2', 'm^3 STP m⁻¹ s⁻¹ Pa⁻⁰·⁵', 'm^3(NTP)/(m s sqrt(Pa))', 'm³(STP)·m⁻¹·s⁻¹·Pa^(-0.5)'];
+    expect(new Set(same.map(unitKey)).size).toBe(1);
+    const different = [same[0]!, 'm^3/m/s/Pa^0.5', 'cm^3(STP)/m/s/Pa^0.5', 'm^3(STP)/m/s/Pa', 'mol/m/s/Pa^0.5'];
+    expect(new Set(different.map(unitKey)).size).toBe(different.length);
+    expect(unitKey('at.%/atm^0.5')).toBe(unitKey('atomic % atm^-0.5'));
+    expect(unitKey('at.%/atm^0.5')).not.toBe(unitKey('%/atm^0.5'));
+  });
+  test('no two units offered are taken for one another', () => {
+    for (const { units } of form.units) expect(new Set(units.map((u) => unitKey(u.label))).size).toBe(units.length);
+  });
+  test('a density with its unit', () => {
+    expect(typedQuantity('8.9 g/cm³', form.density_units)).toBeCloseTo(8.9, 10);
+    expect(typedQuantity('8900 kg m^-3', form.density_units)).toBeCloseTo(8.9, 10);
+    expect(typedQuantity('8.9', form.density_units)).toBeNull();
+    expect(typedQuantity('8.9 g/mol', form.density_units)).toBeNull();
+  });
+  test('a volume of gas', () => {
+    expect(at(gas)).toEqual([]);
+    expect(law(gas)!.preExp / (2.6e-9 * 44.615 * N)).toBeCloseTo(1, 4);
+    expect(law({ ...gas, gas_reference: '20 °C and 1 atm' })!.preExp / (2.6e-9 * 41.571 * N)).toBeCloseTo(1, 4);
+    expect(at({ ...gas, gas_reference: '' })).toEqual(['Say at which temperature and pressure the volume of gas is measured.']);
+  });
+  test('an atomic fraction, with the density typed or the one of HTM', () => {
+    expect(at({ ...fraction, gas_reference: '' })).toEqual([]);
+    expect(law(fraction)!.preExp / (((0.02 * 8.9e6) / 58.6934 / Math.sqrt(101325)) * N)).toBeCloseTo(1, 4);
+    const none = { ...fraction, density: '', conversion_source: '' };
+    expect(at(none)).toEqual(['Give the density of the material with its unit, like 8.9 g/cm^3.']);
+    expect(law(none)).toBeNull();
+    expect(at({ ...none, material: 'palladium' })).toEqual([]);
+    expect(law({ ...none, material: 'palladium' })).not.toBeNull();
+    expect(at({ ...fraction, conversion_source: '' })).toEqual(['Say where the density and molar mass come from.']);
+    expect(at({ ...fraction, material: 'flibe' })).toHaveLength(1);
+  });
+  test('the form only gets what the unit needs, or all of it when the wizard cannot tell', () => {
+    const all = { ...fraction, molar_mass: '58.69 g/mol' };
+    const kept = (draft: Draft) => ['gas_reference', 'density', 'molar_mass', 'conversion_source'].filter((id) => id in fields(draft, form, data.properties));
+    expect(kept(all)).toEqual(['density', 'molar_mass', 'conversion_source']);
+    expect(kept({ ...all, pre_exp_unit: 'm^3(STP)/m^3/Pa^0.5' })).toEqual(['gas_reference']);
+    expect(kept({ ...all, pre_exp_unit: 'mol/m^3/Pa^0.5' })).toEqual([]);
+    expect(kept({ ...all, pre_exp_unit: 'L(STP)/kg/mbar^0.5' })).toHaveLength(4);
+  });
+});
+
 describe('the issue', () => {
   test('holds the fields of what the paper gives, and the law of a property without one', () => {
-    const values = fields({ ...frauenfelder, points: '1, 2', fit_choice: 'Use the authors\' fit' }, data.properties);
+    const values = fields({ ...frauenfelder, points: '1, 2', fit_choice: 'Use the authors\' fit' }, form, data.properties);
     expect(values.doi).toBe('10.1116/1.1492699');
     expect(values.law).toBe('Not applicable (diffusivity and surface coefficients)');
     expect(values.points).toBeUndefined();
@@ -150,7 +213,7 @@ describe('the issue', () => {
     expect(title(frauenfelder, data, null)).toBe('New record: Tungsten diffusivity H');
   });
   test('opens the form filled in', () => {
-    const values = fields(frauenfelder, data.properties);
+    const values = fields(frauenfelder, form, data.properties);
     const { href, pointsLeftOut } = issueAddress('https://github.com/o/r', form, values, 'New record: x');
     const url = new URL(href);
     expect(url.pathname).toBe('/o/r/issues/new');
@@ -161,7 +224,7 @@ describe('the issue', () => {
   });
   test('leaves out points too many for the address of the form', () => {
     const points = Array.from({ length: 600 }, (_, k) => `${1000 + k}, ${1e-9 * (k + 1)}`).join('\n');
-    const values = fields({ ...frauenfelder, form: FORM.points, points, y_unit: 'm^2/s' }, data.properties);
+    const values = fields({ ...frauenfelder, form: FORM.points, points, y_unit: 'm^2/s' }, form, data.properties);
     const { href, pointsLeftOut } = issueAddress('https://github.com/o/r', form, values, 'New record: x');
     expect(pointsLeftOut).toBe(true);
     expect(href.length).toBeLessThanOrEqual(MAX_ADDRESS);

@@ -256,7 +256,9 @@ record (``contribute/``): the paper (its DOI, looked up at Crossref from the
 reader's browser, and the records HTM already has from it), what it measures,
 its values as printed, with a preview over the records of the same property
 and material, then the sample and notes. Points can be read from a screenshot
-of a figure, which stays in the browser. It ends by opening the new-record
+of a figure, which stays in the browser. When the unit is a volume of gas, an
+atomic fraction or a value per gram of material, the wizard asks for what its
+conversion needs (see :ref:`units_that_need_more`). It ends by opening the new-record
 issue form on GitHub, filled in. *Add a missing paper* in the explorer, *Add a
 record from this paper* on a record and the empty cells of the table of
 records per material and property open it with what they know, through these

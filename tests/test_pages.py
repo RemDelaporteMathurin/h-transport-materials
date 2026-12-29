@@ -244,12 +244,15 @@ def test_the_units_of_the_wizard_build_to_its_factors(pages_build):
 
     def as_read(label, target):
         return contribute.per_particle(contribute.parse_unit(label)[0], target)
+
     codes = {
         "diffusivity": "D", "solubility": "S", "permeability": "P", "recombination_coeff": "Kr", "dissociation_coeff": "Kd",
     }
     for (prop, law), _ in pages_build.WIZARD_UNITS.items():
         target = units.NORMALIZED_UNITS[(prop, law)]
         for u in pages_build.wizard_units(prop, law):
+            if u["needs"]:
+                continue  # test_the_wizard_converts_like_the_bot
             for energy, eV in energies.items():
                 record = {
                     "id": f"htm:W-{codes[prop]}-H-wizard2026",
@@ -270,3 +273,48 @@ def test_the_units_of_the_wizard_build_to_its_factors(pages_build):
                 built = build.build_record(models.Record(**record), data_dir / "records", materials, elements)["normalized"]
                 assert built["pre_exp"]["value"] == pytest.approx(2.0 * u["factor"]), (prop, law, u["label"])
                 assert built["act_energy"]["value"] == pytest.approx(3.0 * eV), energy
+
+
+def test_the_wizard_converts_like_the_bot(pages_build):
+    """A unit that needs a transformation: the record the bot writes builds to the
+    value of the preview, at each temperature and pressure of a volume of gas"""
+    from h_transport_materials.records import build, contribute, models, units
+
+    data_dir = build.DATA_DIR
+    materials = contribute._materials(data_dir)
+    elements = models.ElementTable(**build._load_yaml(data_dir / "elements.yaml"))
+    known = pages_build.wizard_materials(data_dir)
+    label_of = {v: k for k, v in contribute.PROPERTIES.items()}
+    n = 0
+    for (prop, law), labels in pages_build.WIZARD_UNITS.items():
+        for u in pages_build.wizard_units(prop, law):
+            if not u["needs"]:
+                continue
+            # tungsten has a composition and no density, palladium has both
+            for material, density in {"tungsten": "19250 kg/m^3", "palladium": None}.items():
+                for reference, factor in u.get("by_reference", {None: u["factor"]}).items():
+                    r = contribute._Reader({
+                        "pre_exp": "2", "pre_exp_unit": u["label"], "gas_reference": reference, "density": density,
+                        "conversion_source": "Table 1",
+                    })
+                    r.targets, r.can_transform = {"pre_exp_unit": units.NORMALIZED_UNITS[(prop, law)]}, True
+                    pre_exp = r.quantity("pre_exp", label_of[prop])
+                    steps = r.transformations({"pre_exp_unit": "reported"}, materials[material], "H")
+                    r.check()
+                    record = models.Record(
+                        id=f"htm:{materials[material].code}-{models.PROPERTY_CODES[prop]}-H-wizard2026",
+                        property=prop, law=law, material=material, isotope="H", method="unknown",
+                        source={"doi": "10.1116/1.1492699"},
+                        reported={"form": "arrhenius", "pre_exp": pre_exp, "act_energy": {"value": 3.0, "unit": "kJ/mol"}},
+                        transformations=steps,
+                        curation={"status": "draft"},
+                    )
+                    built = build.build_record(record, data_dir / "records", materials, elements)["normalized"]
+                    expected = 2 * factor
+                    if {"mass", "fraction"} & set(u["needs"]):
+                        expected *= 19.25 if density else known[material]["density"]
+                    if "fraction" in u["needs"]:
+                        expected /= known[material]["molar_mass"]
+                    assert built["pre_exp"]["value"] == pytest.approx(expected), (u["label"], material, reference)
+                    n += 1
+    assert n > 100

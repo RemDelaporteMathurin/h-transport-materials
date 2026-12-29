@@ -335,6 +335,46 @@ body:
     placeholder: the fit in Table 2 uses all the runs
   validations:
     required: false
+- type: markdown
+  attributes:
+    value: '**Units that need more.** Leave these empty, unless the unit above counts the hydrogen as a volume of gas, as in cm^3(STP) or torr L, as an atomic fraction, as in at.%, appm or H/M, or gives it per gram of material.'
+- type: dropdown
+  id: gas_reference
+  attributes:
+    label: Temperature and pressure of the gas volume
+    description: 'Only for a volume of gas. What the paper means by STP or NTP: papers do not all mean the same'
+    options:
+    - 0 °C and 1 atm
+    - 0 °C and 1 bar
+    - 20 °C and 1 atm
+    - 25 °C and 1 atm
+    - the paper does not say
+  validations:
+    required: false
+- type: input
+  id: density
+  attributes:
+    label: Density of the material
+    description: 'Only for an atomic fraction or a value per gram, with its unit. Empty: the density HTM has, if any'
+    placeholder: 8.9 g/cm^3
+  validations:
+    required: false
+- type: input
+  id: molar_mass
+  attributes:
+    label: Molar mass of the material
+    description: 'Only for an atomic fraction: the mean mass per mole of atoms, with its unit. Empty: from the composition HTM has, if any'
+    placeholder: 58.69 g/mol
+  validations:
+    required: false
+- type: input
+  id: conversion_source
+  attributes:
+    label: Where the density and molar mass come from
+    description: 'Needed if you gave one: a place in the paper, or another reference'
+    placeholder: Table 1 of the paper
+  validations:
+    required: false
 - type: input
   id: sample_form
   attributes:
