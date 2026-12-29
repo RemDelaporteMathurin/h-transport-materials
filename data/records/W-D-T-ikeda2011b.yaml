@@ -55,8 +55,17 @@ reported:
     3 of doi:10.13182/FST11-A12707 has a pre-exponential factor of 3.4e-8, and the points of both papers
     agree with it.'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #448: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 449
+    commit: 653a81c4d067b057807d8fa3f64499fe33bb7239
+    note: 'Verified against the original paper + a follow up paper reproducing the data doi:10.13182/FST11-A12707
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #448: check the values, units and location against the paper'
