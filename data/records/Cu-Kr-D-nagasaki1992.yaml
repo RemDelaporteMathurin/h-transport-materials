@@ -1,0 +1,63 @@
+id: htm:Cu-Kr-D-nagasaki1992
+property: recombination_coeff
+material: copper
+isotope: D
+method: ion-implantation
+sample:
+  form: polycrystalline copper membrane, 0.13 mm thick (Goodfellow Metals)
+  purity: 99.99+ %
+  surface: 'Injection (upstream) surface, to which K1 applies: no cleaning before the measurements, exposed
+    to the continuous 5 keV D3+ beam; composition not measured. Back surface: repeatedly bombarded with
+    3 keV Ar+ (about 0.5 uA, 20-100 min) at 400-500 °C; the authors infer it was more contaminated than
+    the injection surface.'
+source:
+  doi: 10.1116/1.578132
+  location: Eq 37
+reported:
+  form: points
+  file: Cu-Kr-D-nagasaki1992.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: cm^4/s/particle
+  digitised_from: Fig. 6
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 8.71e-20
+      unit: cm^4/s/particle
+      unit_as_printed: cm^4/s
+    act_energy:
+      value: -39.9
+      unit: kJ/mol
+    range:
+      value:
+      - 250.0
+      - 500.0
+      unit: degC
+  selected: author_fit
+  selection_note: The difference is barely above 10%.
+note: 'K₁ is derived, not measured directly. It comes from the permeation flux with two assumptions:
+
+  Diffusivity: they take Eichenauer 1965, and K₁ scales roughly as D². HTM''s record of that D covers
+  430 to 640 °C, so much of this range would be extrapolated.
+
+  Back surface: they assume recombination there is 50 times slower (γ² = 50), chosen to match how permeation
+  varies with ion flux.
+
+  It counts atoms. The flux is K₁C² in D atoms, whereas Anderl''s Kr counts molecules. Double Anderl''s
+  value before comparing the two.
+
+  It depends on the surface. This one was continuously sputtered by the beam, and its cleanliness wasn''t
+  measured.'
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #452: check the values, units and location against the paper'
