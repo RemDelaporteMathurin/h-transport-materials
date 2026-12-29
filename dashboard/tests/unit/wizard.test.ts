@@ -17,6 +17,9 @@ import {
   preview,
   problems,
   title,
+  materialCode,
+  OTHER_MATERIAL,
+  samePaper,
   typedQuantity,
   unitKey,
   type Draft
@@ -100,8 +103,22 @@ describe('each step says what it needs', () => {
     ]);
   });
   test('a material that HTM does not have is described', () => {
-    expect(at(3, { material: 'other (describe it in the notes)' })).toHaveLength(1);
-    expect(at(3, { material: 'other (describe it in the notes)', notes: 'W-5Re, 5 wt% Re' })).toEqual([]);
+    const start = { property: 'Diffusivity', isotope: 'H', material: OTHER_MATERIAL };
+    const erbia = { ...start, material_name: 'Erbium oxide', material_kind: 'ceramic or compound', material_formula: 'Er2O3' };
+    expect(at(1, start)).toEqual(['Give the name of the material.', 'Choose the kind of material.']);
+    expect(at(1, erbia)).toEqual([]);
+    expect(at(1, { ...erbia, material_formula: 'Er₂O₃' })).toEqual([]);
+    expect(at(1, { ...erbia, material_formula: '' })).toEqual(['Give the chemical formula or a description of the material.']);
+    for (const wrong of ['er2o3', 'Xx2O3', 'Er(OH)3']) expect(at(1, { ...erbia, material_formula: wrong })).toHaveLength(1);
+    expect(at(1, { ...erbia, material_code: 'Er-2' })).toHaveLength(1);
+    expect(at(1, { ...erbia, material_code: 'w' })).toEqual(['w is the short code of Tungsten: choose it in the list if it is your material, or give another code.']);
+    const steel = { ...start, material_name: 'CNA9', material_kind: 'steel' };
+    expect(at(1, steel)).toHaveLength(1);
+    expect(at(1, { ...steel, material_description: 'Fe-8.7Cr (wt.%)' })).toEqual([]);
+    expect(at(1, { ...start, material_name: 'Hafnium', material_kind: 'pure metal', material_formula: 'HfC' })).toHaveLength(1);
+    expect(at(1, { ...start, material_name: 'EUROFER-97' })).toEqual(['HTM has this material: choose EUROFER97 in the list.']);
+  });
+  test('an ORCID', () => {
     expect(at(3, { orcid: '1234' })).toHaveLength(1);
     expect(at(3, { orcid: '0000-0002-1825-0097' })).toEqual([]);
   });
@@ -192,6 +209,32 @@ describe('units that need more than a factor', () => {
     expect(kept({ ...all, pre_exp_unit: 'm^3(STP)/m^3/Pa^0.5' })).toEqual(['gas_reference']);
     expect(kept({ ...all, pre_exp_unit: 'mol/m^3/Pa^0.5' })).toEqual([]);
     expect(kept({ ...all, pre_exp_unit: 'L(STP)/kg/mbar^0.5' })).toHaveLength(4);
+  });
+});
+
+describe('a material that HTM does not have', () => {
+  const hafnium: Draft = { ...frauenfelder, material: OTHER_MATERIAL, material_name: 'Hafnium', material_kind: 'pure metal', material_formula: 'Hf' };
+  test('its code, as the bot gives it', () => {
+    expect(materialCode(hafnium, form)).toBe('Hf');
+    expect(materialCode({ ...hafnium, material_code: ' HfX ' }, form)).toBe('HfX');
+    expect(materialCode({ ...hafnium, material_name: 'zirconium hydride', material_kind: 'ceramic or compound', material_formula: 'ZrH1.6' }, form)).toBe('ZirconiumHydride');
+    expect(materialCode({ ...hafnium, material_name: '9Cr-ODS steel', material_kind: 'steel' }, form)).toBe('9CrODSSteel');
+  });
+  test('the form gets its description, and nothing of it for a material of the list', () => {
+    expect(fields(hafnium, form, data.properties)).toMatchObject({ material: OTHER_MATERIAL, material_name: 'Hafnium', material_formula: 'Hf' });
+    expect(fields({ ...hafnium, material_kind: 'steel' }, form, data.properties)).not.toHaveProperty('material_formula');
+    expect(Object.keys(fields({ ...hafnium, material: 'tungsten' }, form, data.properties)).filter((id) => id.startsWith('material_'))).toEqual([]);
+    expect(title(hafnium, data, null)).toBe('New record: Hafnium diffusivity H');
+  });
+  test('an atomic fraction in a pure metal only misses the density', () => {
+    const draft = { ...hafnium, property: 'Solubility', law: "Sieverts' law (pressure^0.5)", pre_exp_unit: 'at.fr/Pa^0.5' };
+    expect(problems(2, draft, form, data.properties)).toEqual(['Give the density of the material with its unit, like 8.9 g/cm^3.']);
+    expect(preview({ ...draft, density: '13.3 g/cm^3' }, form, data.properties).law).not.toBeNull();
+  });
+  test('another record from the paper keeps the material, not the values', () => {
+    const next = samePaper(hafnium);
+    expect(next).toMatchObject({ doi: hafnium.doi, material_name: 'Hafnium', isotope: 'H', x_axis: 'T (K)' });
+    for (const id of ['property', 'pre_exp', 'pre_exp_unit', 'form']) expect(next).not.toHaveProperty(id);
   });
 });
 

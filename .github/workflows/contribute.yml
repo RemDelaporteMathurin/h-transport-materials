@@ -93,6 +93,13 @@ jobs:
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/issues/${NUMBER}" > "$RUNNER_TEMP/issue.json"
           htm contribute from-issue "$RUNNER_TEMP/issue.json" --result "$RUNNER_TEMP/result.json"
+          # the form lists every material, so it goes with a new one
+          form=.github/ISSUE_TEMPLATE/new-record.yml
+          if jq -e '.ok and any(.files[]; startswith("data/materials/"))' "$RUNNER_TEMP/result.json" > /dev/null; then
+            htm contribute form
+            jq --arg form "$form" '.files += [$form]' "$RUNNER_TEMP/result.json" > "$RUNNER_TEMP/with-form.json"
+            mv "$RUNNER_TEMP/with-form.json" "$RUNNER_TEMP/result.json"
+          fi
           echo "ok=$(jq -r .ok "$RUNNER_TEMP/result.json")" >> "$GITHUB_OUTPUT"
 
       - name: List the choices in the text of the issue
@@ -149,7 +156,7 @@ jobs:
             git fetch origin "$branch"
             git checkout -B "$branch" "origin/$branch"
             # files an earlier run of this issue wrote but this one did not
-            git diff --name-only "origin/${RECORDS_BRANCH}...HEAD" -- data | while read -r f; do
+            git diff --name-only "origin/${RECORDS_BRANCH}...HEAD" -- data .github/ISSUE_TEMPLATE/new-record.yml | while read -r f; do
               if ! grep -qxF "$f" "$RUNNER_TEMP/files.txt"; then
                 if git cat-file -e "origin/${RECORDS_BRANCH}:$f" 2>/dev/null; then
                   git checkout "origin/${RECORDS_BRANCH}" -- "$f"
@@ -165,7 +172,7 @@ jobs:
             existing=false
           fi
 
-          git add data
+          git add data .github/ISSUE_TEMPLATE/new-record.yml
           if git diff --cached --quiet; then
             echo "nothing changed since the last run"
           else

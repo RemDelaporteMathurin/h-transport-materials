@@ -152,6 +152,8 @@ A GitHub account is needed. See [Contributing to HTM](site:docs/dev/contributing
 
 Choose "Contribute a record" at the top of the page: a wizard asks, step by step, for the paper's DOI, what it measures and its values, as the paper prints them (HTM does the conversions). It shows the paper's title, found at Crossref, the records HTM already has from it, and a preview of your values over the records HTM has of the same property and material: a value a factor of 1000 away from the others usually means a unit to check.
 
+If the material is not in the list, choose "Not in this list" and describe it: its name, its kind, and its chemical formula or composition. It is added to HTM together with your record. For other values of the same paper, "Another record from this paper" on the last step keeps the paper and the material.
+
 Some units need more than a conversion factor, and the wizard then asks for it: the temperature and pressure of a volume of gas, as in cm³(STP), since papers do not all mean the same by STP or NTP; the density of the material for a value per gram; its density and molar mass for an atomic fraction, as in at.%, appm or H/M. HTM's own density and composition are used when it has them and you leave the field empty.
 
 If the paper only shows the points in a figure, choose "Data points", then "Read them from a figure". Paste a screenshot of the figure, click two places on each axis and give their values, then click the points and, if there are any, the ends of their error bars. The figure stays in your browser. For a figure with many points, a dedicated tool such as [WebPlotDigitizer](https://automeris.io/WebPlotDigitizer) is faster.

@@ -22,6 +22,7 @@ import shutil
 import tempfile
 import textwrap
 import typing
+import unicodedata
 import urllib.error
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,7 +30,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from . import build, sources, units
+from . import build, sources, transforms, units
 from .doi import strip_doi
 from .models import PROPERTY_CODES, Material, Method, Record
 
@@ -96,7 +97,37 @@ CHANGE_KINDS = {
     "Propose to deprecate it": "deprecate",
 }
 METHODS = list(typing.get_args(Method))
-OTHER_MATERIAL = "other (describe it in the notes)"
+OTHER_MATERIAL = "not in this list (describe it below)"
+_FORMER_OTHER_MATERIAL = "other (describe it in the notes)"  # issues opened before this form
+# Kinds of new materials: their families, which set the group of the dashboard
+# (material_group in pages/build.py), and the chemical formula they take. An
+# alloy takes none: "Fe22Cr5Al" is usually in wt.%, not a count of atoms.
+MATERIAL_KINDS = {
+    "pure metal": {"families": ["metal", "pure metal"], "formula": "element"},
+    "steel": {"families": ["steel", "alloy", "metal"], "formula": None},
+    "other alloy": {"families": ["alloy", "metal"], "formula": None},
+    "liquid metal": {"families": ["liquid metal"], "formula": "element"},
+    "molten salt": {"families": ["molten salt"], "formula": "compound"},
+    "ceramic or compound": {"families": ["ceramic", "compound"], "formula": "compound"},
+    "carbon material": {"families": ["carbon"], "formula": "element"},
+}
+# Names shown for the materials whose registry name is only an identifier. The
+# others are shown with their name, with a capital and without underscores
+MATERIAL_NAMES = {
+    "316l_steel": "316L steel", "304_steel": "304 steel", "series_300_steel": "300-series steel",
+    "rafm_steel": "RAFM steel", "eurofer_97": "EUROFER97", "ods_eurofer": "ODS-EUROFER", "lipb": "Pb-17Li",
+    "li50pb50": "Li50Pb50",
+    "glidcop_al25": "GlidCop Al25",
+    "flibe": "FLiBe", "flinak": "FLiNaK", "cucrzr": "CuCrZr", "pdag": "PdAg", "v4cr4ti": "V-4Cr-4Ti",
+    "tzm": "TZM", "sic": "SiC", "apmt": "Kanthal APMT", "fe22cr5al": "Fe-22Cr-5Al", "60pd40cu": "Pd-40Cu",
+    "pd52cu": "Pd-52Cu", "hastelloy_x": "Hastelloy X", "hastelloy_n": "Hastelloy N",
+    "inconel_600": "Inconel 600", "inconel_625": "Inconel 625", "inconel_750": "Inconel 750",
+    "nimonic_80a": "Nimonic 80A", "incoloy_800": "Incoloy 800", "t35y": "T35Y", "t54y": "T54Y",
+    "oxidized_1605": "1605 (oxidised)", "thermacore": "Thermacore", "thermacore_oxidized": "Thermacore (oxidised)",
+    "din_1_4914": "1.4914 steel",
+    "prime_candidate_alloy": "Prime Candidate Alloy",
+    "303_steel": "303 steel", "cold_drawn_steel": "Cold-drawn steel",
+}
 EMPTY = ("", "_No response_", "None")
 
 _UNSET = object()
@@ -260,6 +291,37 @@ def _value_fields():
     ]
 
 
+def _material_fields():
+    """Describes a material that HTM does not have: only in the form of a new record"""
+    return [
+        _markdown(
+            f"**A material that is not in the list.** Choose *{OTHER_MATERIAL}* above and fill in the five fields"
+            " below: the bot adds the material together with the record. Leave them empty for a material of the list."
+        ),
+        _input("material_name", "Name of the new material", "As the paper calls it", "Erbium oxide"),
+        _dropdown("material_kind", "Kind of material", MATERIAL_KINDS),
+        _input(
+            "material_formula",
+            "Chemical formula",
+            "Of a pure metal or a compound. Leave it empty for an alloy or a mixture, and describe it below",
+            "Er2O3",
+        ),
+        _input(
+            "material_description",
+            "Description of the material",
+            "Needed without a formula: the composition as printed, saying wt.% or at.%, and how it is made",
+            "Fe-8.7Cr-1.0W-0.1Ta (wt.%), normalised and tempered",
+        ),
+        _input(
+            "material_code",
+            "Short code of the material",
+            "Optional. Letters and digits: it starts the identifiers of the records, which are permanent. Empty: from"
+            " the formula or the name",
+            "CNA9",
+        ),
+    ]
+
+
 def _conversion_fields():
     """What some units need to be converted: only in the form of a new record"""
     return [
@@ -321,6 +383,7 @@ def new_record_form(material_ids):
                 required=True,
             ),
             _dropdown("material", "Material", sorted(material_ids) + [OTHER_MATERIAL], required=True),
+            *_material_fields(),
             _dropdown("isotope", "Isotope", ["H", "D", "T"], required=True),
             _dropdown("method", "Method", METHODS, required=True, default=METHODS.index("unknown")),
             _dropdown("form", "What the paper gives", FORMS, required=True),
@@ -332,7 +395,7 @@ def new_record_form(material_ids):
             _textarea(
                 "notes",
                 "Notes",
-                "Anything a verifier should know. If the material is not in the list, describe it here.",
+                "Anything a verifier should know.",
             ),
             _input("orcid", "Your ORCID", "Optional, to credit you in the record", "0000-0002-1825-0097"),
             {
@@ -712,6 +775,67 @@ def _materials(data_dir):
     return out
 
 
+def material_name(material_id, name=None):
+    """The name shown for a material, e.g. EUROFER97 for eurofer_97"""
+    plain = (name or material_id).replace("_", " ")
+    return MATERIAL_NAMES.get(material_id, plain[:1].upper() + plain[1:])
+
+
+def material_names(material):
+    """What a material can be called: its name first, then its id, code, aliases..."""
+    names = [material_name(material.id, material.name), material.name, material.id, material.code, *material.aliases]
+    return list(dict.fromkeys(names))
+
+
+def _name_key(name):
+    """A name without case, spaces and punctuation: EUROFER-97 and eurofer_97 are the same"""
+    return "".join(c for c in unicodedata.normalize("NFKC", name).casefold() if c.isalnum())
+
+
+def find_material(name, materials):
+    """The material of HTM with this name, whatever its case and punctuation, or None"""
+    key = _name_key(name)
+    return next((m for m in materials.values() if key in map(_name_key, material_names(m))), None)
+
+
+def _similar_materials(name, materials):
+    """Ids of the materials whose name looks like this one"""
+    keys = {_name_key(n): m.id for m in materials.values() for n in material_names(m) if len(_name_key(n)) > 2}
+    return list(dict.fromkeys(keys[k] for k in difflib.get_close_matches(_name_key(name), keys, n=3, cutoff=0.8)))
+
+
+def _formula(text, takes, weights):
+    """(formula, composition in at.%) of a new material. ValueError, with the reason, if it is not usable
+
+    Args:
+        text (str): the formula as typed
+        takes (str): "element" or "compound"
+        weights (dict): the elements HTM has an atomic weight of
+    """
+    formula = re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+    try:
+        counts = transforms.parse_formula(formula)
+        total = sum(counts.values())
+        if min(counts.values()) <= 0:
+            raise ValueError
+    except ValueError:
+        raise ValueError(f"cannot read `{text}`. Write it like Er2O3, without brackets") from None
+    unknown = [element for element in counts if element not in weights]
+    if unknown:
+        raise ValueError(f"`{unknown[0]}` in `{text}` is not an element HTM has an atomic weight of")
+    if takes == "element" and formula not in counts:
+        raise ValueError(f"`{text}` is not the symbol of one element. If it is a mixture, describe it instead")
+    return formula, {element: round(100 * n / total, 8) for element, n in counts.items()}
+
+
+def _material_code(name, formula):
+    """The code of a new material: its formula, else its name in one word"""
+    if formula and formula.isalnum():
+        return formula
+    words = re.findall(r"[A-Za-z0-9]+", unicodedata.normalize("NFKD", name))
+    return "".join(w[0].upper() + w[1:] for w in words)
+
+
 def _dump(content):
     return yaml.safe_dump(content, sort_keys=False, allow_unicode=True, width=100)
 
@@ -954,6 +1078,63 @@ class _Reader:
             )
         return out
 
+    def new_material(self, materials, weights):
+        """The material described in the form, as the content of its file. None with problems
+
+        The same answers always give the same file: pull requests that add the
+        same material can be merged one after the other.
+        """
+        before = len(self.problems)
+        name = _oneline(self.text("material_name", "Name of the new material", required=True) or "")
+        kind = self.choice("material_kind", "Kind of material", MATERIAL_KINDS, required=True)
+        formula = self.text("material_formula", "Chemical formula")
+        description = self.text("material_description", "Description of the material")
+        code = self.text("material_code", "Short code of the material")
+        composition = None
+        if kind is not _UNSET:
+            if formula and not kind["formula"]:
+                self.problems.append(
+                    "**Chemical formula**: an alloy has none, since its composition can be in wt.% or at.%. Empty this"
+                    " field and give the composition under **Description of the material**."
+                )
+            elif formula:
+                try:
+                    formula, composition = _formula(formula, kind["formula"], weights)
+                except ValueError as e:
+                    self.problems.append(f"**Chemical formula**: {e}.")
+            elif kind is MATERIAL_KINDS["pure metal"]:
+                self.problems.append("**Chemical formula** is empty: give the symbol of the metal, like Hf.")
+            elif not description:
+                self.problems.append("**Description of the material** is empty. It is needed without a chemical formula.")
+        id = re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower())
+        id = id.strip("_")
+        if name and (not id or len(name) > 60):
+            self.problems.append("**Name of the new material**: give a name of at most 60 characters, with latin letters.")
+        if code and not re.fullmatch(r"[A-Za-z0-9]{1,20}", code):
+            self.problems.append(f"**Short code of the material**: `{code}` can only have letters and digits, at most 20.")
+        if len(self.problems) > before:
+            return None
+        code = code or _material_code(name, formula)
+        for m in materials.values():
+            if m.code.casefold() == code.casefold() or m.id == id:
+                self.problems.append(
+                    f"**Short code of the material**: `{code}` is the code of `{m.id}`. If this is your material,"
+                    f" type `{m.id}` under **Material**. If not, give another code."
+                    if m.id != id
+                    else f"**Name of the new material**: `{id}` is already a material of HTM. Give a more precise name."
+                )
+                return None
+        out = {"id": id, "code": code, "name": name, "families": list(kind["families"])}
+        if composition:
+            if len(composition) == 1:
+                out["symbol"] = next(iter(composition))
+            out["composition"] = composition
+            if kind["formula"] == "compound":
+                out["formula_units"] = {formula: 100}
+        if description:
+            out["note"] = _oneline(description)
+        return out
+
     def quantity(self, fid, label, required=False):
         """{value, unit[, unit_as_printed]} from the value and unit fields, or None"""
         value = self.number(fid, label, required)
@@ -1120,6 +1301,19 @@ NEXT_STEPS = (
 )
 
 
+def _new_material_summary(material):
+    rows = [("Name", material["name"]), ("Code", f"`{material['code']}`"), ("Families", ", ".join(material["families"]))]
+    if "composition" in material:
+        parts = ", ".join(f"{element} {percent:.4g}" for element, percent in material["composition"].items())
+        rows.append(("Composition (at.%)", parts))
+    if "note" in material:
+        rows.append(("Description", material["note"].replace("|", "\\|")))
+    return (
+        f"**New material** `{material['id']}`, added with this record. Check it before merging: the code"
+        f" `{material['code']}` starts the identifiers of its records, which are permanent.\n\n" + _table(rows)
+    )
+
+
 # --- a new record ------------------------------------------------------------------
 
 
@@ -1154,14 +1348,27 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
 
     if material is not None:
         # typed by hand in an edited issue: the case and the spacing do not matter
-        material = match_option(material, [*materials, OTHER_MATERIAL], prefix=False) or material
-    if material == OTHER_MATERIAL:
-        raise ContributionError(
-            "The material is not in HTM yet. A maintainer adds it to `data/materials`"
-            " (composition, density), then edits this issue to pick it.",
-            maintainer=True,
-        )
-    if material is not None and material not in materials:
+        material = match_option(material, [*materials, OTHER_MATERIAL, _FORMER_OTHER_MATERIAL], prefix=False) or material
+    added, warnings = None, []
+    if material in (OTHER_MATERIAL, _FORMER_OTHER_MATERIAL):
+        name = fields.get("material_name")
+        known = find_material(name, materials) if name and _name_key(name) else None
+        if known:
+            material = known.id
+            warnings.append(f"HTM has the material `{name}`: the record uses `{known.id}`, and no material is added.")
+        else:
+            with open(data_dir / "elements.yaml", encoding="utf-8") as f:
+                added = r.new_material(materials, yaml.safe_load(f)["atomic_weights"])
+            material = added["id"] if added else None
+            if added:
+                materials[material] = Material(**added)
+                similar = _similar_materials(name, {k: m for k, m in materials.items() if k != material})
+                if similar:
+                    warnings.append(
+                        f"The new material `{material}` has a name close to {', '.join(f'`{i}`' for i in similar)}."
+                        " If it is the same, edit the issue and type that one under **Material**."
+                    )
+    elif material is not None and material not in materials:
         r.problems.append(f"**Material**: `{material}` is not in HTM. {_one_of(materials, material)}")
 
     reported, csv_text = None, None
@@ -1252,11 +1459,14 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     gas = any(t["op"] == "gas_volume_to_amount" for t in transformations)
     if gas:
         flags.append(f"amount of gas: moles of {isotope}2 molecules; check whether HTM counts atoms (a factor 2)")
+    if added:
+        flags.append(f"new material `{material}`: check its name, families, composition and code (`{mat.code}`)")
     who = _who(author, fields.get("orcid"))
     record["curation"] = {"status": "draft", "contributed_by": [who] if who else [], "flags": flags}
     _validate(record)
 
-    files = {f"records/{stem}.yaml": _dump(record)}
+    files = {f"materials/{material}.yaml": _dump(added)} if added else {}
+    files[f"records/{stem}.yaml"] = _dump(record)
     if csv_text:
         files[f"records/{stem}.csv"] = csv_text
     if fetched:
@@ -1264,7 +1474,6 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     db = _check_build(data_dir, files)
     built = next(rec for rec in db["records"] if rec["id"] == record_id)
 
-    warnings = []
     same = [
         rec["id"]
         for rec in db["records"]
@@ -1307,6 +1516,7 @@ def new_record(fields, data_dir=build.DATA_DIR, author=None, issue=None, fetch=s
     summary = "\n\n".join(
         [
             f"**New record** `{record_id}`: {prop.replace('_', ' ')} of {isotope} in {material}.",
+            *([_new_material_summary(added)] if added else []),
             f"**Source**: {src}" + (" (new source file, from doi.org: check the title and authors)" if fetched else ""),
             "**As typed**\n\n" + _table([r_ for r_ in typed if r_[1] != "not given" or r_[0] == "Range"]),
         ]
@@ -1773,7 +1983,8 @@ VERIFY_HINT = (
 
 
 def _yaml_details(files):
-    yamls = [(rel, text) for rel, text in files.items() if rel.startswith("records/") and rel.endswith(".yaml")]
+    shown = ("records/", "materials/")
+    yamls = [(rel, text) for rel, text in files.items() if rel.startswith(shown) and rel.endswith(".yaml")]
     return "\n\n".join(
         f"<details><summary><code>data/{rel}</code></summary>\n\n```yaml\n{text}```\n\n</details>" for rel, text in yamls
     )

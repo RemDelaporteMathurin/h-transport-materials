@@ -532,10 +532,133 @@ def test_unknown_material_suggests_close_ones(data):
         contribute.new_record(dict(FRAUENFELDER, material="tungstem"), data, fetch=fetch)
 
 
-def test_other_material_needs_a_maintainer(data):
+# --- a material that HTM does not have ----------------------------------------------
+
+ERBIA = {
+    **FRAUENFELDER,
+    "material": contribute.OTHER_MATERIAL,
+    "material_name": "Erbium oxide",
+    "material_kind": "ceramic or compound",
+    "material_formula": "Er₂O₃",
+}
+CNA9 = {
+    **FRAUENFELDER,
+    "material": contribute.OTHER_MATERIAL,
+    "material_name": "CNA9",
+    "material_kind": "steel",
+    "material_description": "Fe-8.7Cr-1.0W (wt.%),\n normalised | tempered",
+}
+
+
+def _material(contribution):
+    (rel,) = [r for r in contribution.files if r.startswith("materials/")]
+    return rel, yaml.safe_load(contribution.files[rel])
+
+
+def test_a_new_compound(data):
+    c = contribute.new_record(ERBIA, data, issue=5, fetch=fetch)
+    assert c.record_id == "htm:Er2O3-D-H-doe2025"
+    assert _material(c) == ("materials/erbium_oxide.yaml", {
+        "id": "erbium_oxide", "code": "Er2O3", "name": "Erbium oxide", "families": ["ceramic", "compound"],
+        "composition": {"Er": 40.0, "O": 60.0}, "formula_units": {"Er2O3": 100},
+    })
+    rec = _record(c)
+    assert rec["material"] == "erbium_oxide"
+    assert any("new material `erbium_oxide`" in f for f in rec["curation"]["flags"])
+    assert "Check it before merging" in c.summary and "Er 40, O 60" in c.summary
+    c.write(data)
+    db = build.build(data)
+    assert next(m for m in db["materials"] if m["id"] == "erbium_oxide")["code"] == "Er2O3"
+
+
+def test_a_new_steel(data):
+    c = contribute.new_record(CNA9, data, fetch=fetch)
+    assert _material(c)[1] == {
+        "id": "cna9", "code": "CNA9", "name": "CNA9", "families": ["steel", "alloy", "metal"],
+        "note": "Fe-8.7Cr-1.0W (wt.%), normalised | tempered",
+    }
+    c = contribute.new_record({**CNA9, "material_name": "cold rolled 9Cr steel"}, data, fetch=fetch)
+    assert (_material(c)[1]["id"], _material(c)[1]["code"]) == ("cold_rolled_9cr_steel", "ColdRolled9CrSteel")
+    c = contribute.new_record({**CNA9, "material_code": "CNA9b"}, data, fetch=fetch)
+    assert c.record_id == "htm:CNA9b-D-H-doe2025"
+
+
+def test_a_new_pure_metal_has_a_molar_mass(data):
+    fields = {
+        **FRACTION, "material": contribute.OTHER_MATERIAL, "material_name": "Hafnium", "material_kind": "pure metal",
+        "material_formula": "Hf", "density": "13.3 g/cm^3",
+    }
+    c = contribute.new_record(fields, data, fetch=fetch)
+    assert _material(c)[1]["symbol"] == "Hf" and _material(c)[1]["composition"] == {"Hf": 100.0}
+    expected = 0.02 * 13.3e6 / 178.486 / 101325**0.5 * PARTICLES
+    assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(expected, rel=1e-4)
+
+
+def test_two_records_of_the_same_new_material(data):
+    """Their pull requests can be merged in any order; later ones find the material"""
+    first = contribute.new_record(ERBIA, data, issue=5, fetch=fetch)
+    second = contribute.new_record({**ERBIA, "isotope": "D", "pre_exp": "3e-3"}, data, author="x", issue=6, fetch=fetch)
+    rel = "materials/erbium_oxide.yaml"
+    assert first.files[rel] == second.files[rel]
+    first.write(data)
+    third = contribute.new_record({**ERBIA, "isotope": "T"}, data, issue=7, fetch=fetch)
+    assert rel not in third.files and _record(third)["material"] == "erbium_oxide"
+
+
+@pytest.mark.parametrize("name, material", [
+    ("Tungsten", "tungsten"), ("EUROFER 97", "eurofer_97"), ("316L Steel", "316l_steel"), ("Li17Pb83", "lipb"),
+    ("Kanthal APMT", "apmt"),
+])
+def test_a_new_material_that_htm_has(data, name, material):
+    c = contribute.new_record({**CNA9, "material_name": name}, data, fetch=fetch)
+    assert _record(c)["material"] == material
+    assert not any(f.startswith("materials/") for f in c.files)
+    assert any("no material is added" in w for w in c.warnings)
+
+
+def test_a_name_close_to_another_is_a_warning(data):
+    c = contribute.new_record({**CNA9, "material_name": "316 steel"}, data, fetch=fetch)
+    assert _record(c)["material"] == "316_steel"
+    assert any("`316l_steel`" in w for w in c.warnings)
+
+
+@pytest.mark.parametrize("fields, message", [
+    ({**ERBIA, "material_name": None}, "**Name of the new material** is empty"),
+    ({**ERBIA, "material_name": "???"}, "with latin letters"),
+    ({**ERBIA, "material_kind": None}, "**Kind of material** is empty"),
+    ({**ERBIA, "material_formula": None}, "**Description of the material** is empty"),
+    ({**ERBIA, "material_formula": "er2o3"}, "cannot read `er2o3`"),
+    ({**ERBIA, "material_formula": "Er0O3"}, "cannot read `Er0O3`"),
+    ({**ERBIA, "material_formula": "Xx2O3"}, "`Xx` in `Xx2O3` is not an element"),
+    ({**ERBIA, "material_kind": "pure metal"}, "not the symbol of one element"),
+    ({**ERBIA, "material_kind": "pure metal", "material_formula": None}, "give the symbol of the metal"),
+    ({**CNA9, "material_formula": "Fe91Cr9"}, "an alloy has none"),
+    ({**CNA9, "material_code": "CNA-9"}, "only have letters and digits"),
+    ({**CNA9, "material_code": "ss316l"}, "is the code of `316l_steel`"),
+])
+def test_what_a_new_material_misses_is_asked_for(data, fields, message):
     with pytest.raises(ContributionError) as e:
-        contribute.new_record(dict(FRAUENFELDER, material=contribute.OTHER_MATERIAL), data, fetch=fetch)
-    assert e.value.maintainer
+        contribute.new_record(fields, data, fetch=fetch)
+    assert len(e.value.problems) == 1, e.value.problems
+    assert message in e.value.problems[0]
+    assert not e.value.maintainer
+
+
+def test_an_issue_with_the_former_wording_is_told_what_to_add(data):
+    with pytest.raises(ContributionError) as e:
+        contribute.new_record({**FRAUENFELDER, "material": "other (describe it in the notes)"}, data, fetch=fetch)
+    assert "**Name of the new material** is empty." in e.value.problems
+    assert not e.value.maintainer
+
+
+def test_the_issue_of_a_new_material_adds_its_file(data):
+    form = contribute.new_record_form(contribute._materials(data))
+    issue = {"number": 8, "body": contribute.render_issue_body(form, ERBIA), "user": {"login": "x"}, "labels": []}
+    result = contribute.from_issue(issue, data, fetch=fetch)
+    assert result["ok"], result["comment"]
+    assert "data/materials/erbium_oxide.yaml" in result["files"]
+    assert "<code>data/materials/erbium_oxide.yaml</code>" in result["pr_body"]
+    assert "erbium_oxide" in contribute.form_yaml("new", data)
 
 
 def test_unit_of_the_wrong_kind_is_caught_by_the_build(data):

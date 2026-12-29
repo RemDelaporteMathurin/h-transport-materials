@@ -27,13 +27,19 @@
     givesLaw,
     givesPoints,
     isDoi,
+    isNewMaterial,
     issueAddress,
+    knownMaterial,
     lawOf,
+    materialCode,
+    materialOf,
+    NEW_DRAFT,
     OTHER_MATERIAL,
     pointRows,
     preview,
     problems,
     propertyOf,
+    samePaper,
     STEPS,
     title,
     unitsOf,
@@ -69,7 +75,7 @@
       const start = fromAddress(location.search, contribute, loaded);
       // an address that says where to start begins a new record; otherwise the tab goes on with its own
       if (Object.keys(start).length || !kept) {
-        draft = { method: 'unknown', t_unit: 'K', x_axis: 'T (K)', y_scale: 'the value', ...start };
+        draft = { ...NEW_DRAFT, ...start };
         step = 0;
       } else {
         draft = kept.draft;
@@ -136,7 +142,10 @@
   // ---- the values ----
   const units = $derived(form ? unitsOf(form, property?.id, law) : []);
   const converts = $derived(form && site ? conversion(draft, form, site.properties) : null);
-  const ofMaterial = $derived(form?.materials[draft.material ?? '']);
+  const ofMaterial = $derived(form ? materialOf(draft, form) : undefined);
+  const known = $derived(form ? knownMaterial(draft, form) : null);
+  const formula = $derived(form?.material_kinds[draft.material_kind ?? ''] ?? null);
+  const code = $derived(form ? materialCode(draft, form) : '');
   const table = $derived(pointRows(draft.points ?? ''));
   const width = $derived(table.rows[0]?.length ?? 0);
   const shown = $derived(form && site ? preview(draft, form, site.properties) : null);
@@ -192,8 +201,9 @@
     await navigator.clipboard.writeText(draft.points ?? '');
     copied = true;
   }
-  function startAgain() {
-    draft = { method: 'unknown', t_unit: 'K', x_axis: 'T (K)', y_scale: 'the value' };
+  function startAgain(from: Draft = NEW_DRAFT) {
+    draft = { ...from };
+    copied = false;
     forgetFigure();
     step = 0;
     tried = -1;
@@ -335,7 +345,7 @@
         {/if}
         <label class="field">
           <span>{f('material')?.label}</span>
-          <select bind:value={draft.material}>
+          <select aria-label={f('material')?.label} bind:value={draft.material}>
             <option value={undefined} disabled>Choose a material</option>
             {#each materialsByKind as { group, members } (group)}
               <optgroup label={group}>
@@ -344,10 +354,51 @@
             {/each}
             <option value={OTHER_MATERIAL}>Not in this list</option>
           </select>
-          {#if draft.material === OTHER_MATERIAL}
-            <small class="caution">Describe it in the notes (step 4): a maintainer adds it to HTM, with its composition and density, before the record.</small>
-          {/if}
         </label>
+        {#if isNewMaterial(draft)}
+          <div class="new-material">
+            <p class="quiet small">The bot adds the material to HTM together with your record, and a maintainer reviews both.</p>
+            <label class="field">
+              <span>{f('material_name')?.label}</span>
+              <input type="text" bind:value={draft.material_name} placeholder={f('material_name')?.placeholder} />
+              <small>{f('material_name')?.description}.</small>
+            </label>
+            {#if known}
+              <p class="caution" aria-live="polite">
+                HTM has this material: {known.name}.
+                <button type="button" class="link" onclick={() => (draft.material = known.id)}>Use {known.name}</button>
+              </p>
+            {:else}
+              <label class="field">
+                <span>{f('material_kind')?.label}</span>
+                <select bind:value={draft.material_kind}>
+                  <option value={undefined} disabled>Choose</option>
+                  {#each f('material_kind')?.options ?? [] as o (o)}<option value={o}>{o}</option>{/each}
+                </select>
+              </label>
+              {#if formula}
+                <label class="field">
+                  <span>{formula === 'element' ? 'Symbol of the element' : f('material_formula')?.label}{#if draft.material_kind !== 'pure metal'}{' '}<em>(or a description)</em>{/if}</span>
+                  <input type="text" aria-label={f('material_formula')?.label} bind:value={draft.material_formula} placeholder={formula === 'element' ? 'Hf' : f('material_formula')?.placeholder} spellcheck="false" />
+                </label>
+              {/if}
+              {#if draft.material_kind}
+                <label class="field">
+                  <span>{f('material_description')?.label}{#if formula}{' '}<em>(optional with a formula)</em>{/if}</span>
+                  <input type="text" aria-label={f('material_description')?.label} bind:value={draft.material_description} placeholder={formula ? '' : f('material_description')?.placeholder} />
+                  <small>The composition as printed, saying wt.% or at.%, and how it is made.</small>
+                </label>
+                <label class="field">
+                  <span>{f('material_code')?.label} <em>(optional)</em></span>
+                  <input type="text" aria-label={f('material_code')?.label} bind:value={draft.material_code} placeholder={code} spellcheck="false" />
+                  <small>
+                    Letters and digits.{#if code}{' '}The identifiers of its records will start with <b>htm:{code}-</b>, and are permanent.{/if}
+                  </small>
+                </label>
+              {/if}
+            {/if}
+          </div>
+        {/if}
         <fieldset>
           <legend>{f('isotope')?.label}</legend>
           <div class="choices">
@@ -525,7 +576,7 @@
         <label class="field"><span>{f('sample_purity')?.label}</span><input type="text" bind:value={draft.sample_purity} placeholder={f('sample_purity')?.placeholder} /></label>
         <label class="field"><span>{f('sample_surface')?.label}</span><input type="text" bind:value={draft.sample_surface} placeholder={f('sample_surface')?.placeholder} /></label>
         <label class="field">
-          <span>{f('notes')?.label}{draft.material === OTHER_MATERIAL ? '' : ' (optional)'}</span>
+          <span>{f('notes')?.label} (optional)</span>
           <textarea bind:value={draft.notes} rows="4"></textarea>
           <small>{f('notes')?.description}</small>
         </label>
@@ -560,7 +611,8 @@
         </ol>
         <p class="send">
           <a class="button primary" href={issue.href} rel="external" target="_blank">Open the filled form on GitHub<ExternalLink /></a>
-          <button type="button" class="link" onclick={startAgain}><RotateCcw />Start another record</button>
+          <button type="button" class="link" onclick={() => startAgain(samePaper(draft))}><RotateCcw />Another record from this paper</button>
+          <button type="button" class="link" onclick={() => startAgain()}><RotateCcw />Start another record</button>
         </p>
       {/if}
 
@@ -690,9 +742,6 @@
     color: var(--ink-2);
     font-size: 14px;
   }
-  .field small.caution {
-    color: var(--caution);
-  }
   input[type='text'],
   select,
   textarea {
@@ -707,6 +756,11 @@
   textarea {
     font-family: var(--mono);
     font-size: 14px;
+  }
+  .new-material {
+    margin: 0 0 16px;
+    padding-left: 14px;
+    border-left: 3px solid var(--rule);
   }
   fieldset {
     margin: 0 0 14px;

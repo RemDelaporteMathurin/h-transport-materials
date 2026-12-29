@@ -226,7 +226,7 @@ Cost: a saved copy of `index.html` no longer works offline on its own. Which is 
   - [x] Data: the uncertainties printed in Grant 1987 (five records).
   - [ ] Data: the error bars of `htm:SS321-P-D-yang2026`, once its pull request is merged.
 
-- [ ] **2.4 Pipeline to add a material.**
+- [x] **2.4 Pipeline to add a material.** Decided by Rémi on 29 December 2026: no separate form. The new-record form (and the wizard) describes a material that is not in the list, and the bot adds it in the same pull request as the record. The rules for families are in `AGENTS.md`. A density is still added by hand, with its source, and so is a material without any record. The text below is the original task.
   Today a contributor describes a missing material in the notes of the record form and a maintainer writes `data/materials/<id>.yaml` by hand. Build: a `new-material` issue form generated from `records/contribute.py` (name, families, composition, density where known); the bot writes the registry file and opens a pull request; validation (identifier, families from an agreed list, composition); the record forms are regenerated (a test already fails when they drift). Write the rules for families, since the dashboard groups by them.
   Done when: a material goes from the form to the dashboard dropdown without a hand-written file.
 

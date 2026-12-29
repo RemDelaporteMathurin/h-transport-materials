@@ -287,6 +287,18 @@ is `dev`.
   forms are generated from `contribute.py`: edit it,
   then run `htm contribute form`. A test fails if they drift, including when
   a material is added to `data/materials`.
+- A material that HTM does not have (decided on 29 December 2026): the
+  new-record form describes it and the bot writes `data/materials/<id>.yaml` in
+  the pull request of the record (`_Reader.new_material`), with the regenerated
+  `new-record.yml`. The file only depends on the answers, so that parallel pull
+  requests for one new material agree: put nothing in it about the issue or
+  its author. A name HTM has (`find_material`) is used instead. A formula gives
+  the composition; that of an alloy stays as text in `note`.
+- Families of a material: its kind sets them (`MATERIAL_KINDS`), and the
+  dashboard groups materials by them (`material_group` in `pages/build.py`). A
+  steel is `steel, alloy, metal`; more specific families can be added after.
+  The website shows the `name` of a material, or its entry in
+  `MATERIAL_NAMES` for the older ones named after their id.
 - `.github/workflows/contribute.yml` (must be on `main`: issue events run from
   the default branch) runs `htm contribute from-issue` and opens a PR from
   `contrib/issue-<N>` into `main`. It uses a GitHub App token
