@@ -4,7 +4,7 @@ material: tungsten
 isotope: T
 method: gas-permeation
 sample:
-  form: circular disc sheets of pure nickel with 25–30 mm in diameter, 0.2 mm in thickness
+  form: circular disc sheets of pure tungsten with 25–30 mm in diameter, 0.2 mm in thickness
   purity: 99.95%
   surface: both surfaces of the membrane were polished to mirror finish
 source:
@@ -32,13 +32,13 @@ reported:
   author_fit:
     form: arrhenius
     pre_exp:
-      value: 3.42e-09
+      value: 3.42e-08
       unit: m^2/s
     act_energy:
       value: 37.8
       unit: kJ/mol
     pre_exp_uncertainty:
-      value: 6.8e-10
+      value: 6.8e-09
       unit: m^2/s
       meaning: not_stated
     act_energy_uncertainty:
@@ -50,9 +50,10 @@ reported:
       - 298.0
       - 353.0
       unit: K
-  selected: htm_refit
-  selection_note: The authors say their fit is just below the Frauenfelder extrapolation which would suggest
-    the points are correct. It seems that the pre-exp factor should be 1e-8 not 1e-9. Maybe a typo.
+  selected: author_fit
+  selection_note: 'The paper prints 3.42e-9, a misprint: the authors'' line for the same data in Fig.
+    3 of doi:10.13182/FST11-A12707 has a pre-exponential factor of 3.4e-8, and the points of both papers
+    agree with it.'
 curation:
   status: draft
   contributed_by:
