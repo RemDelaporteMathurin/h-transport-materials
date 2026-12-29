@@ -82,6 +82,32 @@ test('the wizard fills the new-record form, step by step', async ({ page }) => {
   await expect(page.getByLabel('DOI')).toHaveValue('');
 });
 
+test('a second record from the same draft opens the values, whatever units the first one left', async ({ page }) => {
+  await crossref(page);
+  await page.goto('./contribute/');
+  await page.getByLabel('DOI').fill('10.1116/1.1492699');
+  await next(page);
+  await page.getByLabel('Permeability').check();
+  await page.getByLabel(/^Sieverts' law/).check();
+  await page.getByLabel('Material').selectOption('nickel');
+  await page.getByLabel('T', { exact: true }).check();
+  await next(page);
+  await page.getByLabel(/^Data points and the authors' Arrhenius fit/).check();
+  await page.getByLabel('Pre-exponential factor', { exact: true }).fill('7.02e-7');
+  await page.getByLabel('Unit of the pre-exponential factor').fill('mol/m/s/Pa^0.5');
+  await page.getByLabel('Activation energy', { exact: true }).fill('52.8');
+  await page.getByLabel('Unit of the activation energy').fill('kJ/mol');
+  await page.getByRole('textbox', { name: 'Data points' }).fill('2.8259, 1.139e-14\n3.0914, 1.85e-15');
+  await page.getByLabel('Unit of y').fill('mol/m/s/Pa^0.5');
+
+  // the unit of a permeability, typed twice, is unknown for a diffusivity
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByLabel('Diffusivity').check();
+  await next(page);
+  await expect(page.getByRole('heading', { name: 'The values' })).toBeVisible();
+  await expect(page.getByText('The preview does not know the unit mol/m/s/Pa^0.5')).toHaveCount(1);
+});
+
 test('a DOI that Crossref does not know is said, and does not stop the wizard', async ({ page }) => {
   await crossref(page, false);
   await page.goto('./contribute/');

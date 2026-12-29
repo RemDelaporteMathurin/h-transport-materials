@@ -120,6 +120,10 @@ describe('the preview', () => {
     expect(shown.law).toBeNull();
     expect(shown.notes).toEqual(['The preview does not know the unit ft^2/h: the bot will convert it.']);
   });
+  test('a unit it does not know, typed for the law and the points, is said once', () => {
+    const draft = { ...frauenfelder, form: FORM.both, pre_exp_unit: 'ft^2/h', points: '1000, 1\n2000, 2', y_unit: 'ft^2/h' };
+    expect(preview(draft, form, data.properties).notes).toEqual(['The preview does not know the unit ft^2/h: the bot will convert it.']);
+  });
   test('points in 1000/T and ln, in cm²/s', () => {
     const draft = { ...frauenfelder, form: FORM.points, points: 'x, ln y\n1.0, -20\n0.5, -18', x_axis: '1000/T (1/K)', y_scale: 'ln(value)', y_unit: 'cm^2/s' };
     const shown = preview(draft, form, data.properties);
