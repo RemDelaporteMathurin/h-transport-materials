@@ -50,6 +50,9 @@ EXPECTED_DIFFERENCES = {
     # HTM now refits the Table 2 points (m2/s, 25-40 degC): 1.05e-5 m2/s, 24.4 kJ/mol,
     # 1.5e4 to 1.7e4 times the old value
     "htm:Fe-D-H-addach2005": {"range": True, "value_ratio": (1.5e4, 1.7e4)},
+    # the current entry holds the literature values of Table 1 (in parentheses), not the
+    # measured ones: HTM now fits the two measured values, 0.55 to 0.77 times the old law
+    "htm:Cu-D-D-anderl1990": {"value_ratio": (0.54, 0.78)},
     # the printed law is in log10, the current entry read it in ln: 1.4e4 to 3.2e4 times
     # too high; the range is 400-900 degC (Fig. 2), not 400-900 K
     "htm:Be-D-T-jones1967": {"range": True, "value_ratio": (3.0e-5, 7.1e-5)},

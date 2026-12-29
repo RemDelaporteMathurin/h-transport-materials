@@ -1,0 +1,48 @@
+id: htm:Cu-Kr-D-anderl1990
+property: recombination_coeff
+material: copper
+isotope: D
+method: ion-implantation
+sample:
+  form: disc 25 mm in diameter and 0.5 mm thick, machined from OFHC copper rod
+  purity: high-purity OFHC copper
+  surface: >-
+    polished to a mirror finish; washed ultrasonically in freon, distilled water and ethanol, then baked
+    in situ. The coefficient is the one of the upstream surface once cleaned by the ion beam
+source:
+  doi: 10.1016/0022-3115(90)90127-9
+  location: Table 1, column Recombination coefficient, Derived
+reported:
+  form: points
+  file: Cu-Kr-D-anderl1990.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: K
+  y:
+    column: 1
+    quantity: value
+    unit: m**4 * s**-1 * particle**-1
+note: >-
+  Ion-driven permeation: 3 keV D3+ beam, (4-5)e19 D/m2/s. First estimated from the steady-state permeation
+  and re-emission (Eq. 4), then adjusted with TMAP simulations. The table prints 2 K0, in atom m4/s, where
+  the flux of atoms released is J = 2 K0 c2: the value stored is for a flux written J = Kr c2 in atoms, and
+  K0, which counts the molecules formed, is half of it. It is the value for the surface cleaned by
+  sputtering; before implantation it is lower by the enhancement factor A of Table 1 (8 at 723 K, 6 at
+  638 K). The table prints one significant figure, at two temperatures only: the law is the line through two
+  points. The authors note that the coefficient rises with temperature, opposite to most models, and that
+  the temperature range is too limited to conclude. The reference values of the table (Baskes model) are
+  not measurements and are left out.
+curation:
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 428
+    commit: ab237dea8143d9c27ac16f4aa6ff5637f1ba2765
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'only two temperatures, with one significant figure: is the fitted law worth using?'

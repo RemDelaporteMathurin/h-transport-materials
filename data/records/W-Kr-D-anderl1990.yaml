@@ -1,0 +1,52 @@
+id: htm:W-Kr-D-anderl1990
+property: recombination_coeff
+material: tungsten
+isotope: D
+method: ion-implantation
+sample:
+  form: >-
+    discs 25 mm in diameter punched from powder-metallurgy, reduction-rolled foil, 25 um thick (25 and 50 um
+    at 735 K)
+  purity: 99.95%
+  surface: >-
+    washed ultrasonically in freon, distilled water and ethanol, then baked in situ. Auger before sputtering:
+    45% W, 8% O, 47% C
+source:
+  doi: 10.1016/0022-3115(90)90127-9
+  location: Table 2, column Derived value
+reported:
+  form: points
+  file: W-Kr-D-anderl1990.csv
+  x:
+    column: 0
+    quantity: temperature
+    unit: K
+  y:
+    column: 1
+    quantity: value
+    unit: m**4 * s**-1 * particle**-1
+note: >-
+  Ion-driven permeation: 3 keV D3+ beam, about 5e19 D/m2/s. From the steady-state permeation and re-emission
+  (Eq. 4), then adjusted with TMAP simulations. The diffusivity was not measured (the transients are
+  dominated by trapping): it was fixed at the literature value of Wilson (1984), and the coefficient
+  depends on it (as D2 in Eq. 4). The table prints 2 K0, in atom m4/s, where the flux of atoms released is
+  J = 2 K0 c2: the value stored is for a flux written J = Kr c2 in atoms, and K0, which counts the molecules
+  formed, is half of it. The authors estimate the uncertainty between 50% and 100%, and found values within
+  30% of each other for different specimens at 735 K. They note that the coefficient rises with temperature,
+  opposite to most models, and that the temperature range is too limited to conclude. The text gives 690 K
+  for the lowest temperature, the table 689 K. The reference values of the table (Baskes model) are not
+  measurements and are left out.
+curation:
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 428
+    commit: ab237dea8143d9c27ac16f4aa6ff5637f1ba2765
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - the table prints 2 K0 (atoms); check whether htm:W-Kr-D-anderl1992, from the same group, counts
+      atoms or molecules

@@ -2,25 +2,46 @@ id: htm:Cu-D-D-anderl1990
 property: diffusivity
 material: copper
 isotope: D
-method: unknown
+method: ion-implantation
+sample:
+  form: disc 25 mm in diameter and 0.5 mm thick, machined from OFHC copper rod
+  purity: high-purity OFHC copper
+  surface: >-
+    polished to a mirror finish; washed ultrasonically in freon, distilled water and ethanol, then baked
+    in situ. Auger before sputtering: 30-40% Cu, 10-12% O, 23-30% C
 source:
   doi: 10.1016/0022-3115(90)90127-9
-  location: null
+  location: Table 1, column D (values without parentheses)
 reported:
-  form: arrhenius
-  pre_exp:
-    value: 9.26e-07
-    unit: m**2 * s**-1
-  act_energy:
-    value: 0.409
-    unit: eV * particle**-1
-  range:
-    value:
-    - 638.0
-    - 723.0
+  form: points
+  file: Cu-D-D-anderl1990.csv
+  x:
+    column: 0
+    quantity: temperature
     unit: K
+  y:
+    column: 1
+    quantity: value
+    unit: m**2 * s**-1
+note: >-
+  Ion-driven permeation: 3 keV D3+ beam, (4-5)e19 D/m2/s. First estimated from the decay of the permeation
+  after the beam is stopped (Eq. 3), then adjusted with TMAP simulations to match the measured permeation
+  and re-emission. The table prints one significant figure, at two temperatures only: the law is the line
+  through two points, and its activation energy is poorly known. The authors find these values 25 to 45%
+  below the literature ones (Wilson 1984, in parentheses in Table 1), possibly because of minor trapping,
+  which the simulations leave out.
+  Until December 2026 this record held the law of those literature values (9.26e-7 m2/s, 0.409 eV) by mistake.
 curation:
-  status: draft
-  flags:
-  - 'migrated automatically: check the values, method and location against the paper'
+  status: verified
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 428
+    commit: ab237dea8143d9c27ac16f4aa6ff5637f1ba2765
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'only two temperatures, with one significant figure: is the fitted law worth using?'
   migrated_from: h_transport_materials/property_database/copper/copper.py:125
