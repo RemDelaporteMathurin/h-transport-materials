@@ -43,10 +43,19 @@ transformations:
   rationale: The paper gives the hydrogen as a volume of gas (m^3(STP)/m/s/Pa^0.5), measured at 0 °C and
     1 bar. The ideal gas law gives moles of H2 molecules.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #458: check the values, units and location against the paper'
-  - 'amount of gas: moles of H2 molecules; check whether HTM counts atoms (a factor 2)'
-  - 'new material `hastelloy_xr`: check its name, families, composition and code (`HastelloyXR`)'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 459
+    commit: f2178b799ff16a4704a2b34fe309fbdd91b2c457
+    note: 'Checked against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #458: check the values, units and location against the paper'
+    - 'amount of gas: moles of H2 molecules; check whether HTM counts atoms (a factor 2)'
+    - 'new material `hastelloy_xr`: check its name, families, composition and code (`HastelloyXR`)'
