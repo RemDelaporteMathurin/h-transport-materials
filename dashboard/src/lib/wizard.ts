@@ -232,6 +232,8 @@ export function preview(draft: Draft, data: ContributeData, properties: Property
       out.points = { T, y };
     }
   }
+  // the law and the points often have the same unit: its note is said once (the page lists them by their text)
+  out.notes = [...new Set(out.notes)];
   return out;
 }
 
