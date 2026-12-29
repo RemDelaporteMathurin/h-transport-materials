@@ -54,8 +54,17 @@ reported:
 note: Uncertainty for pre-exponential factor should be +0.47e23 - 0.37e23 (asymetric) but HTM doesn't
   support asymetric uncertainties yet.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #440: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 441
+    commit: 90a4caafa4e32ff6fd63a383006d510a386db3a3
+    note: 'Verified against the paper.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #440: check the values, units and location against the paper'
