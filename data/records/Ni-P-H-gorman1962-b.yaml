@@ -1,0 +1,66 @@
+id: htm:Ni-P-H-gorman1962-b
+property: permeability
+law: sieverts
+material: nickel
+isotope: H
+method: gas-permeation
+sample:
+  form: >-
+    nickel "A" with a thin wall (0.040 cm): 99.4 Ni, 0.34 Mn, 0.18 Fe, 0.05 Cu, 0.045 Mg, 0.01 Si (wt.%)
+  surface: >-
+    machined surface, vacuum fired at 1000 C before mounting; H2 with a dew point below -70 C to keep
+    the surface free of oxide
+source:
+  doi: 10.1016/0042-207X(62)90821-7
+  location: Fig. 3 (squares)
+reported:
+  form: points
+  file: Ni-P-H-gorman1962-b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mtorr * L * cm**-1 * s**-1 * atm**-0.5
+    scale: ln
+  digitised_from: Fig. 3 (squares)
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: htm
+  rationale: >-
+    The permeating gas is given in micron liters (1e-3 torr L), converted to moles of H2 at 0 C. The paper
+    says 'micron liters (0 C)' only for the solubilities it compares with U in Table III, whose other
+    units are those of Table I; it does not repeat the temperature for U.
+note: >-
+  Pure H2, wall of 0.040 cm instead of 0.157 cm. The authors give 'about 10.8 kcal' for this sample, without
+  a pre-exponential factor, and values 30 to 100% above the thick sample (htm:Ni-P-H-gorman1962), which
+  they attribute partly to diffusion along grain boundaries. Steady-state permeation of H2 through a closed
+  cylinder (3.36 cm long, 1.27 cm outside diameter, 0.157 cm wall for the usual samples) into a mass spectrometer
+  calibrated with a known leak; dried H2 outside at 1 atm, one point repeated at about 0.3 atm to check
+  the p^0.5 law. U is the paper's symbol for the permeability, P the pressure in atm.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 442
+    commit: 76f48a90b68e17cecdb60307757f2010dddc3389
+    note: 'Verified against the paper. The paper doesn''t give a reference temperature so let''s assume
+      0degC (STP). When the authors don''t give an actual grade for material, refer to the composition
+      and choose the closest grade.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'digitised from Fig. 3 of a scanned paper: check the points'
+    - 'only 3 points, and a permeability that depends on the thickness: the authors suspect grain boundary
+      diffusion'
+    - 'gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
+      confirm'

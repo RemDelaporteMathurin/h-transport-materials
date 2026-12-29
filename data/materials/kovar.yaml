@@ -1,0 +1,9 @@
+id: kovar
+code: Kovar
+name: kovar
+families:
+- alloy
+- metal
+note: >-
+  Fe-Ni-Co alloy used for metal to glass seals. The sample of Gorman and Nardella (1962) has 53 Fe, 29
+  Ni and 17 Co (wt.%).

@@ -1,0 +1,7 @@
+id: 303_steel
+code: SS303
+name: 303_steel
+families:
+- steel
+- alloy
+- metal

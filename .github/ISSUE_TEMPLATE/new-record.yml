@@ -59,6 +59,7 @@ body:
     - 1050_steel
     - 1065_steel
     - 1095_steel
+    - 303_steel
     - 304_steel
     - 316l_steel
     - 321_steel
@@ -69,6 +70,7 @@ body:
     - beryllium
     - beryllium_oxide
     - chromium
+    - cold_drawn_steel
     - copper
     - cucrzr
     - din_1_4914
@@ -88,11 +90,13 @@ body:
     - inconel_625
     - inconel_750
     - iron
+    - kovar
     - li50pb50
     - lipb
     - lithium
     - m4_fe10cr
     - molybdenum
+    - monel
     - nickel
     - nimonic_80a
     - niobium

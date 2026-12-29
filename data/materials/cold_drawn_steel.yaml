@@ -1,0 +1,10 @@
+id: cold_drawn_steel
+code: ColdDrawnSteel
+name: cold_drawn_steel
+families:
+- steel
+- alloy
+- metal
+note: >-
+  Cold-drawn low carbon steel, grade not specified. The sample of Gorman and Nardella (1962) has 0.074
+  C and 0.5 Mn (wt.%).

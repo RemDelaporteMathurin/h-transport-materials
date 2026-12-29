@@ -1,0 +1,90 @@
+id: htm:Fe-P-H-gorman1962
+property: permeability
+law: sieverts
+material: iron
+isotope: H
+method: gas-permeation
+sample:
+  form: >-
+    gas-free iron: 99.8 Fe, 0.04 Mn, 0.009 C, 0.005 Si, 0.01 Cr, 0.01-0.05 Cu, 0.01-0.1 Ni (wt.%)
+  surface: >-
+    machined surface, vacuum fired at 1000 C before mounting; H2 with a dew point below -70 C to keep
+    the surface free of oxide
+source:
+  doi: 10.1016/0042-207X(62)90821-7
+  location: Table I, Fig. 4
+reported:
+  form: points
+  file: Fe-P-H-gorman1962.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mtorr * L * cm**-1 * s**-1 * atm**-0.5
+    scale: ln
+  digitised_from: Fig. 4
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 2.83
+      unit: mtorr * L * cm**-1 * s**-1 * atm**-0.5
+      unit_as_printed: micron liters cm-1 sec-1 atm-1/2
+    act_energy:
+      value: 8.4
+      unit: kcal * mol**-1
+      unit_as_printed: kcal g atom-1
+    range:
+      value:
+      - 350
+      - 700
+      unit: degC
+    value_uncertainty:
+      value: 10
+      unit: percent
+      kind: relative
+      meaning: not_stated
+      note: >-
+        reproducibility of the technique, estimated by the authors from the two iron samples of Fig. 4
+    location: Table I
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: htm
+  rationale: >-
+    The permeating gas is given in micron liters (1e-3 torr L), converted to moles of H2 at 0 C. The paper
+    says 'micron liters (0 C)' only for the solubilities it compares with U in Table III, whose other
+    units are those of Table I; it does not repeat the temperature for U.
+note: >-
+  Two samples (circles and crossed circles of Fig. 4). The activation energy is about half the sum of
+  the enthalpies of solution and diffusion (15.9 kcal, Table III): the authors doubt that permeation is
+  limited by diffusion here. Steady-state permeation of H2 through a closed cylinder (3.36 cm long, 1.27
+  cm outside diameter, 0.157 cm wall) into a mass spectrometer calibrated with a known leak; dried H2
+  outside at 1 atm, one point repeated at about 0.3 atm to check the p^0.5 law. U is the paper's symbol
+  for the permeability, P the pressure in atm.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 442
+    commit: 76f48a90b68e17cecdb60307757f2010dddc3389
+    note: 'Verified against the paper. The paper doesn''t give a reference temperature so let''s assume
+      0degC (STP). When the authors don''t give an actual grade for material, refer to the composition
+      and choose the closest grade.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table I: check the values and the units'
+    - 'digitised from Fig. 4 of a scanned paper: check a few points'
+    - 'regime: the authors question diffusion-limited permeation for iron; the p^0.5 law was checked at
+      one temperature only'
+    - 'gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
+      confirm'

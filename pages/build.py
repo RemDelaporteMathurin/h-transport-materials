@@ -122,6 +122,7 @@ MATERIAL_NAMES = {
     "nimonic_80a": "Nimonic 80A", "incoloy_800": "Incoloy 800", "t35y": "T35Y", "t54y": "T54Y",
     "oxidized_1605": "1605 (oxidised)", "thermacore": "Thermacore", "thermacore_oxidized": "Thermacore (oxidised)", "din_1_4914": "1.4914 steel",
     "prime_candidate_alloy": "Prime Candidate Alloy",
+    "303_steel": "303 steel", "cold_drawn_steel": "Cold-drawn steel",
 }
 MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"]
 

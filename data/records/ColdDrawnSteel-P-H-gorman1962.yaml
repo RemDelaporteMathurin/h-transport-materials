@@ -1,0 +1,73 @@
+id: htm:ColdDrawnSteel-P-H-gorman1962
+property: permeability
+law: sieverts
+material: cold_drawn_steel
+isotope: H
+method: gas-permeation
+sample:
+  form: >-
+    cold-drawn steel: 99.2 Fe, 0.5 Mn, 0.074 C, 0.03 Si, 0.02 P, 0.018 S, 0.01 Cr, 0.05-0.1 Cu, 0.01-0.1
+    Ni (wt.%)
+  surface: >-
+    machined surface, vacuum fired at 1000 C before mounting; H2 with a dew point below -70 C to keep
+    the surface free of oxide
+source:
+  doi: 10.1016/0042-207X(62)90821-7
+  location: Table I
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 2.72
+    unit: mtorr * L * cm**-1 * s**-1 * atm**-0.5
+    unit_as_printed: micron liters cm-1 sec-1 atm-1/2
+  act_energy:
+    value: 8.6
+    unit: kcal * mol**-1
+    unit_as_printed: kcal g atom-1
+  range:
+    value:
+    - 300
+    - 600
+    unit: degC
+  value_uncertainty:
+    value: 10
+    unit: percent
+    kind: relative
+    meaning: not_stated
+    note: >-
+      reproducibility of the technique, estimated by the authors from the two iron samples of Fig. 4
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: htm
+  rationale: >-
+    The permeating gas is given in micron liters (1e-3 torr L), converted to moles of H2 at 0 C. The paper
+    says 'micron liters (0 C)' only for the solubilities it compares with U in Table III, whose other
+    units are those of Table I; it does not repeat the temperature for U.
+note: >-
+  Steady-state permeation of H2 through a closed cylinder (3.36 cm long, 1.27 cm outside diameter, 0.157
+  cm wall) into a mass spectrometer calibrated with a known leak; dried H2 outside at 1 atm, one point
+  repeated at about 0.3 atm to check the p^0.5 law. U is the paper's symbol for the permeability, P the
+  pressure in atm.
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 442
+    commit: 76f48a90b68e17cecdb60307757f2010dddc3389
+    note: 'Verified against the paper. The paper doesn''t give a reference temperature so let''s assume
+      0degC (STP). When the authors don''t give an actual grade for material, refer to the composition
+      and choose the closest grade.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table I: check the values and the units'
+    - 'material: the paper names no grade; the analysis (0.074 C, 0.5 Mn) is that of a low carbon steel,
+      close to AISI 1008 or 1010'
+    - 'gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
+      confirm'
