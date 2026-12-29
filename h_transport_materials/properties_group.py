@@ -112,13 +112,10 @@ class PropertiesGroup(list):
         if self.units == "mixed units":
             raise ValueError("Can't compute mean on mixed units groups")
 
-        # geometric mean of pre-exponential factor
+        # geometric mean of pre-exponential factor, through logarithms because
+        # the product of many factors overflows or underflows
         pre_exps = np.array([prop.pre_exp.magnitude for prop in self])
-        scaling_factor = np.max(pre_exps)
-        pre_exps = pre_exps / scaling_factor  # scale pre-exps to avoid inf
-
-        pre_exp = pre_exps.prod() ** (1.0 / len(pre_exps))  # compute mean
-        pre_exp = pre_exp * scaling_factor  # re-scale
+        pre_exp = np.exp(np.log(pre_exps).mean())
 
         # arithmetic mean of activation energy
         act_energy = np.array([prop.act_energy.magnitude for prop in self]).mean()
