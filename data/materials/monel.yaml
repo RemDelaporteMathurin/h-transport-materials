@@ -1,0 +1,9 @@
+id: monel
+code: Monel
+name: monel
+families:
+- alloy
+- metal
+note: >-
+  Nickel-copper alloy, grade not specified. The sample of Gorman and Nardella (1962) has 58 Ni and 40
+  Cu (wt.%).

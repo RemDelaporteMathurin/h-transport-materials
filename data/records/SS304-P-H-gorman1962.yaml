@@ -1,0 +1,60 @@
+id: htm:SS304-P-H-gorman1962
+property: permeability
+law: sieverts
+material: 304_steel
+isotope: H
+method: gas-permeation
+sample:
+  form: >-
+    304 stainless steel: 71 Fe, 18 Cr, 9.5 Ni, 0.7 Mn, 0.3 Si, 0.033 C, 0.015 S, 0.013 P (wt.%)
+  surface: >-
+    machined surface, vacuum fired at 1000 C before mounting; H2 with a dew point below -70 C to keep
+    the surface free of oxide
+source:
+  doi: 10.1016/0042-207X(62)90821-7
+  location: Table I
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 29.3
+    unit: mtorr * L * cm**-1 * s**-1 * atm**-0.5
+    unit_as_printed: micron liters cm-1 sec-1 atm-1/2
+  act_energy:
+    value: 17.0
+    unit: kcal * mol**-1
+    unit_as_printed: kcal g atom-1
+  range:
+    value:
+    - 550
+    - 900
+    unit: degC
+  value_uncertainty:
+    value: 10
+    unit: percent
+    kind: relative
+    meaning: not_stated
+    note: >-
+      reproducibility of the technique, estimated by the authors from the two iron samples of Fig. 4
+transformations:
+- op: gas_volume_to_amount
+  params:
+    T_ref: 273.15 K
+  origin: htm
+  rationale: >-
+    The permeating gas is given in micron liters (1e-3 torr L), converted to moles of H2 at 0 C. The paper
+    says 'micron liters (0 C)' only for the solubilities it compares with U in Table III, whose other
+    units are those of Table I; it does not repeat the temperature for U.
+note: >-
+  The authors find 303 and 304 the same within the experimental error. Steady-state permeation of H2 through
+  a closed cylinder (3.36 cm long, 1.27 cm outside diameter, 0.157 cm wall) into a mass spectrometer calibrated
+  with a known leak; dried H2 outside at 1 atm, one point repeated at about 0.3 atm to check the p^0.5
+  law. U is the paper's symbol for the permeability, P the pressure in atm.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'typed from Table I: check the values and the units'
+  - >-
+    gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
+    confirm
