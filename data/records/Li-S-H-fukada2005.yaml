@@ -54,8 +54,17 @@ note: 'Impurities included in Li before
 
   including carbon, oxygen, nitrogen and hydrogen'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #455: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 456
+    commit: 8f6929072a4b2c05defeb044fee135d167fae814
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #455: check the values, units and location against the paper'
