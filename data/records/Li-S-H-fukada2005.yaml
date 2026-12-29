@@ -1,0 +1,70 @@
+id: htm:Li-S-H-fukada2005
+property: solubility
+law: sieverts
+material: lithium
+isotope: H
+method: gas-permeation
+sample:
+  purity: 99.9%
+source:
+  doi: 10.1016/j.jnucmat.2005.06.021
+  location: Eq 11 + Fig 5
+reported:
+  form: points
+  file: Li-S-H-fukada2005.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: atfr/Pa^0.5
+  digitised_from: Fig. 5
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 0.48
+      unit: atfr/Pa^0.5
+      unit_as_printed: at.fr./Pa^0.5
+    act_energy:
+      value: -51.4
+      unit: kJ/mol
+    range:
+      value:
+      - 500.0
+      - 650.0
+      unit: degC
+  selected: htm_refit
+  selection_note: the authors show good agreement with Velickis on their figure 5 + using their arrhenius
+    law would give solubilities 6 orders of magnitude off
+transformations:
+- op: mole_fraction_to_concentration
+  params:
+    per: atom
+  origin: htm
+  rationale: 'The paper gives an atomic fraction (at.fr./Pa^0.5): H atoms per atom of the material. Converted
+    to a concentration with HTM''s density of the material and the molar mass of its composition.'
+note: 'Impurities included in Li before
+
+  use were Na 200 ppm, K 100 ppm, Ca 500 ppm, Fe
+
+  20 ppm, Si 100 ppm and others less than 100 ppm
+
+  including carbon, oxygen, nitrogen and hydrogen'
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 456
+    commit: 8f6929072a4b2c05defeb044fee135d167fae814
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #455: check the values, units and location against the paper'
