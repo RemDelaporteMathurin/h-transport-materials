@@ -115,14 +115,36 @@ export interface UnitFactor {
   label: string;
   factor: number;
 }
+/** What a unit of a value needs to be converted, besides the unit: the temperature and
+ * pressure of a volume of gas, the density of the material (per unit mass), or its
+ * density and molar mass (atomic fraction) */
+export type UnitNeed = 'gas' | 'mass' | 'fraction';
+export interface ValueUnit extends UnitFactor {
+  needs: UnitNeed[];
+  /** gas: the factor for each option of the gas_reference field */
+  by_reference?: { [option: string]: number };
+}
+/** What the transformations take from HTM: null when the contributor has to give it */
+export interface MaterialConversion {
+  /** g/cm^3 */
+  density: number | null;
+  /** g/mol */
+  molar_mass: number | null;
+  /** whether the bot converts an atomic fraction in this material */
+  fraction: boolean;
+}
 /** data/contribute.json, written by contribution in pages/build.py */
 export interface ContributeData {
   template: string;
   title: string;
   fields: { [id: string]: FormField };
-  units: { property: Property; law: Law; units: UnitFactor[] }[];
+  units: { property: Property; law: Law; units: ValueUnit[] }[];
   /** factors to eV; K is E / k_B */
   energy_units: UnitFactor[];
+  materials: { [id: string]: MaterialConversion };
+  /** factors to g/cm^3 and g/mol */
+  density_units: UnitFactor[];
+  molar_mass_units: UnitFactor[];
 }
 
 /** data/dashboard.json, written by dashboard_data in pages/build.py */

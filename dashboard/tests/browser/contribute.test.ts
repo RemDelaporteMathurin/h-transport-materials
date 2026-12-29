@@ -108,6 +108,49 @@ test('a second record from the same draft opens the values, whatever units the f
   await expect(page.getByText('The preview does not know the unit mol/m/s/Pa^0.5')).toHaveCount(1);
 });
 
+test('a volume of gas: the wizard asks for its temperature and pressure', async ({ page }) => {
+  await crossref(page);
+  await page.goto('./contribute/?property=permeability&law=sieverts&material=nickel&isotope=H&doi=10.1116/1.1492699');
+  await next(page);
+  await next(page);
+  await page.getByLabel(/^An Arrhenius law/).check();
+  await page.getByLabel('Pre-exponential factor', { exact: true }).fill('2.6e-9');
+  await page.getByLabel('Unit of the pre-exponential factor').fill('mol/m/s/Pa^0.5');
+  await page.getByLabel('Activation energy', { exact: true }).fill('62.7');
+  await page.getByLabel('Unit of the activation energy').fill('kJ/mol');
+  const reference = page.getByLabel('Temperature and pressure of the gas volume');
+  await expect(reference).toHaveCount(0);
+
+  await page.getByLabel('Unit of the pre-exponential factor').fill('m³(STP)/m/s/√Pa');
+  await expect(page.getByLabel('Density of the material')).toHaveCount(0);
+  await next(page);
+  await expect(page.getByRole('alert')).toContainText('at which temperature and pressure');
+  await reference.selectOption('0 °C and 1 atm');
+  await expect(page.getByText(/^As read: 6\.99 × 10¹⁶ .*, 0\.650 eV\.$/)).toBeVisible();
+  await expect(page.locator('.plot .own-fit.given')).toHaveCount(1);
+
+  // an atomic fraction needs other things
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByLabel('Solubility').check();
+  await next(page);
+  await page.getByLabel('Unit of the pre-exponential factor').fill('at.%/atm^0.5');
+  await expect(reference).toHaveCount(0);
+  await page.getByLabel('Density of the material').fill('8.9 g/cm^3');
+  await page.getByLabel('Where the density and molar mass come from').fill('Table 1');
+  await expect(page.getByText(/^As read: /)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByLabel('Permeability').check();
+  await next(page);
+  await page.getByLabel('Unit of the pre-exponential factor').fill('m³(STP)/m/s/√Pa');
+  await next(page);
+  await next(page);
+  const href = await page.getByRole('link', { name: 'Open the filled form on GitHub' }).getAttribute('href');
+  const sent = Object.fromEntries(new URL(href!).searchParams);
+  expect(sent).toMatchObject({ pre_exp_unit: 'm³(STP)/m/s/√Pa', gas_reference: '0 °C and 1 atm' });
+  expect(sent).not.toHaveProperty('density');
+});
+
 test('a DOI that Crossref does not know is said, and does not stop the wizard', async ({ page }) => {
   await crossref(page, false);
   await page.goto('./contribute/');

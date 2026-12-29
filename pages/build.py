@@ -224,13 +224,25 @@ def dashboard_data(shown, ref, dev, dev_ref, released, site):
 
 # Units the contribution wizard offers, as papers print them and the issue form
 # suggests: the wizard converts them for its preview, with the factors the bot
-# gives them (contribute.parse_unit, then per_particle)
+# gives them (contribute.read_unit) and those of the transformations it writes
 WIZARD_UNITS = {
     ("diffusivity", None): ["m^2/s", "cm^2/s", "mm^2/s"],
-    ("solubility", "sieverts"): ["mol/m^3/Pa^0.5", "mol/m^3/MPa^0.5", "m^-3 Pa^-0.5", "cm^3(STP)/cm^3/atm^0.5"],
-    ("solubility", "henry"): ["mol/m^3/Pa", "mol/m^3/MPa", "m^-3 Pa^-1"],
-    ("permeability", "sieverts"): ["mol/m/s/Pa^0.5", "mol/m/s/MPa^0.5", "m^-1 s^-1 Pa^-0.5"],
-    ("permeability", "henry"): ["mol/m/s/Pa", "m^-1 s^-1 Pa^-1"],
+    ("solubility", "sieverts"): [
+        "mol/m^3/Pa^0.5", "mol/m^3/MPa^0.5", "m^-3 Pa^-0.5",
+        "cm^3(STP)/cm^3/atm^0.5", "cm^3(STP)/cm^3/Pa^0.5", "m^3(STP)/m^3/Pa^0.5",
+        "at.fr./Pa^0.5", "at.fr./atm^0.5", "H/M/Pa^0.5", "at.%/atm^0.5", "appm/Pa^0.5", "appm/atm^0.5",
+        "cm^3(STP)/g/atm^0.5", "mol/g/Pa^0.5",
+    ],
+    ("solubility", "henry"): [
+        "mol/m^3/Pa", "mol/m^3/MPa", "m^-3 Pa^-1", "cm^3(STP)/cm^3/atm", "m^3(STP)/m^3/Pa", "at.fr./Pa", "appm/Pa",
+        "cm^3(STP)/g/atm", "mol/g/Pa",
+    ],
+    ("permeability", "sieverts"): [
+        "mol/m/s/Pa^0.5", "mol/m/s/MPa^0.5", "m^-1 s^-1 Pa^-0.5",
+        "m^3(STP)/m/s/Pa^0.5", "cm^3(STP)/cm/s/atm^0.5", "cm^3(STP) mm/cm^2/h/atm^0.5", "torr L/cm/s/torr^0.5",
+        "Pa m^3/m/s/Pa^0.5",
+    ],
+    ("permeability", "henry"): ["mol/m/s/Pa", "m^-1 s^-1 Pa^-1", "m^3(STP)/m/s/Pa", "cm^3(STP)/cm/s/atm"],
     ("recombination_coeff", None): ["m^4/s", "cm^4/s", "m^4/mol/s"],
     ("dissociation_coeff", None): ["m^-2 s^-1 Pa^-1", "mol/m^2/s/Pa"],
 }
@@ -244,14 +256,78 @@ def _as_the_bot_reads(label, target):
 
 
 def wizard_units(prop, law):
-    """Each unit of WIZARD_UNITS with its factor to the unit of the database"""
-    from h_transport_materials.records.units import NORMALIZED_UNITS
+    """Each unit of WIZARD_UNITS with what its conversion needs and its factor
+    to the unit of the database
+
+    A volume of gas has a factor for each temperature and pressure of the form
+    (``by_reference``). A unit that needs the density of the material, or its
+    density and molar mass, has the factor for 1 g/cm^3 and 1 g/mol.
+    """
+    from h_transport_materials import Rg
+    from h_transport_materials.records.units import NORMALIZED_UNITS, parse_quantity_string, quantity, ureg
 
     target = NORMALIZED_UNITS[(prop, law)]
-    return [
-        {"label": label, "factor": float(_as_the_bot_reads(label, target).to(target).magnitude)}
-        for label in WIZARD_UNITS[(prop, law)]
-    ]
+    default = contribute.GAS_REFERENCES[contribute.DEFAULT_GAS_REFERENCE]
+
+    def factor(label, reference):
+        unit, _, needs = contribute.read_unit(label, target, reference["pressure"])
+        q = quantity(1, unit)
+        if "gas" in needs:
+            q = q / (Rg * parse_quantity_string(reference["T_ref"]))
+        if "mass" in needs or "fraction" in needs:
+            q = q * _g_per_cm3(ureg)
+        if "fraction" in needs:
+            q = q / _g_per_mol(ureg)
+        return float(q.to(target).magnitude)
+
+    out = []
+    for label in WIZARD_UNITS[(prop, law)]:
+        needs = contribute.read_unit(label, target)[2]
+        unit = {"label": label, "factor": factor(label, default), "needs": list(needs)}
+        if "gas" in needs:
+            unit["by_reference"] = {name: factor(label, r or default) for name, r in contribute.GAS_REFERENCES.items()}
+        out.append(unit)
+    return out
+
+
+def _g_per_cm3(ureg):
+    return ureg.g / ureg.cm**3
+
+
+def _g_per_mol(ureg):
+    return ureg.g / ureg.mol
+
+
+def wizard_materials(data_dir):
+    """Material id -> its density (g/cm^3) and molar mass (g/mol) as the
+    transformations take them, null when the contributor has to give them, and
+    whether an atomic fraction in it can be converted (contribute.transformations)"""
+    from h_transport_materials.records import models, transforms
+    from h_transport_materials.records.units import ureg
+
+    elements = models.ElementTable(**build._load_yaml(Path(data_dir) / "elements.yaml"))
+    out = {}
+    for id, m in contribute._materials(data_dir).items():
+        constant = m.density is not None and m.density.form == "constant"
+        density = transforms.density(m) if constant else None
+        mass = transforms.molar_mass(m.composition, elements) if m.composition else None
+        out[id] = {
+            "density": float(density.m_as(_g_per_cm3(ureg))) if constant else None,
+            "molar_mass": float(mass.m_as(_g_per_mol(ureg))) if mass is not None else None,
+            "fraction": m.formula_units is None,
+        }
+    return out
+
+
+# Units of a density or a molar mass the wizard converts for its preview
+WIZARD_DENSITY_UNITS = ["g/cm^3", "kg/m^3", "g/cc", "g/mL", "kg/L"]
+WIZARD_MOLAR_MASS_UNITS = ["g/mol", "kg/mol"]
+
+
+def _simple_units(labels, unit):
+    from h_transport_materials.records.units import quantity, ureg
+
+    return [{"label": s, "factor": float(quantity(1, contribute.parse_unit(s)[0]).m_as(unit(ureg)))} for s in labels]
 
 
 def wizard_energy_units():
@@ -292,6 +368,10 @@ def contribution(data_dir=build.DATA_DIR):
         "fields": fields,
         "units": [{"property": prop, "law": law, "units": wizard_units(prop, law)} for prop, law in WIZARD_UNITS],
         "energy_units": wizard_energy_units(),
+        # what a unit that needs more than a factor is converted with
+        "materials": wizard_materials(data_dir),
+        "density_units": _simple_units(WIZARD_DENSITY_UNITS, _g_per_cm3),
+        "molar_mass_units": _simple_units(WIZARD_MOLAR_MASS_UNITS, _g_per_mol),
     }
 
 

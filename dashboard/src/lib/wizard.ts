@@ -3,7 +3,7 @@
 // other: the wizard writes no record itself. What it checks mirrors the bot
 // (h_transport_materials/records/contribute.py), which has the last word.
 import type { Law as LawValues } from './arrhenius.ts';
-import type { ContributeData, Isotope, Law, Property, PropertyInfo, SiteData, UnitFactor } from './data/types.ts';
+import type { ContributeData, Isotope, Law, Property, PropertyInfo, SiteData, UnitFactor, UnitNeed, ValueUnit } from './data/types.ts';
 import { readTable } from './overlay.ts';
 
 /** Field id of the issue form -> what was typed or chosen, as the form writes it */
@@ -42,10 +42,52 @@ export function parseNumber(text: string): number | null {
   return exponent ? Number(`${mantissa}e${exponent}`) : mantissa;
 }
 
-/** A unit as the wizard offers it, compared without spaces or case */
-const sameUnit = (a: string, b: string) => a.replace(/\s+/g, '').toLowerCase() === b.replace(/\s+/g, '').toLowerCase();
-export function unitFactor(units: UnitFactor[], typed: string): number | null {
-  return units.find((u) => sameUnit(u.label, typed))?.factor ?? null;
+/** A unit whatever the way it is written: m³(STP)/m/s/√Pa and m^3(STP) m^-1 s^-1 Pa^-0.5
+ * give the same text. It is only compared with the units the wizard offers: the bot reads them */
+export function unitKey(text: string): string {
+  const s = text
+    .trim()
+    .replace(/[−–‒]/g, '-')
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+(?:[·.][⁰¹²³⁴⁵⁶⁷⁸⁹]+)?/g, (run) => '^' + [...run].map((c) => SUPERSCRIPTS[c] ?? '.').join(''))
+    .toLowerCase()
+    // a volume of gas and an atomic fraction are units of their own
+    .replace(/(c?m)\^?3\s*(?:\(\s*(?:stp|ntp)\s*\)|(?:stp|ntp)\b)/g, ' $1stp ')
+    .replace(/\bcc\s*(?:\(\s*(?:stp|ntp)\s*\)|(?:stp|ntp)\b)/g, ' cmstp ')
+    .replace(/\bat(?:om(?:ic)?)?\.?\s*%/g, ' atpercent ')
+    .replace(/\bat(?:om(?:ic)?)?\.?\s*ppm\b/g, ' appm ')
+    .replace(/\bat(?:om(?:ic)?)?\.?\s*fr(?:action\b|\b\.?)/g, ' atfr ')
+    .replace(/(^|[^a-z])[hdt]\/m(?![a-z])/g, '$1 hperm ')
+    .replace(/(?:√|\bsqrt)\s*(?:\(\s*([a-z]+)\s*\)|([a-z]+))/g, (_, a, b) => `${a ?? b}^0.5`)
+    .replace(/\^\(([^()]*)\)/g, '^$1');
+  const powers = new Map<string, number>();
+  const token = /\s*([/*·⋅]?)\s*(?:(\()|(\))|([a-z]+)(?:\^?(-?\d+(?:\.\d+)?)(?:\/(\d+)(?![\w^]))?)?|1(?![\d.]))/y;
+  const signs = [1];
+  let end = 0;
+  while (s.slice(end).trim()) {
+    token.lastIndex = end;
+    const m = token.exec(s);
+    if (!m) return text.replace(/\s+/g, '').toLowerCase();
+    end = token.lastIndex;
+    const sign = signs.at(-1)! * (m[1] === '/' ? -1 : 1);
+    if (m[2]) signs.push(sign);
+    else if (m[3] && signs.length > 1) signs.pop();
+    else if (m[4]) powers.set(m[4], (powers.get(m[4]) ?? 0) + (sign * Number(m[5] ?? 1)) / Number(m[6] ?? 1));
+  }
+  return [...powers]
+    .filter(([, power]) => power)
+    .map(([name, power]) => `${name}^${power}`)
+    .sort()
+    .join(' ');
+}
+const findUnit = <T extends UnitFactor>(units: T[], typed: string): T | undefined => units.find((u) => unitKey(u.label) === unitKey(typed));
+export const unitFactor = (units: UnitFactor[], typed: string): number | null => findUnit(units, typed)?.factor ?? null;
+
+/** '8.9 g/cm³' in the unit of the factors, or null */
+export function typedQuantity(text: string, units: UnitFactor[]): number | null {
+  const m = text.trim().match(/^([-+−\d.,]+(?:\s*[x×·*]\s*10\^?[-+−⁻⁰¹²³⁴⁵⁶⁷⁸⁹\d]+|[eE][-+]?\d+)?)\s*([A-Za-z].*)$/);
+  const value = m && parseNumber(m[1]!);
+  const factor = m && unitFactor(units, m[2]!);
+  return value && value > 0 && factor ? value * factor : null;
 }
 
 // ---- the paper, from Crossref ----
@@ -91,7 +133,7 @@ export function lawOf(draft: Draft, property: PropertyInfo | undefined): Law | u
   return property.laws.find((l) => l.form_label === draft.law)?.id;
 }
 /** Units the wizard converts for the preview of a property and law */
-export function unitsOf(data: ContributeData, property: Property | undefined, law: Law | undefined): UnitFactor[] {
+export function unitsOf(data: ContributeData, property: Property | undefined, law: Law | undefined): ValueUnit[] {
   return data.units.find((u) => u.property === property && u.law === (law ?? null))?.units ?? [];
 }
 
@@ -103,6 +145,50 @@ export const FORM = {
 export const givesLaw = (draft: Draft) => draft.form === FORM.law || draft.form === FORM.both;
 export const givesPoints = (draft: Draft) => draft.form === FORM.points || draft.form === FORM.both;
 const LET_HTM_DECIDE = /^Let HTM decide/;
+
+/** What the units typed need to be converted. unknown: the wizard does not know one of
+ * them, so it cannot tell; the bot will */
+export function conversion(draft: Draft, data: ContributeData, properties: PropertyInfo[]): { needs: Set<UnitNeed>; unknown: boolean } {
+  const property = propertyOf(draft, properties);
+  const units = unitsOf(data, property?.id, lawOf(draft, property));
+  const typed = [givesLaw(draft) && draft.pre_exp_unit, givesPoints(draft) && draft.y_unit].filter((u): u is string => Boolean(u && u.trim()));
+  const found = typed.map((u) => findUnit(units, u));
+  return { needs: new Set(found.flatMap((u) => u?.needs ?? [])), unknown: found.some((u) => !u) };
+}
+/** The fields of the form that say how to convert, and the needs that ask for them */
+const CONVERSION_FIELDS: { [id: string]: UnitNeed[] } = {
+  gas_reference: ['gas'],
+  density: ['mass', 'fraction'],
+  molar_mass: ['fraction'],
+  conversion_source: ['mass', 'fraction']
+};
+/** Whether a field that says how to convert is asked for */
+export const asksFor = (id: string, needs: Set<UnitNeed>): boolean => CONVERSION_FIELDS[id]!.some((n) => needs.has(n));
+
+/** The density (g/cm³) and molar mass (g/mol) to convert with: those typed, else HTM's */
+function ofMaterial(draft: Draft, data: ContributeData): { density: number | null; molarMass: number | null } {
+  const known = data.materials[draft.material ?? ''];
+  const typed = (id: string, units: UnitFactor[], otherwise: number | null | undefined) =>
+    draft[id]?.trim() ? typedQuantity(draft[id]!, units) : (otherwise ?? null);
+  return {
+    density: typed('density', data.density_units, known?.density),
+    molarMass: typed('molar_mass', data.molar_mass_units, known?.molar_mass)
+  };
+}
+/** The factor of a value typed in a unit to the unit of the database. null when something is missing */
+function valueFactor(unit: ValueUnit, draft: Draft, data: ContributeData): number | null {
+  let factor = unit.by_reference?.[draft.gas_reference ?? ''] ?? unit.factor;
+  const { density, molarMass } = ofMaterial(draft, data);
+  if (unit.needs.includes('mass') || unit.needs.includes('fraction')) {
+    if (density === null) return null;
+    factor *= density;
+  }
+  if (unit.needs.includes('fraction')) {
+    if (molarMass === null) return null;
+    factor /= molarMass;
+  }
+  return factor;
+}
 
 /** Rows of points as the preview reads them: NaN where a point has no error bar (-) */
 export function pointRows(text: string): { rows: number[][]; skipped: number } {
@@ -154,6 +240,21 @@ export function problems(step: number, draft: Draft, data: ContributeData, prope
         if (!v('meaning')) out.push('Say what the error bars are.');
       }
     }
+    const { needs } = conversion(draft, data, properties);
+    const known = data.materials[v('material')];
+    if (needs.has('gas') && !v('gas_reference')) out.push('Say at which temperature and pressure the volume of gas is measured.');
+    if (needs.has('fraction') && known && !known.fraction) {
+      out.push('An atomic fraction in this material can be per atom or per formula unit: open an issue, and a maintainer writes the record.');
+    } else if (needs.has('mass') || needs.has('fraction')) {
+      const starts = (id: string) => /^[-+−]?[\d.,]+.*[A-Za-z]/.test(v(id));
+      if (v('density') ? !starts('density') : !known?.density) out.push('Give the density of the material with its unit, like 8.9 g/cm^3.');
+      if (needs.has('fraction') && (v('molar_mass') ? !starts('molar_mass') : !known?.molar_mass)) {
+        out.push('Give the molar mass of the material with its unit, like 58.69 g/mol.');
+      }
+      if ((v('density') || (needs.has('fraction') && v('molar_mass'))) && !v('conversion_source')) {
+        out.push('Say where the density and molar mass come from.');
+      }
+    }
     if (draft.form === FORM.both && v('fit_choice') && !LET_HTM_DECIDE.test(v('fit_choice')) && !v('fit_note')) {
       out.push('Say why that fit.');
     }
@@ -195,13 +296,21 @@ export function preview(draft: Draft, data: ContributeData, properties: Property
   const property = propertyOf(draft, properties);
   const units = unitsOf(data, property?.id, lawOf(draft, property));
   const v = (id: string) => (draft[id] ?? '').trim();
+  /** the factor of the unit of a value, and why there is none */
+  const factorOf = (typed: string): number | null => {
+    if (!typed) return null;
+    const unit = findUnit(units, typed);
+    const factor = unit ? valueFactor(unit, draft, data) : null;
+    if (!unit) out.notes.push(`The preview does not know the unit ${typed}: the bot will convert it.`);
+    else if (factor === null) out.notes.push(`The preview needs the density${unit.needs.includes('fraction') ? ' and the molar mass' : ''} of the material to convert ${typed}.`);
+    return factor;
+  };
   if (givesLaw(draft)) {
     const pre = parseNumber(v('pre_exp'));
     const E = parseNumber(v('act_energy'));
-    const factor = unitFactor(units, v('pre_exp_unit'));
     const eV = unitFactor(data.energy_units, v('act_energy_unit'));
     if (pre !== null && E !== null) {
-      if (factor === null && v('pre_exp_unit')) out.notes.push(`The preview does not know the unit ${v('pre_exp_unit')}: the bot will convert it.`);
+      const factor = factorOf(v('pre_exp_unit'));
       if (eV === null && v('act_energy_unit')) out.notes.push(`The preview does not know the unit ${v('act_energy_unit')}: the bot will convert it.`);
       if (factor !== null && eV !== null) {
         const toK = v('t_unit') === '°C' ? (t: number) => t + 273.15 : (t: number) => t;
@@ -214,11 +323,10 @@ export function preview(draft: Draft, data: ContributeData, properties: Property
   }
   if (givesPoints(draft)) {
     const { rows } = pointRows(v('points'));
-    const factor = unitFactor(units, v('y_unit'));
+    const factor = rows.length ? factorOf(v('y_unit')) : null;
     const xOf = X_AXES[v('x_axis') || 'T (K)'];
     const yOf = Y_SCALES[v('y_scale') || 'the value'];
-    if (rows.length && factor === null && v('y_unit')) out.notes.push(`The preview does not know the unit ${v('y_unit')}: the bot will convert it.`);
-    if (rows.length && factor !== null && xOf && yOf) {
+    if (factor !== null && xOf && yOf) {
       const T: number[] = [];
       const y: number[] = [];
       for (const row of rows) {
@@ -269,7 +377,7 @@ export function wizardAddress(start: { property?: Property; law?: Law; material?
 }
 
 /** The fields as the form takes them: the law of a property without one, and nothing empty */
-export function fields(draft: Draft, properties: PropertyInfo[]): Draft {
+export function fields(draft: Draft, data: ContributeData, properties: PropertyInfo[]): Draft {
   const out: Draft = {};
   const property = propertyOf(draft, properties);
   for (const [id, value] of Object.entries(draft)) if (value.trim()) out[id] = value.trim();
@@ -278,6 +386,8 @@ export function fields(draft: Draft, properties: PropertyInfo[]): Draft {
   if (!givesLaw(draft)) for (const id of ['pre_exp', 'pre_exp_unit', 'act_energy', 'act_energy_unit', 'pre_exp_pm', 'act_energy_pm', 't_min', 't_max', 't_unit']) delete out[id];
   if (!givesPoints(draft)) for (const id of ['points', 'x_axis', 'y_scale', 'y_unit', 'error_bars', 'digitised_from']) delete out[id];
   if (draft.form !== FORM.both) for (const id of ['fit_choice', 'fit_note']) delete out[id];
+  const { needs, unknown } = conversion(draft, data, properties);
+  if (!unknown) for (const id of Object.keys(CONVERSION_FIELDS)) if (!asksFor(id, needs)) delete out[id];
   return out;
 }
 

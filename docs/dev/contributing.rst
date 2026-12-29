@@ -129,6 +129,45 @@ deprecate it*, and give the record that replaces it if there is one.
 The bot opens a pull request as for a new record, and the report shows by how
 much the normalised values change.
 
+.. _units_that_need_more:
+
+Units that need more than a factor
+----------------------------------
+
+Some papers count the hydrogen in a way that a unit alone does not convert.
+Type the unit as printed: the bot recognises these cases, and writes the
+conversion in the record as a transformation, with its reason.
+
+.. list-table::
+   :header-rows: 1
+
+   * - The paper gives
+     - Units, for example
+     - Also needed
+   * - a volume of gas
+     - ``cm^3(STP)/cm^3/atm^0.5``, ``m^3(STP)/m/s/Pa^0.5``, ``torr L/cm/s/torr^0.5``
+     - the temperature and pressure of the gas
+   * - an atomic fraction
+     - ``at.fr./Pa^0.5``, ``at.%/atm^0.5``, ``appm/Pa^0.5``, ``H/M/Pa^0.5``
+     - the density and the molar mass of the material
+   * - a value per unit mass of material
+     - ``mol/g/Pa^0.5``, ``cm^3(STP)/g/atm^0.5``
+     - the density of the material
+
+* **Temperature and pressure of the gas.** Papers do not all mean the same by
+  STP or NTP (0 °C or 20 °C, 1 atm or 1 bar). If the paper does not say, choose
+  *the paper does not say*: HTM takes 0 °C and 1 atm, and lists it among its
+  assumptions.
+* **Density and molar mass.** Leave them empty to use the density and the
+  composition HTM has of the material. If HTM has none, or if the paper gives
+  its own, type them with their units, and say where they come from.
+
+A volume of gas gives an amount of H\ :sub:`2` (D\ :sub:`2`, T\ :sub:`2`)
+molecules: the record gets an open question for the curators, to check whether
+atoms or molecules are meant. Mass fractions (``wt%``, ``wppm``) and atomic
+fractions in salts and compounds, which can be per atom or per formula unit,
+are left to a maintainer.
+
 .. _credit:
 
 Credit and licence
