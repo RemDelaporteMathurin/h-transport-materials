@@ -55,8 +55,17 @@ reported:
   selection_note: In Fig 4 the authors show good agreement with the literature + it almost matches our
     own fit
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #443: check the values, units and location against the paper'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 447
+    commit: da29059785c7c4764d14dd7a6b6e4b2dc2baf88e
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #443: check the values, units and location against the paper'
