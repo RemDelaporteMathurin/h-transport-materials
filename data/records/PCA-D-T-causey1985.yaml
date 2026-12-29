@@ -1,0 +1,59 @@
+id: htm:PCA-D-T-causey1985
+property: diffusivity
+material: prime_candidate_alloy
+isotope: T
+method: unknown
+sample:
+  form: The PCA was cut into samples .1 cm by 1 cm by 2 cm. The samples were annealed at 1573K for 12
+    hours in an argon atmosphere to obtain a uniform carbide precipitation.
+  surface: One side of each sample was coated with a thick layer (> 20 mg/cm2) of lithium hydroxide powder
+    enriched to 95% in the 6Li isotope.
+source:
+  doi: 10.13182/FST85-A24635
+  location: Fig 2
+reported:
+  form: points
+  file: PCA-D-T-causey1985.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: cm^2/s
+  digitised_from: Fig 2
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 0.46
+      unit: cm^2/s
+    act_energy:
+      value: 0.71
+      unit: eV/particle
+      unit_as_printed: eV
+    range:
+      value:
+      - 323.0
+      - 523.0
+      unit: K
+  selected: author_fit
+  selection_note: The fits almost overlap so let's use the authors fit for simplicity
+note: tritium recoil injection technique
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 439
+    commit: 6047ad80c3dd1a50ba07b46d09a7d4520c95bfba
+    note: 'Verified against the paper. Decided to keep the author''s fit for simplicity, only one point
+      differs by more than 10% (at low temperature)
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #438: check the values, units and location against the paper'
