@@ -64,14 +64,24 @@ note: >-
   repeated at about 0.3 atm to check the p^0.5 law. U is the paper's symbol for the permeability, P the
   pressure in atm.
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'typed from Table I: check the values and the units'
-  - 'digitised from Fig. 5 of a scanned paper: check a few points'
-  - >-
-    material: the paper says only Inconel; its analysis (77 Ni, 15 Cr, 7 Fe wt.%) is that of Inconel 600
-  - >-
-    gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
-    confirm
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-29
+    pr: 442
+    commit: 76f48a90b68e17cecdb60307757f2010dddc3389
+    note: 'Verified against the paper. The paper doesn''t give a reference temperature so let''s assume
+      0degC (STP). When the authors don''t give an actual grade for material, refer to the composition
+      and choose the closest grade.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'typed from Table I: check the values and the units'
+    - 'digitised from Fig. 5 of a scanned paper: check a few points'
+    - 'material: the paper says only Inconel; its analysis (77 Ni, 15 Cr, 7 Fe wt.%) is that of Inconel
+      600'
+    - 'gas temperature: 273.15 K is assumed for the micron liters of U (20 C would give values 7% lower):
+      confirm'
