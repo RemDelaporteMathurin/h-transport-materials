@@ -1,0 +1,35 @@
+id: htm:B-P-D-houben2025
+property: permeability
+law: sieverts
+material: boron
+isotope: D
+method: gas-permeation
+sample:
+  form: 'Two types of sample substrates are used in this study: 316L(N)- ITER Grade steel and W-ITER Grade.'
+  surface: mirror polished
+source:
+  doi: 10.1016/j.nme.2025.102028
+  location: Sec 4
+reported:
+  form: arrhenius
+  pre_exp:
+    value: 4.0e-09
+    unit: mol/m/s/mbar^0.5
+  act_energy:
+    value: 78.0
+    unit: kJ/mol
+  range:
+    value:
+    - 300.0
+    - 550.0
+    unit: degC
+note: "the geometry of the 316L\nsubstrates are disks with a diameter of 25 mm and a thickness of\n0.5\
+  \ mm for permeation studies, whereas the W substrates are cut in\n1 × 1 cm2 plates with a thickness\
+  \ of 1 mm. \n\nannealed in a vacuum oven at 550 ◦C (316L) or 1000 ◦C (W) for 2 h before deposition."
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #469: check the values, units and location against the paper'
+  - 'new material `boron`: check its name, families, composition and code (`B`)'
