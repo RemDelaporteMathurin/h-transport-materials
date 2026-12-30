@@ -29,9 +29,18 @@ note: 'the axis says mol m⁻² s⁻¹ Pa⁻⁰·⁵. At 700 °C and 100 kPa, th
 
   the preprint does not say whether "mol" means D₂ or D atoms. Atoms would explain part of the gap.'
 curation:
-  status: draft
+  status: verified
   contributed_by:
   - https://orcid.org/0000-0003-1064-8882
-  flags:
-  - 'submitted through issue #471: check the values, units and location against the paper'
-  - 'new material `dz411`: check its name, families, composition and code (`DZ411`)'
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-30
+    pr: 472
+    commit: 39a64fbe13d83a4d70cb789aea1caf90dbc7d56b
+    note: 'Verified against the paper
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #471: check the values, units and location against the paper'
+    - 'new material `dz411`: check its name, families, composition and code (`DZ411`)'
