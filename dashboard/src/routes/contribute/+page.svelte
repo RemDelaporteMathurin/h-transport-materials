@@ -140,7 +140,7 @@
   });
 
   // ---- the values ----
-  const units = $derived(form ? unitsOf(form, property?.id, law) : []);
+  const suggested = $derived(form ? unitsOf(form, property?.id, law).filter((u) => u.suggested !== false) : []);
   const converts = $derived(form && site ? conversion(draft, form, site.properties) : null);
   const ofMaterial = $derived(form ? materialOf(draft, form) : undefined);
   const known = $derived(form ? knownMaterial(draft, form) : null);
@@ -435,10 +435,10 @@
                 <label class="field"><span>{f('pre_exp')?.label}</span><input type="text" bind:value={draft.pre_exp} placeholder={f('pre_exp')?.placeholder} /></label>
                 <label class="field">
                   <span>Unit</span>
-                  <input type="text" list="pre-exp-units" aria-label={f('pre_exp_unit')?.label} bind:value={draft.pre_exp_unit} placeholder={units[0]?.label ?? f('pre_exp_unit')?.placeholder} />
+                  <input type="text" list="pre-exp-units" aria-label={f('pre_exp_unit')?.label} bind:value={draft.pre_exp_unit} placeholder={suggested[0]?.label ?? f('pre_exp_unit')?.placeholder} />
                 </label>
               </div>
-              <datalist id="pre-exp-units">{#each units as u (u.label)}<option value={u.label}></option>{/each}</datalist>
+              <datalist id="pre-exp-units">{#each suggested as u (u.label)}<option value={u.label}></option>{/each}</datalist>
               <div class="pair">
                 <label class="field"><span>{f('act_energy')?.label}</span><input type="text" bind:value={draft.act_energy} placeholder={f('act_energy')?.placeholder} /></label>
                 <label class="field">
@@ -494,10 +494,10 @@
                 </label>
                 <label class="field">
                   <span>{f('y_unit')?.label}</span>
-                  <input type="text" list="y-units" bind:value={draft.y_unit} placeholder={units[0]?.label ?? f('y_unit')?.placeholder} />
+                  <input type="text" list="y-units" bind:value={draft.y_unit} placeholder={suggested[0]?.label ?? f('y_unit')?.placeholder} />
                 </label>
               </div>
-              <datalist id="y-units">{#each units as u (u.label)}<option value={u.label}></option>{/each}</datalist>
+              <datalist id="y-units">{#each suggested as u (u.label)}<option value={u.label}></option>{/each}</datalist>
               {#if width > 2}
                 <label class="field">
                   <span>{f('error_bars')?.label}</span>
@@ -526,7 +526,7 @@
               {@render conversionFields(false)}
             {:else if converts?.unknown}
               <details open={Boolean(draft.gas_reference || draft.density || draft.molar_mass)}>
-                <summary>The unit counts a volume of gas, an atomic fraction, or is per gram of material</summary>
+                <summary>Only if the unit counts a volume of gas, an atomic fraction, or is per gram of material</summary>
                 {@render conversionFields(true)}
               </details>
             {/if}
