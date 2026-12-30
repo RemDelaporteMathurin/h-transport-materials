@@ -154,6 +154,8 @@ test('a volume of gas: the wizard asks for its temperature and pressure', async 
 test('a material that HTM does not have is added with its record, and kept for the next one', async ({ page }) => {
   await crossref(page);
   await page.goto('./contribute/?property=diffusivity&isotope=D&doi=10.1116/1.1492699');
+  // the title of the issue needs the authors and year from Crossref
+  await expect(page.getByText('Diffusion of hydrogen in tungsten')).toBeVisible();
   await next(page);
   await page.getByLabel('Material', { exact: true }).selectOption({ label: 'Not in this list' });
   await next(page);
