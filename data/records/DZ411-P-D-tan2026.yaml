@@ -1,0 +1,37 @@
+id: htm:DZ411-P-D-tan2026
+property: permeability
+law: sieverts
+material: dz411
+isotope: D
+method: gas-permeation
+sample:
+  form: disc, 29 mm diameter, 1 mm thick, uncoated
+source:
+  doi: 10.1016/j.surfcoat.2026.133720
+  location: Fig. 9
+reported:
+  form: points
+  file: DZ411-P-D-tan2026.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol/m/s/Pa^0.5
+  digitised_from: Fig 9
+note: 'the axis says mol m⁻² s⁻¹ Pa⁻⁰·⁵. At 700 °C and 100 kPa, the plotted value with a 1 mm thickness
+  gives 3.8e-4 mol m⁻² s⁻¹, and the flux plot shows about 3.7e-4. So the thickness is already included
+  and the unit should be m⁻¹.
+
+
+  the preprint does not say whether "mol" means D₂ or D atoms. Atoms would explain part of the gap.'
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #471: check the values, units and location against the paper'
+  - 'new material `dz411`: check its name, families, composition and code (`DZ411`)'
