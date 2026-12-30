@@ -268,3 +268,16 @@ def test_mean_of_large_numbers_properties():
 
     perm = htm.permeabilities.filter(material="steel").mean()
     assert not np.isinf(perm.pre_exp)
+
+
+def test_mean_of_many_properties():
+    """The product of many pre-exponential factors must not underflow to zero"""
+    group = htm.PropertiesGroup(
+        htm.Diffusivity(
+            D_0=D_0 * htm.ureg.m**2 * htm.ureg.s**-1,
+            E_D=0.1 * htm.ureg.eV * htm.ureg.particle**-1,
+        )
+        for D_0 in np.logspace(-2, 2, num=201)
+    )
+
+    assert group.mean().pre_exp.magnitude == pytest.approx(1)
