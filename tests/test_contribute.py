@@ -594,6 +594,16 @@ def test_a_new_pure_metal_has_a_molar_mass(data):
     assert _built_from(c, data)["normalized"]["pre_exp"]["value"] == pytest.approx(expected, rel=1e-4)
 
 
+def test_a_new_element_that_is_not_a_metal(data):
+    fields = {**ERBIA, "material_name": "Boron", "material_kind": "other element (boron or silicon)", "material_formula": "B"}
+    c = contribute.new_record(fields, data, fetch=fetch)
+    assert c.record_id == "htm:B-D-H-doe2025"
+    material = _material(c)[1]
+    assert material["families"] == ["non-metal"] and material["composition"] == {"B": 100.0}
+    with pytest.raises(contribute.ContributionError, match="not the symbol of one element"):
+        contribute.new_record({**fields, "material_formula": "B4C"}, data, fetch=fetch)
+
+
 def test_two_records_of_the_same_new_material(data):
     """Their pull requests can be merged in any order; later ones find the material"""
     first = contribute.new_record(ERBIA, data, issue=5, fetch=fetch)

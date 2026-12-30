@@ -110,6 +110,7 @@ MATERIAL_KINDS = {
     "molten salt": {"families": ["molten salt"], "formula": "compound"},
     "ceramic or compound": {"families": ["ceramic", "compound"], "formula": "compound"},
     "carbon material": {"families": ["carbon"], "formula": "element"},
+    "other element (boron or silicon)": {"families": ["non-metal"], "formula": "element"},
 }
 # Names shown for the materials whose registry name is only an identifier. The
 # others are shown with their name, with a capital and without underscores
@@ -303,7 +304,7 @@ def _material_fields():
         _input(
             "material_formula",
             "Chemical formula",
-            "Of a pure metal or a compound. Leave it empty for an alloy or a mixture, and describe it below",
+            "Of an element or a compound. Leave it empty for an alloy or a mixture, and describe it below",
             "Er2O3",
         ),
         _input(

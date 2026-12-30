@@ -82,11 +82,11 @@ pull request.
 * **Name**: as the paper calls it. If HTM has a material of this name, whatever
   the case and the punctuation, the record uses it.
 * **Kind**: pure metal, steel, other alloy, liquid metal, molten salt, ceramic
-  or compound, or carbon material. It sets the group of the material on the
-  website.
-* **Chemical formula**: of a pure metal (``Hf``) or a compound (``Er2O3``). HTM
-  computes the composition from it. An alloy has none, because its composition
-  can be in wt.% or at.%.
+  or compound, carbon material, or other element (boron or silicon). It sets the
+  group of the material on the website.
+* **Chemical formula**: of an element (``Hf``, ``B``) or a compound (``Er2O3``).
+  HTM computes the composition from it. An alloy has none, because its
+  composition can be in wt.% or at.%.
 * **Description**: needed without a formula. Give the composition as printed,
   saying whether it is in wt.% or at.%, and how the material is made.
 * **Short code**: optional, letters and digits. It starts the identifiers of
