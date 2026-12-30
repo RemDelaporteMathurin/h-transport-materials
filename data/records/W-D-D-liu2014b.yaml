@@ -1,0 +1,49 @@
+id: htm:W-D-D-liu2014b
+property: diffusivity
+material: tungsten
+isotope: D
+method: time-lag
+sample:
+  form: 20 mm discs scissored from commercially purchased high purity foils, reduction-rolled, powder-metallurgy     product
+  purity: 99.95%
+  surface: electro-polished with NaOH solution in the manufacturing process. Each scissored piece is ultrasonically
+    cleaned in acetone, alcohol and annealed in situ at about 953 K for 6 h before experiments
+source:
+  doi: 10.1016/j.jnucmat.2014.06.005
+  location: Eq 5 + Fig 4
+reported:
+  form: points
+  file: W-D-D-liu2014b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: m^2/s
+  digitised_from: Fig. 4
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.61e-06
+      unit: m^2/s
+    act_energy:
+      value: 0.96
+      unit: eV/particle
+      unit_as_printed: eV
+    range:
+      value:
+      - 850.0
+      - 950.0
+      unit: K
+  selected: htm_refit
+  selection_note: there is a clear mismatch between the points and the authors fit. choose to trust the
+    points.
+curation:
+  status: draft
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  flags:
+  - 'submitted through issue #465: check the values, units and location against the paper'
