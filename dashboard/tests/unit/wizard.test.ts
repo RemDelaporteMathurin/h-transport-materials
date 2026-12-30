@@ -5,6 +5,7 @@ import { newRecord } from '#lib/contribute.ts';
 import { everything } from '#lib/filters.ts';
 import {
   cleanDoi,
+  conversion,
   FORM,
   fields,
   fromAddress,
@@ -201,6 +202,12 @@ describe('units that need more than a factor', () => {
     expect(law({ ...none, material: 'palladium' })).not.toBeNull();
     expect(at({ ...fraction, conversion_source: '' })).toEqual(['Say where the density and molar mass come from.']);
     expect(at({ ...fraction, material: 'flibe' })).toHaveLength(1);
+  });
+  test('a unit per another pressure than those suggested', () => {
+    const permeability: Draft = { ...gas, gas_reference: '', pre_exp: '4e-9', pre_exp_unit: 'mol/m/s/mbar^0.5' };
+    expect(conversion(permeability, form, data.properties)).toEqual({ needs: new Set(), unknown: false });
+    expect(at(permeability)).toEqual([]);
+    expect(law(permeability)!.preExp / ((4e-9 / Math.sqrt(100)) * N)).toBeCloseTo(1, 4);
   });
   test('the form only gets what the unit needs, or all of it when the wizard cannot tell', () => {
     const all = { ...fraction, molar_mass: '58.69 g/mol' };

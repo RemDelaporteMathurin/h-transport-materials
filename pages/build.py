@@ -229,6 +229,9 @@ WIZARD_UNITS = {
     ("recombination_coeff", None): ["m^4/s", "cm^4/s", "m^4/mol/s"],
     ("dissociation_coeff", None): ["m^-2 s^-1 Pa^-1", "mol/m^2/s/Pa"],
 }
+# The wizard also knows each of these units with another pressure
+WIZARD_PRESSURES = ["Pa", "kPa", "MPa", "mbar", "bar", "atm", "torr", "mmHg"]
+_LAST_PRESSURE = re.compile(rf"\b(?:{'|'.join(WIZARD_PRESSURES)})(?=(?:\^-?[\d.]+)?$)")
 WIZARD_ENERGY_UNITS = ["eV", "kJ/mol", "kcal/mol", "cal/mol", "J/mol", "K"]
 
 
@@ -245,6 +248,9 @@ def wizard_units(prop, law):
     A volume of gas has a factor for each temperature and pressure of the form
     (``by_reference``). A unit that needs the density of the material, or its
     density and molar mass, has the factor for 1 g/cm^3 and 1 g/mol.
+
+    The same units per another pressure (WIZARD_PRESSURES) come last, marked
+    ``suggested: False``: the wizard converts them but does not list them.
     """
     from h_transport_materials import Rg
     from h_transport_materials.records.units import NORMALIZED_UNITS, parse_quantity_string, quantity, ureg
@@ -263,12 +269,16 @@ def wizard_units(prop, law):
             q = q / _g_per_mol(ureg)
         return float(q.to(target).magnitude)
 
+    suggested = WIZARD_UNITS[(prop, law)]
+    others = [_LAST_PRESSURE.sub(p, label) for label in suggested for p in WIZARD_PRESSURES]
     out = []
-    for label in WIZARD_UNITS[(prop, law)]:
+    for label in dict.fromkeys(suggested + others):
         needs = contribute.read_unit(label, target)[2]
         unit = {"label": label, "factor": factor(label, default), "needs": list(needs)}
         if "gas" in needs:
             unit["by_reference"] = {name: factor(label, r or default) for name, r in contribute.GAS_REFERENCES.items()}
+        if label not in suggested:
+            unit["suggested"] = False
         out.append(unit)
     return out
 

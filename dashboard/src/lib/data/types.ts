@@ -123,6 +123,8 @@ export interface ValueUnit extends UnitFactor {
   needs: UnitNeed[];
   /** gas: the factor for each option of the gas_reference field */
   by_reference?: { [option: string]: number };
+  /** false: converted, but left out of the list of suggestions */
+  suggested?: boolean;
 }
 /** What the transformations take from HTM: null when the contributor has to give it */
 export interface MaterialConversion {
