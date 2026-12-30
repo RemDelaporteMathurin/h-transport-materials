@@ -203,7 +203,8 @@ def test_kinds_of_new_materials_have_a_group(pages_build):
     groups = {kind: pages_build.material_group(k["families"]) for kind, k in contribute.MATERIAL_KINDS.items()}
     assert groups == {
         "pure metal": "Pure metals", "steel": "Steels", "other alloy": "Alloys", "liquid metal": "Liquid metals",
-        "molten salt": "Molten salts", "ceramic or compound": "Ceramics and carbon", "carbon material": "Ceramics and carbon",
+        "molten salt": "Molten salts", "ceramic or compound": "Ceramics and non-metals",
+        "carbon material": "Ceramics and non-metals", "other element (boron or silicon)": "Ceramics and non-metals",
     }
 
 

@@ -62,7 +62,7 @@ body:
   id: material_formula
   attributes:
     label: Chemical formula
-    description: Of a pure metal or a compound. Leave it empty for an alloy or a mixture, and describe it below
+    description: Of an element or a compound. Leave it empty for an alloy or a mixture, and describe it below
     placeholder: Er2O3
   validations:
     required: false

@@ -114,7 +114,7 @@ test('nothing overflows on a phone', async ({ page }) => {
   }));
   expect(scroll).toBe(width);
   await expect(rows(page).first()).toBeVisible();
-  for (const name of ['Liquid metals', 'Ceramics and carbon']) {
+  for (const name of ['Liquid metals', 'Ceramics and non-metals']) {
     await page.getByRole('button', { name }).click();
     const box = await page.locator('.menu-panel').boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= width, name).toBe(true);

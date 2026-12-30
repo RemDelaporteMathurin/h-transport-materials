@@ -110,7 +110,7 @@ def input_units(prop, law):
 
 
 MATERIAL_NAMES = contribute.MATERIAL_NAMES
-MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and carbon"]
+MATERIAL_GROUPS = ["Pure metals", "Steels", "Alloys", "Liquid metals", "Molten salts", "Ceramics and non-metals"]
 
 
 material_name = contribute.material_name
@@ -123,8 +123,8 @@ def material_group(families):
         return "Molten salts"
     if "liquid metal" in families and "pure metal" not in families:
         return "Liquid metals"
-    if families & {"ceramic", "compound", "carbon"}:
-        return "Ceramics and carbon"
+    if families & {"ceramic", "compound", "carbon", "non-metal"}:
+        return "Ceramics and non-metals"
     if "pure metal" in families:
         return "Pure metals"
     if "steel" in families:
