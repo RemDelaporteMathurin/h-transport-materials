@@ -51,15 +51,23 @@ def fetch(doi):
     return CSL
 
 
+# Examples of materials that HTM does not have. A contributor may add one of them:
+# the copy of data/ leaves them out, with their records
+NOT_IN_HTM = ("boron", "cna9", "erbium_oxide", "hafnium")
+
+
 @pytest.fixture
 def data(tmp_path):
     """A copy of data/ with the hand-written records and a few migrated ones (fast to build)"""
     target = tmp_path / "data"
-    shutil.copytree(build.DATA_DIR, target, ignore=shutil.ignore_patterns("records"))
+    shutil.copytree(build.DATA_DIR, target, ignore=shutil.ignore_patterns("records", *(f"{m}.yaml" for m in NOT_IN_HTM)))
     (target / "records").mkdir()
     keep = {"Ag-S-H-mclellan1973", "Ni-D-H-louthan1975", "SS304-S-H-hawkins1953"}
     for path in (build.DATA_DIR / "records").glob("*.yaml"):
-        if path.stem in keep or "migrated_from:" not in path.read_text(encoding="utf-8"):
+        text = path.read_text(encoding="utf-8")
+        if any(f"\nmaterial: {m}\n" in text for m in NOT_IN_HTM):
+            continue
+        if path.stem in keep or "migrated_from:" not in text:
             for f in path.parent.glob(path.stem + ".*"):
                 shutil.copy(f, target / "records")
     return target
