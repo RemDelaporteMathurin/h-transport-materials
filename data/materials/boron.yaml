@@ -1,0 +1,8 @@
+id: boron
+code: B
+name: Boron
+families:
+- non-metal
+symbol: B
+composition:
+  B: 100.0
