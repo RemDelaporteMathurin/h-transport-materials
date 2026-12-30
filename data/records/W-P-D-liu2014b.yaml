@@ -1,0 +1,60 @@
+id: htm:W-P-D-liu2014b
+property: permeability
+law: sieverts
+material: tungsten
+isotope: D
+method: gas-permeation
+sample:
+  form: 20 mm discs scissored from commercially purchased high purity foils, reduction-rolled, powder-metallurgy
+    product
+  purity: (99.95%
+  surface: electro-polished with NaOH solution in the manufacturing process. Each scissored piece is ultrasonically
+    cleaned in acetone, alcohol and annealed in situ at about 953 K for 6 h before experiments
+source:
+  doi: 10.1016/j.jnucmat.2014.06.005
+  location: Fig 2
+reported:
+  form: points
+  file: W-P-D-liu2014b.csv
+  x:
+    column: 0
+    quantity: inverse_temperature
+    unit: 1/K
+    factor: 1000.0
+  y:
+    column: 1
+    quantity: value
+    unit: mol/m/s/Pa^0.5
+  digitised_from: Fig 2
+  author_fit:
+    form: arrhenius
+    pre_exp:
+      value: 1.85e-07
+      unit: mol/m/s/Pa^0.5
+    act_energy:
+      value: 1.21
+      unit: eV/particle
+      unit_as_printed: eV
+    range:
+      value:
+      - 850.0
+      - 950.0
+      unit: K
+  selected: author_fit
+  selection_note: We don't have a good way of saying which is correct but decide to use the fit for simplicity
+note: stress relieved (973 K, 1 h) under hydrogen atmosphere
+curation:
+  status: verified
+  contributed_by:
+  - https://orcid.org/0000-0003-1064-8882
+  verifications:
+  - by: github:RemDelaporteMathurin
+    date: 2026-12-30
+    pr: 464
+    commit: 2c56ede9aba2ada29da6d9e55ba8747701fea2a5
+    note: 'Verified against the paper.
+
+
+      Verified by a contributor of the record, as a maintainer allowed to (.github/curation.yaml).'
+    resolved_flags:
+    - 'submitted through issue #434: check the values, units and location against the paper'
